@@ -37,32 +37,155 @@ Screenshot contract: `docs/screenshots.json`.
 
 ![Privacy request workflow actions](docs/screenshots/privacy-request-edit-actions.png)
 
-- Privacy requests admin queue (admin, required).
-- Privacy request workflow actions (admin, required).
-- Privacy retention rules admin list (admin, required).
-- Privacy consent dashboard widget (admin, optional).
-- Privacy retention run review (admin, optional).
-- Privacy public subject request form (frontend, optional).
+- Privacy requests admin queue (admin, required evidence).
+- Privacy request workflow actions (admin, required evidence).
+- Privacy retention rules admin list (admin, required evidence).
+- Privacy consent dashboard widget (admin, supplementary evidence).
+- Privacy retention run review (admin, supplementary evidence).
+- Privacy public subject request form (frontend, supplementary evidence).
+- Privacy requests admin queue with admin sidebar menu open (admin, supplementary evidence).
 
 ## Technical Shape
 
-- Service providers: `Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider`, `Capell\PrivacyCenter\Providers\AdminServiceProvider`.
-- Config files: `packages/privacy-center/config/capell-privacy-center.php`.
-- Migrations: `packages/privacy-center/database/migrations/2026_05_31_000001_create_privacy_consent_policies_table.php`, `packages/privacy-center/database/migrations/2026_05_31_000002_create_privacy_consent_records_table.php`, `packages/privacy-center/database/migrations/2026_05_31_000003_create_privacy_policy_acceptances_table.php`, `packages/privacy-center/database/migrations/2026_05_31_000004_create_privacy_retention_rules_table.php`, `packages/privacy-center/database/migrations/2026_05_31_000005_create_privacy_requests_table.php`.
-- Models: `ConsentPolicy`, `ConsentRecord`, `PolicyAcceptance`, `PrivacyRequest`, `RetentionRule`.
-- Filament classes: `ConsentPolicyResource`, `CreateConsentPolicy`, `EditConsentPolicy`, `ListConsentPolicies`, `ConsentRecordResource`, `ListConsentRecords`, `ListPolicyAcceptances`, `PolicyAcceptanceResource`, `EditPrivacyRequest`, `ListPrivacyRequests`, `PrivacyRequestResource`, `CreateRetentionRule`, `and 4 more`.
-- Route files: `packages/privacy-center/routes/web.php`.
-- Policies: `AbstractPrivacyCenterResourcePolicy`, `ConsentPolicyPolicy`, `ConsentRecordPolicy`, `PolicyAcceptancePolicy`, `PrivacyRequestPolicy`, `RetentionRulePolicy`.
-- Actions: `AnonymizePrivacySubjectAction`, `ApplyRetentionRuleAction`, `ApplyRetentionRulesAction`, `BuildPrivacyCenterOverviewStatsAction`, `BuildPrivacyExportAction`, `CreateRetentionRuleAction`, `MarkPrivacyRequestFulfilledAction`, `MarkPrivacyRequestVerifiedAction`, `OpenPrivacyRequestAction`, `RecordConsentAction`, `RecordPolicyAcceptanceAction`, `RegisterConsentPolicyAction`, `and 1 more`.
-- Data objects: `ConsentPolicyData`, `ConsentPreferencesData`, `ConsentRecordData`, `PolicyAcceptanceData`, `PrivacyExportData`, `PrivacyRequestData`, `RetentionExecutionResultData`, `RetentionRuleData`.
-- Command signatures: `privacy:apply-retention`.
-- Manifest action API: `anonymizePrivacySubject: Capell\PrivacyCenter\Actions\AnonymizePrivacySubjectAction`, `applyRetentionRule: Capell\PrivacyCenter\Actions\ApplyRetentionRuleAction`, `applyRetentionRules: Capell\PrivacyCenter\Actions\ApplyRetentionRulesAction`, `buildPrivacyCenterOverviewStats: Capell\PrivacyCenter\Actions\BuildPrivacyCenterOverviewStatsAction`, `buildPrivacyExport: Capell\PrivacyCenter\Actions\BuildPrivacyExportAction`, `createRetentionRule: Capell\PrivacyCenter\Actions\CreateRetentionRuleAction`, `markPrivacyRequestFulfilled: Capell\PrivacyCenter\Actions\MarkPrivacyRequestFulfilledAction`, `openPrivacyRequest: Capell\PrivacyCenter\Actions\OpenPrivacyRequestAction`, `recordConsent: Capell\PrivacyCenter\Actions\RecordConsentAction`, `recordPolicyAcceptance: Capell\PrivacyCenter\Actions\RecordPolicyAcceptanceAction`, `registerConsentPolicy: Capell\PrivacyCenter\Actions\RegisterConsentPolicyAction`.
-- Scheduled commands: `privacy:apply-retention (daily)`.
-- Console command classes: `ApplyRetentionRulesCommand`.
-- Manifest contributions: `admin-resource: Capell\PrivacyCenter\Manifest\ConsentPolicyResourceContribution`, `admin-resource: Capell\PrivacyCenter\Manifest\ConsentRecordResourceContribution`, `admin-resource: Capell\PrivacyCenter\Manifest\PolicyAcceptanceResourceContribution`, `admin-resource: Capell\PrivacyCenter\Manifest\PrivacyRequestResourceContribution`, `admin-resource: Capell\PrivacyCenter\Manifest\RetentionRuleResourceContribution`, `console-command: Capell\PrivacyCenter\Manifest\PrivacyCenterConsoleCommandsContribution`, `dashboard-widget: Capell\PrivacyCenter\Manifest\PrivacyCenterOverviewFilamentWidgetContribution`, `health-check: Capell\PrivacyCenter\Manifest\PrivacyCenterHealthContribution`, `model: Capell\PrivacyCenter\Manifest\PrivacyCenterModelsContribution`, `route: Capell\PrivacyCenter\Manifest\PrivacyCenterRoutesContribution`, `scheduled-job: Capell\PrivacyCenter\Manifest\PrivacyRetentionScheduleContribution`.
-- Health checks: `Capell\PrivacyCenter\Health\PrivacyCenterHealthCheck`.
-- Blade views: `packages/privacy-center/resources/views/consent/banner.blade.php`, `packages/privacy-center/resources/views/consent/preferences.blade.php`.
-- Cache tags: `privacy-center`.
+### Service providers
+
+- `Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider`
+- `Capell\PrivacyCenter\Providers\AdminServiceProvider`
+
+### Config files
+
+- `packages/privacy-center/config/capell-privacy-center.php`
+
+### Migrations
+
+- `packages/privacy-center/database/migrations/2026_05_31_000001_create_privacy_consent_policies_table.php`
+- `packages/privacy-center/database/migrations/2026_05_31_000002_create_privacy_consent_records_table.php`
+- `packages/privacy-center/database/migrations/2026_05_31_000003_create_privacy_policy_acceptances_table.php`
+- `packages/privacy-center/database/migrations/2026_05_31_000004_create_privacy_retention_rules_table.php`
+- `packages/privacy-center/database/migrations/2026_05_31_000005_create_privacy_requests_table.php`
+
+### Models
+
+- `ConsentPolicy`
+- `ConsentRecord`
+- `PolicyAcceptance`
+- `PrivacyRequest`
+- `RetentionRule`
+
+### Filament classes
+
+- `ConsentPolicyResource`
+- `CreateConsentPolicy`
+- `EditConsentPolicy`
+- `ListConsentPolicies`
+- `ConsentRecordResource`
+- `ListConsentRecords`
+- `ListPolicyAcceptances`
+- `PolicyAcceptanceResource`
+- `EditPrivacyRequest`
+- `ListPrivacyRequests`
+- `PrivacyRequestResource`
+- `CreateRetentionRule`
+- `EditRetentionRule`
+- `ListRetentionRules`
+- `RetentionRuleResource`
+- `PrivacyCenterOverviewFilamentWidget`
+
+### Route files
+
+- `packages/privacy-center/routes/web.php`
+
+### Policies
+
+- `AbstractPrivacyCenterResourcePolicy`
+- `ConsentPolicyPolicy`
+- `ConsentRecordPolicy`
+- `PolicyAcceptancePolicy`
+- `PrivacyRequestPolicy`
+- `RetentionRulePolicy`
+
+### Actions
+
+- `AnonymizePrivacySubjectAction`
+- `ApplyRetentionRuleAction`
+- `ApplyRetentionRulesAction`
+- `BuildPrivacyCenterOverviewStatsAction`
+- `BuildPrivacyExportAction`
+- `CreateRetentionRuleAction`
+- `MarkPrivacyRequestFulfilledAction`
+- `MarkPrivacyRequestVerifiedAction`
+- `OpenPrivacyRequestAction`
+- `RecordConsentAction`
+- `RecordPolicyAcceptanceAction`
+- `RegisterConsentPolicyAction`
+- `RejectPrivacyRequestAction`
+- `SeedPrivacyCenterScreenshotFixtureAction`
+
+### Data objects
+
+- `ConsentPolicyData`
+- `ConsentPreferencesData`
+- `ConsentRecordData`
+- `PolicyAcceptanceData`
+- `PrivacyExportData`
+- `PrivacyRequestData`
+- `RetentionExecutionResultData`
+- `RetentionRuleData`
+
+### Command signatures
+
+- `privacy:apply-retention`
+
+### Manifest action API
+
+- `anonymizePrivacySubject: Capell\PrivacyCenter\Actions\AnonymizePrivacySubjectAction`
+- `applyRetentionRule: Capell\PrivacyCenter\Actions\ApplyRetentionRuleAction`
+- `applyRetentionRules: Capell\PrivacyCenter\Actions\ApplyRetentionRulesAction`
+- `buildPrivacyCenterOverviewStats: Capell\PrivacyCenter\Actions\BuildPrivacyCenterOverviewStatsAction`
+- `buildPrivacyExport: Capell\PrivacyCenter\Actions\BuildPrivacyExportAction`
+- `createRetentionRule: Capell\PrivacyCenter\Actions\CreateRetentionRuleAction`
+- `markPrivacyRequestFulfilled: Capell\PrivacyCenter\Actions\MarkPrivacyRequestFulfilledAction`
+- `openPrivacyRequest: Capell\PrivacyCenter\Actions\OpenPrivacyRequestAction`
+- `recordConsent: Capell\PrivacyCenter\Actions\RecordConsentAction`
+- `recordPolicyAcceptance: Capell\PrivacyCenter\Actions\RecordPolicyAcceptanceAction`
+- `registerConsentPolicy: Capell\PrivacyCenter\Actions\RegisterConsentPolicyAction`
+
+### Scheduled commands
+
+- `privacy:apply-retention (daily; package registered)`
+
+### Console command classes
+
+- `ApplyRetentionRulesCommand`
+- `SeedPrivacyCenterScreenshotFixtureCommand`
+
+### Manifest contributions
+
+- `admin-resource: Capell\PrivacyCenter\Manifest\ConsentPolicyResourceContribution`
+- `admin-resource: Capell\PrivacyCenter\Manifest\ConsentRecordResourceContribution`
+- `admin-resource: Capell\PrivacyCenter\Manifest\PolicyAcceptanceResourceContribution`
+- `admin-resource: Capell\PrivacyCenter\Manifest\PrivacyRequestResourceContribution`
+- `admin-resource: Capell\PrivacyCenter\Manifest\RetentionRuleResourceContribution`
+- `console-command: Capell\PrivacyCenter\Manifest\PrivacyCenterConsoleCommandsContribution`
+- `dashboard-widget: Capell\PrivacyCenter\Manifest\PrivacyCenterOverviewFilamentWidgetContribution`
+- `health-check: Capell\PrivacyCenter\Manifest\PrivacyCenterHealthContribution`
+- `model: Capell\PrivacyCenter\Manifest\PrivacyCenterModelsContribution`
+- `route: Capell\PrivacyCenter\Manifest\PrivacyCenterRoutesContribution`
+- `scheduled-job: Capell\PrivacyCenter\Manifest\PrivacyRetentionScheduleContribution`
+
+### Health checks
+
+- `Capell\PrivacyCenter\Health\PrivacyCenterHealthCheck`
+
+### Blade views
+
+- `packages/privacy-center/resources/views/consent/banner.blade.php`
+- `packages/privacy-center/resources/views/consent/preferences.blade.php`
+
+### Cache tags
+
+- `privacy-center`
+
 
 ## Shipped And Deferred Privacy Surfaces
 
@@ -83,19 +206,19 @@ Current boundaries:
 - Core record references in migrations: `sites via site_id`.
 - Migration files: `2026_05_31_000001_create_privacy_consent_policies_table.php`, `2026_05_31_000002_create_privacy_consent_records_table.php`, `2026_05_31_000003_create_privacy_policy_acceptances_table.php`, `2026_05_31_000004_create_privacy_retention_rules_table.php`, `2026_05_31_000005_create_privacy_requests_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
-- Deletion/retention behaviour: migrations declare cascade-on-delete relationships and null-on-delete relationships; retention is scheduled through `privacy:apply-retention` (daily).
+- Deletion/retention behaviour: migrations declare cascade-on-delete relationships and null-on-delete relationships; retention is scheduled through `privacy:apply-retention` (daily; registered by the package provider).
 
 ## Install Impact
 
 - Required packages: `capell-app/admin`, `capell-app/core`.
 - Admin navigation: declares `admin-resource: ConsentPolicyResourceContribution`, `admin-resource: ConsentRecordResourceContribution`, `admin-resource: PolicyAcceptanceResourceContribution`, `admin-resource: PrivacyRequestResourceContribution`, `admin-resource: RetentionRuleResourceContribution`; each Filament page or resource controls its own navigation visibility.
 - Admin/editor extensions: `dashboard-widget: PrivacyCenterOverviewFilamentWidgetContribution`.
-- Permissions: `ViewAny:ConsentPolicy`, `View:ConsentPolicy`, `Create:ConsentPolicy`, `Update:ConsentPolicy`, `Delete:ConsentPolicy`, `ViewAny:ConsentRecord`, `View:ConsentRecord`, `ViewAny:PolicyAcceptance`, `View:PolicyAcceptance`, `ViewAny:PrivacyRequest`, `View:PrivacyRequest`, `Update:PrivacyRequest`, `ViewAny:RetentionRule`, `View:RetentionRule`, `Create:RetentionRule`, `Update:RetentionRule`, and 1 more.
+- Permissions: `ViewAny:ConsentPolicy`, `View:ConsentPolicy`, `Create:ConsentPolicy`, `Update:ConsentPolicy`, `Delete:ConsentPolicy`, `ViewAny:ConsentRecord`, `View:ConsentRecord`, `ViewAny:PolicyAcceptance`, `View:PolicyAcceptance`, `ViewAny:PrivacyRequest`, `View:PrivacyRequest`, `Update:PrivacyRequest`, `ViewAny:RetentionRule`, `View:RetentionRule`, `Create:RetentionRule`, `Update:RetentionRule`, `Delete:RetentionRule`; access also governed by package policies: `AbstractPrivacyCenterResourcePolicy`, `ConsentPolicyPolicy`, `ConsentRecordPolicy`, `PolicyAcceptancePolicy`, `PrivacyRequestPolicy`, `RetentionRulePolicy`.
 - Public routes: loads `routes/web.php`; registers `PrivacyCenterRoutesContribution`.
 - Database changes: package migrations are declared.
 - Config: `config/capell-privacy-center.php`.
 - Settings: no package settings declared.
-- Queues or schedules: scheduled commands `privacy:apply-retention (daily)`.
+- Queues or schedules: scheduled commands `privacy:apply-retention (daily; package registered)`.
 - Cache tags: `privacy-center`.
 - Commands: `privacy:apply-retention`.
 
@@ -105,7 +228,7 @@ Current boundaries:
 - Run migrations before opening package resources or public routes.
 - Review package configuration before production-like verification: `config/capell-privacy-center.php`.
 - Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
-- Register the host scheduler so these declared commands run at their documented frequencies: `privacy:apply-retention (daily)`.
+- Keep the host Laravel scheduler running so package-registered schedules can execute: `privacy:apply-retention (daily; package registered)`.
 - Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.
 - Custom write integrations must preserve invalidation for `privacy-center` cache tags.
 
@@ -122,8 +245,7 @@ Current boundaries:
 ## Quick Start
 
 1. Install the package: `composer require capell-app/privacy-center`.
-2. Run the required setup: `php artisan migrate`.
-3. Open the Privacy requests admin queue and confirm the admin workflow loads.
+2. Open the package admin surface at `/privacy-center/privacy-requests` and confirm Privacy Center is available.
 
 ## Next Steps
 
