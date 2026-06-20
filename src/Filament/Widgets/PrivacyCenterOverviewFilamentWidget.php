@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Filament\Widgets;
 
-use Capell\Admin\Contracts\CapellWidgetContract;
+use Capell\Admin\Contracts\CapellFilamentWidgetContract;
 use Capell\Admin\Filament\Concerns\GatedByRoleAndSettings;
 use Capell\PrivacyCenter\Actions\BuildPrivacyCenterOverviewStatsAction;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Override;
 
-final class PrivacyCenterOverviewWidget extends StatsOverviewWidget implements CapellWidgetContract
+final class PrivacyCenterOverviewFilamentWidget extends StatsOverviewWidget implements CapellFilamentWidgetContract
 {
     use GatedByRoleAndSettings;
 

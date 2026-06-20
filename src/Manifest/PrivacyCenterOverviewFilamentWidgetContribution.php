@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Capell\PrivacyCenter\Manifest;
 
 use Capell\Core\Contracts\Extensions\ExtensionContribution;
-use Capell\Core\Contracts\Extensions\RegistersExtensionWidget;
+use Capell\Core\Contracts\Extensions\RegistersExtensionFilamentWidget;
 
-final class PrivacyCenterOverviewWidgetContribution implements ExtensionContribution, RegistersExtensionWidget
+final class PrivacyCenterOverviewFilamentWidgetContribution implements ExtensionContribution, RegistersExtensionFilamentWidget
 {
     public static function compatibleCapellApiVersion(): string
     {
