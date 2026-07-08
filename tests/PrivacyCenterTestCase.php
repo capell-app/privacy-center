@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Tests;
 
+use Aimeos\Nestedset\NestedSetServiceProvider;
 use Capell\Core\Facades\CapellCore;
+use Capell\Core\Macros\BlueprintMacros;
 use Capell\Core\Support\CapellCoreManager;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
 use Illuminate\Database\Schema\Blueprint;
@@ -35,6 +37,7 @@ class PrivacyCenterTestCase extends OrchestraTestCase
     protected function getPackageProviders(mixed $app): array
     {
         return [
+            NestedSetServiceProvider::class,
             ActionServiceProvider::class,
             LaravelDataServiceProvider::class,
             PrivacyCenterServiceProvider::class,
@@ -44,6 +47,9 @@ class PrivacyCenterTestCase extends OrchestraTestCase
     #[Override]
     protected function defineEnvironment(mixed $app): void
     {
+        /** @var array<string, mixed> $permissionConfig */
+        $permissionConfig = require dirname(__DIR__, 3) . '/vendor/spatie/laravel-permission/config/permission.php';
+
         $app->singleton(CapellCoreManager::class);
 
         Config::set('database.default', 'sqlite');
@@ -51,16 +57,14 @@ class PrivacyCenterTestCase extends OrchestraTestCase
         Config::set('database.connections.sqlite.url');
         Config::set('app.key', 'base64:' . base64_encode(str_repeat('p', 32)));
         Config::set('capell-privacy-center.hash_secret', 'privacy-center-test-secret');
+        Config::set('permission', $permissionConfig);
+        Blueprint::mixin(new BlueprintMacros);
 
         CapellCore::forcePackageInstalled(PrivacyCenterServiceProvider::$packageName);
     }
 
     protected function defineDatabaseMigrations(): void
     {
-        Schema::create('sites', function (Blueprint $table): void {
-            $table->id();
-        });
-
         Schema::create('privacy_center_test_subjects', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
