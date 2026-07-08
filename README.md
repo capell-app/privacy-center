@@ -2,7 +2,7 @@
 
 <!-- prettier-ignore-start -->
 
-## What This Plugin Adds
+## What This Extension Adds
 
 Privacy Center is an **Available**, **Schema-owning** Capell package in the **Capell Operations** product group. It ships as `capell-app/privacy-center` and extends these surfaces: admin, console, frontend.
 
