@@ -8,6 +8,7 @@ use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Support\PrivacyIdentifier;
+use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -24,7 +25,7 @@ final class AnonymizePrivacySubjectAction
         $subjectType = PrivacyIdentifier::morphType($subject) ?? $subject::class;
         $subjectId = $subject->getKey();
 
-        return DB::transaction(function () use ($subjectId, $subjectType): int {
+        return DB::transaction(function () use ($subject, $subjectId, $subjectType): int {
             $affectedRecords = 0;
 
             $affectedRecords += ConsentRecord::query()
@@ -52,7 +53,7 @@ final class AnonymizePrivacySubjectAction
                     'metadata' => null,
                 ]);
 
-            return $affectedRecords + PrivacyRequest::query()
+            $affectedRecords += PrivacyRequest::query()
                 ->where('subject_type', $subjectType)
                 ->where('subject_id', $subjectId)
                 ->update([
@@ -64,6 +65,8 @@ final class AnonymizePrivacySubjectAction
                     'workflow_payload' => null,
                     'metadata' => null,
                 ]);
+
+            return $affectedRecords + app(PrivacySubjectEraserRegistry::class)->anonymize($subject);
         });
     }
 }
