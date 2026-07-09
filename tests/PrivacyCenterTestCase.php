@@ -27,7 +27,28 @@ class PrivacyCenterTestCase extends OrchestraTestCase
 
     protected function createPrivacyCenterSite(): int
     {
-        return (int) DB::table('sites')->insertGetId([]);
+        DB::statement('CREATE TABLE IF NOT EXISTS "users" ("id" integer primary key autoincrement not null, "created_at" datetime, "updated_at" datetime)');
+
+        $attributes = [];
+        $siteColumns = $this->tableColumns('sites');
+
+        if (in_array('name', $siteColumns, true)) {
+            $attributes['name'] = 'Privacy Center Test Site';
+        }
+
+        if (in_array('blueprint_id', $siteColumns, true)) {
+            $attributes['blueprint_id'] = $this->createPrivacyCenterBlueprint('Site', 'privacy-center-test-site', 'site');
+        }
+
+        if (in_array('language_id', $siteColumns, true)) {
+            $attributes['language_id'] = $this->createPrivacyCenterLanguage();
+        }
+
+        if (in_array('theme_id', $siteColumns, true)) {
+            $attributes['theme_id'] = $this->createPrivacyCenterTheme();
+        }
+
+        return (int) DB::table('sites')->insertGetId($attributes);
     }
 
     /**
@@ -78,5 +99,84 @@ class PrivacyCenterTestCase extends OrchestraTestCase
         });
 
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
+    }
+
+    private function createPrivacyCenterTheme(): int
+    {
+        if (! Schema::hasTable('themes')) {
+            return 1;
+        }
+
+        $themeId = (int) (DB::table('themes')->where('key', 'privacy-center-test-theme')->value('id') ?? 0);
+
+        if ($themeId > 0) {
+            return $themeId;
+        }
+
+        return (int) DB::table('themes')->insertGetId([
+            'name' => 'Privacy Center Test Theme',
+            'key' => 'privacy-center-test-theme',
+            'blueprint_id' => $this->createPrivacyCenterBlueprint('Theme', 'privacy-center-test-theme', 'theme'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function createPrivacyCenterLanguage(): int
+    {
+        if (! Schema::hasTable('languages')) {
+            return 1;
+        }
+
+        $languageId = (int) (DB::table('languages')->where('code', 'en')->value('id') ?? 0);
+
+        if ($languageId > 0) {
+            return $languageId;
+        }
+
+        return (int) DB::table('languages')->insertGetId([
+            'name' => 'English',
+            'code' => 'en',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function createPrivacyCenterBlueprint(string $name, string $key, string $type): int
+    {
+        if (! Schema::hasTable('blueprints')) {
+            return 1;
+        }
+
+        $blueprintId = (int) (DB::table('blueprints')
+            ->where('key', $key)
+            ->where('type', $type)
+            ->value('id') ?? 0);
+
+        if ($blueprintId > 0) {
+            return $blueprintId;
+        }
+
+        return (int) DB::table('blueprints')->insertGetId([
+            'name' => $name,
+            'key' => $key,
+            'type' => $type,
+            'default' => true,
+            'admin' => json_encode(['configurator' => 'Default'], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function tableColumns(string $table): array
+    {
+        return collect(DB::select('PRAGMA table_info("' . str_replace('"', '""', $table) . '")'))
+            ->pluck('name')
+            ->filter(fn (mixed $column): bool => is_string($column) && $column !== '')
+            ->values()
+            ->all();
     }
 }

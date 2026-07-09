@@ -28,10 +28,12 @@ use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Models\RetentionRule;
+use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
 use Capell\PrivacyCenter\Tests\Fixtures\PrivacyCenterTestConsentSource;
 use Capell\PrivacyCenter\Tests\Fixtures\PrivacyCenterTestSubject;
 use Capell\PrivacyCenter\Tests\PrivacyCenterTestCase;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Schema;
@@ -152,6 +154,33 @@ it('anonymizes package-owned subject links for delete workflows', function (): v
         ->and(ConsentRecord::query()->first()?->subject_type)->toBeNull()
         ->and(PolicyAcceptance::query()->first()?->subject_type)->toBeNull()
         ->and(PrivacyRequest::query()->first()?->email_hash)->toBeNull();
+});
+
+it('runs registered package erasers when anonymizing a privacy subject', function (): void {
+    $siteId = $this->createPrivacyCenterSite();
+    $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Erase Across Packages']);
+    $erasedSubjectId = null;
+
+    app(PrivacySubjectEraserRegistry::class)->register(
+        'fixture-package',
+        function (Model $erasableSubject) use (&$erasedSubjectId): int {
+            $erasedSubjectId = $erasableSubject->getKey();
+
+            return 2;
+        },
+    );
+
+    RecordConsentAction::run(new ConsentRecordData(
+        category: CookieCategory::Marketing,
+        decision: ConsentDecision::Granted,
+        siteId: $siteId,
+    ), $subject);
+
+    $affectedRecords = AnonymizePrivacySubjectAction::run($subject);
+
+    expect($affectedRecords)->toBe(3)
+        ->and($erasedSubjectId)->toBe($subject->getKey())
+        ->and(app(PrivacySubjectEraserRegistry::class)->registeredKeys())->toBe(['fixture-package']);
 });
 
 it('keeps mirrored consent exportable and erasable when the source carries a loaded visit subject', function (): void {
