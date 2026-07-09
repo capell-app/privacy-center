@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\PrivacyCenter\Data\ConsentPreferencesData;
 use Capell\PrivacyCenter\Enums\ConsentDecision;
 use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Models\ConsentRecord;
@@ -57,4 +58,29 @@ it('records public consent preferences through the consent ledger action', funct
             ->where('category', CookieCategory::Marketing)
             ->where('decision', ConsentDecision::Denied)
             ->exists())->toBeTrue();
+});
+
+it('builds consent records from a public preference payload', function (): void {
+    $preferences = ConsentPreferencesData::from([
+        'categories' => [
+            CookieCategory::Analytics->value,
+            CookieCategory::Preferences,
+            'unknown',
+            null,
+        ],
+    ]);
+
+    $decisions = [];
+
+    foreach ($preferences->consentRecords() as $consentRecord) {
+        $decisions[$consentRecord->category->value] = $consentRecord->decision;
+    }
+
+    expect($preferences->grants(CookieCategory::Analytics))->toBeTrue()
+        ->and($preferences->grants(CookieCategory::Marketing))->toBeFalse()
+        ->and($preferences->consentRecords())->toHaveCount(count(CookieCategory::cases()))
+        ->and($decisions[CookieCategory::Essential->value])->toBe(ConsentDecision::Granted)
+        ->and($decisions[CookieCategory::Analytics->value])->toBe(ConsentDecision::Granted)
+        ->and($decisions[CookieCategory::Preferences->value])->toBe(ConsentDecision::Granted)
+        ->and($decisions[CookieCategory::Marketing->value])->toBe(ConsentDecision::Denied);
 });
