@@ -9,6 +9,7 @@ use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Support\PrivacyIdentifier;
+use Capell\PrivacyCenter\Support\PrivacySubjectExporterRegistry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -19,6 +20,10 @@ use Lorisleiva\Actions\Concerns\AsAction;
 final class BuildPrivacyExportAction
 {
     use AsAction;
+
+    public function __construct(
+        private readonly PrivacySubjectExporterRegistry $exporters,
+    ) {}
 
     public function handle(Model $subject): PrivacyExportData
     {
@@ -70,6 +75,7 @@ final class BuildPrivacyExportAction
                     'email_hash',
                 ]))
                 ->all()),
+            packageData: $this->exporters->export($subject),
         );
     }
 
