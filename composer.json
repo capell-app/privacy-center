@@ -6,8 +6,8 @@
     "homepage": "https://github.com/capell-app/privacy-center",
     "require": {
         "php": "^8.4",
-        "capell-app/admin": "^0.0.1 || 0.0.x-dev",
-        "capell-app/core": "^0.0.1 || 0.0.x-dev",
+        "capell-app/admin": "^0.0.2 || 0.0.x-dev",
+        "capell-app/core": "^0.0.2 || 0.0.x-dev",
         "filament/filament": "5.7.0-beta3",
         "filament/support": "5.7.0-beta3",
         "laravel/framework": "^11.44.2|^12.0|^13.0",
