@@ -29,6 +29,7 @@ use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
+use Capell\PrivacyCenter\Support\PrivacySubjectExporterRegistry;
 use Capell\PrivacyCenter\Tests\Fixtures\PrivacyCenterTestConsentSource;
 use Capell\PrivacyCenter\Tests\Fixtures\PrivacyCenterTestSubject;
 use Capell\PrivacyCenter\Tests\PrivacyCenterTestCase;
@@ -181,6 +182,35 @@ it('runs registered package erasers when anonymizing a privacy subject', functio
     expect($affectedRecords)->toBe(3)
         ->and($erasedSubjectId)->toBe($subject->getKey())
         ->and(app(PrivacySubjectEraserRegistry::class)->registeredKeys())->toBe(['fixture-package']);
+});
+
+it('includes registered package exporters in a privacy export', function (): void {
+    $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Export Across Packages']);
+
+    app(PrivacySubjectExporterRegistry::class)->register(
+        'fixture-package',
+        static fn (Model $exportableSubject): array => [
+            'subject_id' => $exportableSubject->getKey(),
+            'records' => [['status' => 'owned']],
+        ],
+    );
+
+    app(PrivacySubjectExporterRegistry::class)->register(
+        'empty-package',
+        static fn (Model $exportableSubject): array => [],
+    );
+
+    $export = BuildPrivacyExportAction::run($subject);
+
+    expect($export->isEmpty())->toBeFalse()
+        ->and($export->packageData)->toBe([
+            'fixture-package' => [
+                'subject_id' => $subject->getKey(),
+                'records' => [['status' => 'owned']],
+            ],
+        ])
+        ->and(app(PrivacySubjectExporterRegistry::class)->registeredKeys())
+        ->toBe(['fixture-package', 'empty-package']);
 });
 
 it('keeps mirrored consent exportable and erasable when the source carries a loaded visit subject', function (): void {

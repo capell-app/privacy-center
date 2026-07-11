@@ -13,6 +13,7 @@ use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
+use Capell\PrivacyCenter\Support\PrivacySubjectExporterRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -47,6 +48,7 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
     public function packageRegistered(): void
     {
         $this->app->singleton(PrivacySubjectEraserRegistry::class);
+        $this->app->singleton(PrivacySubjectExporterRegistry::class);
 
         $this->app->booted(function (): void {
             $this->registerRateLimiters();
