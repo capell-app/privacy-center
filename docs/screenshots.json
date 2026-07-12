@@ -1,0 +1,99 @@
+{
+    "package": "privacy-center",
+    "composerName": "capell-app/privacy-center",
+    "generatedFor": "deployment-screenshot-runner",
+    "requiresInstalledPackage": true,
+    "outputDirectory": "packages/privacy-center/docs/screenshots",
+    "entries": [
+        {
+            "id": "privacy-requests-index",
+            "title": "Privacy requests admin queue.",
+            "package": "privacy-center",
+            "surface": "admin",
+            "targetType": "admin-resource",
+            "target": "PrivacyRequestResource",
+            "url": "/privacy-requests",
+            "waitFor": "table",
+            "required": true,
+            "notes": "Captured from a seeded Capell admin runner app with capell-app/privacy-center installed.",
+            "useCase": "An operator triages access, export, and deletion requests from a single compliance queue.",
+            "screenshotPath": "packages/privacy-center/docs/screenshots/privacy-requests-index.png",
+            "covers": [
+                "packages/privacy-center/src/Filament/Resources/PrivacyRequests/PrivacyRequestResource.php"
+            ]
+        },
+        {
+            "id": "privacy-request-edit-actions",
+            "title": "Privacy request workflow actions.",
+            "package": "privacy-center",
+            "surface": "admin",
+            "targetType": "admin-resource-record",
+            "target": "PrivacyRequestResource.edit",
+            "url": "/privacy-requests/1/edit",
+            "waitFor": "body",
+            "required": true,
+            "notes": "Captured from a seeded Capell admin runner app with a stable data-subject request record.",
+            "useCase": "An operator verifies and completes a data-subject request through audited Capell Actions.",
+            "screenshotPath": "packages/privacy-center/docs/screenshots/privacy-request-edit-actions.png"
+        },
+        {
+            "id": "retention-rules-index",
+            "title": "Privacy retention rules admin list.",
+            "package": "privacy-center",
+            "surface": "admin",
+            "targetType": "admin-resource",
+            "target": "RetentionRuleResource",
+            "url": "/retention-rules",
+            "waitFor": "table",
+            "required": true,
+            "notes": "Captured from a seeded Capell admin runner app with active retention rules.",
+            "useCase": "An operator reviews automated data minimisation rules and their retention windows.",
+            "screenshotPath": "packages/privacy-center/docs/screenshots/retention-rules-index.png",
+            "covers": [
+                "packages/privacy-center/src/Filament/Resources/RetentionRules/RetentionRuleResource.php"
+            ]
+        },
+        {
+            "id": "privacy-consent-dashboard",
+            "title": "Privacy consent dashboard widget.",
+            "package": "privacy-center",
+            "surface": "admin",
+            "targetType": "dashboard-widget",
+            "target": "PrivacyConsentDashboardWidget",
+            "url": "/admin",
+            "waitFor": "body",
+            "required": false,
+            "notes": "Capture a seeded compliance overview with consent categories, recent subject requests, and retention status once the runner exposes the widget.",
+            "useCase": "An administrator checks privacy health without opening each compliance resource.",
+            "screenshotPath": "packages/privacy-center/docs/screenshots/privacy-consent-dashboard.png"
+        },
+        {
+            "id": "privacy-retention-run-review",
+            "title": "Privacy retention run review.",
+            "package": "privacy-center",
+            "surface": "admin",
+            "targetType": "admin-workflow",
+            "target": "privacy:apply-retention",
+            "url": "/retention-rules",
+            "waitFor": "body",
+            "required": false,
+            "notes": "Capture a dry-run or completed retention application summary with affected models, retained evidence, and skipped rules.",
+            "useCase": "An operator reviews data minimisation effects before or after applying retention rules.",
+            "screenshotPath": "packages/privacy-center/docs/screenshots/privacy-retention-run-review.png"
+        },
+        {
+            "id": "privacy-public-request-form",
+            "title": "Privacy public subject request form.",
+            "package": "privacy-center",
+            "surface": "frontend",
+            "targetType": "frontend-page",
+            "target": "PrivacySubjectRequestForm",
+            "url": "/privacy/request",
+            "waitFor": "form",
+            "required": false,
+            "notes": "Capture only if the package owns a public request route in the runner. The screenshot must not expose admin URLs, model IDs, or authoring controls.",
+            "useCase": "A visitor submits an access, export, or deletion request from the public site.",
+            "screenshotPath": "packages/privacy-center/docs/screenshots/privacy-public-request-form.png"
+        }
+    ]
+}
