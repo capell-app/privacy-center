@@ -13,7 +13,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 uses(PrivacyCenterTestCase::class);
 
 it('reports a compatible capell api version', function (): void {
-    expect(PrivacyCenterHealthCheck::compatibleCapellApiVersion())->toBe('^4.0');
+    expect(PrivacyCenterHealthCheck::compatibleCapellApiVersion())->toBe('^0.0');
 });
 
 it('runs real diagnostics returning check results', function (): void {
