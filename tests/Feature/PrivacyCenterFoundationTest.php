@@ -157,6 +157,52 @@ it('anonymizes package-owned subject links for delete workflows', function (): v
         ->and(PrivacyRequest::query()->first()?->email_hash)->toBeNull();
 });
 
+it('erases a delete request subject before marking the request fulfilled', function (): void {
+    $siteId = $this->createPrivacyCenterSite();
+    $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Delete Before Fulfilment']);
+
+    RecordConsentAction::run(new ConsentRecordData(
+        category: CookieCategory::Marketing,
+        decision: ConsentDecision::Granted,
+        siteId: $siteId,
+    ), $subject);
+
+    $privacyRequest = OpenPrivacyRequestAction::run(new PrivacyRequestData(
+        type: PrivacyRequestType::Delete,
+        siteId: $siteId,
+        email: 'delete-before-fulfilment@example.test',
+        workflowPayload: ['operator_note' => 'erase it'],
+    ), subject: $subject);
+
+    $fulfilledRequest = MarkPrivacyRequestFulfilledAction::run($privacyRequest);
+
+    expect($fulfilledRequest->status)->toBe(PrivacyRequestStatus::Fulfilled)
+        ->and($fulfilledRequest->fulfilled_at)->not->toBeNull()
+        ->and($fulfilledRequest->subject_type)->toBeNull()
+        ->and($fulfilledRequest->subject_id)->toBeNull()
+        ->and($fulfilledRequest->email_hash)->toBeNull()
+        ->and($fulfilledRequest->workflow_payload)->toBe([
+            'erasure_completed' => true,
+            'erased_records' => 2,
+        ])
+        ->and(ConsentRecord::query()->first()?->subject_type)->toBeNull();
+});
+
+it('refuses to mark an unlinked delete request fulfilled', function (): void {
+    $privacyRequest = PrivacyRequest::query()->create([
+        'reference' => 'PR-DELETE-NO-SUBJECT',
+        'type' => PrivacyRequestType::Delete,
+        'status' => PrivacyRequestStatus::Processing,
+        'submitted_at' => now(),
+    ]);
+
+    expect(fn (): PrivacyRequest => MarkPrivacyRequestFulfilledAction::run($privacyRequest))
+        ->toThrow('A delete privacy request cannot be fulfilled without a resolvable subject.');
+
+    expect($privacyRequest->refresh()->status)->toBe(PrivacyRequestStatus::Processing)
+        ->and($privacyRequest->fulfilled_at)->toBeNull();
+});
+
 it('runs registered package erasers when anonymizing a privacy subject', function (): void {
     $siteId = $this->createPrivacyCenterSite();
     $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Erase Across Packages']);
