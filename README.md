@@ -2,7 +2,7 @@
 
 <!-- prettier-ignore-start -->
 
-## What This Extension Adds
+## What This Plugin Adds
 
 Privacy Center is an **Available**, **Schema-owning** Capell package in the **Capell Operations** product group. It ships as `capell-app/privacy-center` and extends these surfaces: admin, console, frontend.
 
@@ -29,9 +29,16 @@ Status details:
 
 Screenshot contract: `docs/screenshots.json`.
 
+![Privacy requests admin queue](docs/screenshots/privacy-requests-index.png)
+
+![Privacy request workflow actions](docs/screenshots/privacy-request-edit-actions.png)
+
 - Privacy requests admin queue (admin, required).
 - Privacy request workflow actions (admin, required).
 - Privacy retention rules admin list (admin, required).
+- Privacy consent dashboard widget (admin, optional).
+- Privacy retention run review (admin, optional).
+- Privacy public subject request form (frontend, optional).
 
 ## Technical Shape
 
@@ -41,8 +48,9 @@ Screenshot contract: `docs/screenshots.json`.
 - Models: `ConsentPolicy`, `ConsentRecord`, `PolicyAcceptance`, `PrivacyRequest`, `RetentionRule`.
 - Filament classes: `ConsentPolicyResource`, `CreateConsentPolicy`, `EditConsentPolicy`, `ListConsentPolicies`, `ConsentRecordResource`, `ListConsentRecords`, `ListPolicyAcceptances`, `PolicyAcceptanceResource`, `EditPrivacyRequest`, `ListPrivacyRequests`, `PrivacyRequestResource`, `CreateRetentionRule`, `and 4 more`.
 - Route files: `packages/privacy-center/routes/web.php`.
+- Policies: `AbstractPrivacyCenterResourcePolicy`, `ConsentPolicyPolicy`, `ConsentRecordPolicy`, `PolicyAcceptancePolicy`, `PrivacyRequestPolicy`, `RetentionRulePolicy`.
 - Actions: `AnonymizePrivacySubjectAction`, `ApplyRetentionRuleAction`, `ApplyRetentionRulesAction`, `BuildPrivacyCenterOverviewStatsAction`, `BuildPrivacyExportAction`, `CreateRetentionRuleAction`, `MarkPrivacyRequestFulfilledAction`, `MarkPrivacyRequestVerifiedAction`, `OpenPrivacyRequestAction`, `RecordConsentAction`, `RecordPolicyAcceptanceAction`, `RegisterConsentPolicyAction`, `and 1 more`.
-- Data objects: `ConsentPolicyData`, `ConsentRecordData`, `PolicyAcceptanceData`, `PrivacyExportData`, `PrivacyRequestData`, `RetentionExecutionResultData`, `RetentionRuleData`.
+- Data objects: `ConsentPolicyData`, `ConsentPreferencesData`, `ConsentRecordData`, `PolicyAcceptanceData`, `PrivacyExportData`, `PrivacyRequestData`, `RetentionExecutionResultData`, `RetentionRuleData`.
 - Command signatures: `privacy:apply-retention`.
 - Console command classes: `ApplyRetentionRulesCommand`.
 - Manifest contributions: `admin-resource: Capell\PrivacyCenter\Manifest\ConsentPolicyResourceContribution`, `admin-resource: Capell\PrivacyCenter\Manifest\ConsentRecordResourceContribution`, `admin-resource: Capell\PrivacyCenter\Manifest\PolicyAcceptanceResourceContribution`, `admin-resource: Capell\PrivacyCenter\Manifest\PrivacyRequestResourceContribution`, `admin-resource: Capell\PrivacyCenter\Manifest\RetentionRuleResourceContribution`, `console-command: Capell\PrivacyCenter\Manifest\PrivacyCenterConsoleCommandsContribution`, `dashboard-widget: Capell\PrivacyCenter\Manifest\PrivacyCenterOverviewFilamentWidgetContribution`, `health-check: Capell\PrivacyCenter\Manifest\PrivacyCenterHealthContribution`, `model: Capell\PrivacyCenter\Manifest\PrivacyCenterModelsContribution`, `route: Capell\PrivacyCenter\Manifest\PrivacyCenterRoutesContribution`, `scheduled-job: Capell\PrivacyCenter\Manifest\PrivacyRetentionScheduleContribution`.
