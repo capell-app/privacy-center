@@ -7,7 +7,7 @@ All notable changes to `capell-app/privacy-center` will be documented in this fi
 - Added a public cookie consent preference center and embeddable banner partial that record granular cookie-category decisions through `RecordConsentAction` without exposing policy model IDs or admin internals.
 - Added focused admin/scheduled-retention coverage for Privacy Center workflow actions, retention rule table actions, and command manifest alignment.
 
-- Prepared package metadata and documentation for ongoing Capell 4.x package work.
+- Prepared package metadata and documentation for ongoing Capell 0.0.x package work.
 - Added the `privacy:apply-retention` console command, registered it with the package provider, scheduled it daily, and exposed the command/frequency in `capell.json` so retention execution is reachable outside tests.
 - Added Action-backed privacy request edit-page workflow actions for marking DSAR requests verified, fulfilled, or rejected without bypassing the audit timestamp fields.
 - Expanded README and overview documentation around shipped admin/console surfaces, DSAR export and erasure boundaries, consent mirroring, retention execution, install/config notes, and public-output safety limits.
