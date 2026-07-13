@@ -27,9 +27,6 @@ Go to **Privacy Center** in the admin to handle requests and review consent.
 
 - Respond to a **data request** from a customer: export or erase their data.
 - Manage **consent records** so you can show who agreed to what.
-- Use the public cookie consent preference center for cache-safe public preference center flows.
-- Use the cross-package subject-data export/erasure registry for package-owned data exports and erasure.
-- `RecordConsentAction` can infer a subject from a source model when another package mirrors consent.
 - A request moves through verified to **fulfilled**; follow your legal process at each step.
 
 ---
