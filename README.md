@@ -4,7 +4,7 @@
 
 ## What This Plugin Adds
 
-Privacy Center is an **Available**, **Schema-owning** Capell package in the **Capell Operations** product group. It ships as `capell-app/privacy-center` and extends these surfaces: admin, console, frontend.
+Privacy Center is an **Available**, **Schema-owning** Capell package in the **Capell Security & Compliance** product group. It ships as `capell-app/privacy-center` and extends these surfaces: admin, console, frontend.
 
 Privacy Center gives every Capell site a single, queryable system of record for privacy obligations: granular cookie-category consent, versioned policy acceptances, retention rules, and access/export/delete subject requests. Consent and subject data are recorded through stable Actions that other Capell packages can call. Hashed request evidence (IP, user-agent) and consent records give you defensible proof, while retention rules keep data minimised. Admin operators get resources and an at-a-glance compliance dashboard; nothing sensitive ever leaks to public output.
 
@@ -14,7 +14,7 @@ Status details:
 
 - Status: Available
 - Tier: premium
-- Bundle: operations
+- Bundle: security-compliance
 - Composer package: `capell-app/privacy-center`
 - Namespace: `Capell\PrivacyCenter`
 - Theme key: not applicable
