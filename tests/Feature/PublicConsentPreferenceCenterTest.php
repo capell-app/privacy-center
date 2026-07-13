@@ -79,8 +79,8 @@ it('builds consent records from a public preference payload', function (): void 
     expect($preferences->grants(CookieCategory::Analytics))->toBeTrue()
         ->and($preferences->grants(CookieCategory::Marketing))->toBeFalse()
         ->and($preferences->consentRecords())->toHaveCount(count(CookieCategory::cases()))
-        ->and($decisions[CookieCategory::Essential->value])->toBe(ConsentDecision::Granted)
-        ->and($decisions[CookieCategory::Analytics->value])->toBe(ConsentDecision::Granted)
-        ->and($decisions[CookieCategory::Preferences->value])->toBe(ConsentDecision::Granted)
-        ->and($decisions[CookieCategory::Marketing->value])->toBe(ConsentDecision::Denied);
+        ->and($decisions[CookieCategory::Essential->value] ?? null)->toBe(ConsentDecision::Granted)
+        ->and($decisions[CookieCategory::Analytics->value] ?? null)->toBe(ConsentDecision::Granted)
+        ->and($decisions[CookieCategory::Preferences->value] ?? null)->toBe(ConsentDecision::Granted)
+        ->and($decisions[CookieCategory::Marketing->value] ?? null)->toBe(ConsentDecision::Denied);
 });

@@ -83,6 +83,7 @@ it('allows global actors to administer privacy center records', function (): voi
 /**
  * @param  list<string>  $permissions
  * @param  list<string>  $roles
+ * @param  SupportCollection<int, int>|null  $assignedSiteIds
  */
 function privacyCenterPolicyActor(array $permissions = [], array $roles = [], ?SupportCollection $assignedSiteIds = null): User
 {

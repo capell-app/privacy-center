@@ -58,7 +58,7 @@ it('records consent policy acceptance privacy requests retention and export work
     $siteId = $this->createPrivacyCenterSite();
     $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Ada Example']);
 
-    $policy = RegisterConsentPolicyAction::run(new ConsentPolicyData(
+    $policy = app(RegisterConsentPolicyAction::class)->handle(new ConsentPolicyData(
         key: 'privacy',
         version: '2026-05-31',
         title: 'Privacy Policy',
@@ -67,27 +67,30 @@ it('records consent policy acceptance privacy requests retention and export work
         contentHash: str_repeat('a', 64),
         publishedAt: now(),
     ));
+    $policyKey = $policy->getKey();
 
-    $consent = RecordConsentAction::run(new ConsentRecordData(
+    throw_unless(is_int($policyKey), RuntimeException::class, 'Expected an integer consent policy key.');
+
+    $consent = app(RecordConsentAction::class)->handle(new ConsentRecordData(
         category: CookieCategory::Analytics,
         decision: ConsentDecision::Granted,
         siteId: $siteId,
-        policyId: (int) $policy->getKey(),
+        policyId: $policyKey,
         policyVersion: $policy->version,
         jurisdiction: 'GB',
         evidence: ['surface' => 'cookie-banner'],
     ), $subject);
 
-    $acceptance = RecordPolicyAcceptanceAction::run(new PolicyAcceptanceData(
+    $acceptance = app(RecordPolicyAcceptanceAction::class)->handle(new PolicyAcceptanceData(
         policyKey: $policy->key,
         policyVersion: $policy->version,
         policyType: $policy->type,
         siteId: $siteId,
-        policyId: (int) $policy->getKey(),
+        policyId: $policyKey,
         context: 'registration',
     ), $subject);
 
-    $retentionRule = CreateRetentionRuleAction::run(new RetentionRuleData(
+    $retentionRule = app(CreateRetentionRuleAction::class)->handle(new RetentionRuleData(
         dataDomain: 'privacy-center',
         retentionDays: 365,
         siteId: $siteId,
@@ -96,15 +99,15 @@ it('records consent policy acceptance privacy requests retention and export work
         legalBasis: 'consent-audit',
     ));
 
-    $privacyRequest = OpenPrivacyRequestAction::run(new PrivacyRequestData(
+    $privacyRequest = app(OpenPrivacyRequestAction::class)->handle(new PrivacyRequestData(
         type: PrivacyRequestType::Export,
         siteId: $siteId,
         email: 'Ada@Example.test',
         workflowPayload: ['source' => 'self-service'],
     ), subject: $subject);
 
-    $export = BuildPrivacyExportAction::run($subject);
-    $fulfilledRequest = MarkPrivacyRequestFulfilledAction::run($privacyRequest, ['exported' => true]);
+    $export = app(BuildPrivacyExportAction::class)->handle($subject);
+    $fulfilledRequest = app(MarkPrivacyRequestFulfilledAction::class)->handle($privacyRequest, ['exported' => true]);
 
     expect($consent->category)->toBe(CookieCategory::Analytics)
         ->and($consent->decision)->toBe(ConsentDecision::Granted)
@@ -129,27 +132,27 @@ it('anonymizes package-owned subject links for delete workflows', function (): v
     $siteId = $this->createPrivacyCenterSite();
     $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Delete Me']);
 
-    RecordConsentAction::run(new ConsentRecordData(
+    app(RecordConsentAction::class)->handle(new ConsentRecordData(
         category: CookieCategory::Marketing,
         decision: ConsentDecision::Withdrawn,
         siteId: $siteId,
         evidence: ['surface' => 'footer-link'],
     ), $subject);
 
-    RecordPolicyAcceptanceAction::run(new PolicyAcceptanceData(
+    app(RecordPolicyAcceptanceAction::class)->handle(new PolicyAcceptanceData(
         policyKey: 'cookie',
         policyVersion: '2026-05-31',
         policyType: PolicyType::Cookie,
         siteId: $siteId,
     ), $subject);
 
-    OpenPrivacyRequestAction::run(new PrivacyRequestData(
+    app(OpenPrivacyRequestAction::class)->handle(new PrivacyRequestData(
         type: PrivacyRequestType::Delete,
         siteId: $siteId,
         email: 'delete@example.test',
     ), subject: $subject);
 
-    $affectedRecords = AnonymizePrivacySubjectAction::run($subject);
+    $affectedRecords = app(AnonymizePrivacySubjectAction::class)->handle($subject);
 
     expect($affectedRecords)->toBe(3)
         ->and(ConsentRecord::query()->first()?->subject_type)->toBeNull()
@@ -161,25 +164,25 @@ it('erases a delete request subject before marking the request fulfilled', funct
     $siteId = $this->createPrivacyCenterSite();
     $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Delete Before Fulfilment']);
 
-    RecordConsentAction::run(new ConsentRecordData(
+    app(RecordConsentAction::class)->handle(new ConsentRecordData(
         category: CookieCategory::Marketing,
         decision: ConsentDecision::Granted,
         siteId: $siteId,
     ), $subject);
 
-    $privacyRequest = OpenPrivacyRequestAction::run(new PrivacyRequestData(
+    $privacyRequest = app(OpenPrivacyRequestAction::class)->handle(new PrivacyRequestData(
         type: PrivacyRequestType::Delete,
         siteId: $siteId,
         email: 'delete-before-fulfilment@example.test',
         workflowPayload: ['operator_note' => 'erase it'],
     ), subject: $subject);
 
-    $fulfilledRequest = MarkPrivacyRequestFulfilledAction::run($privacyRequest);
+    $fulfilledRequest = app(MarkPrivacyRequestFulfilledAction::class)->handle($privacyRequest);
 
-    expect($fulfilledRequest->status)->toBe(PrivacyRequestStatus::Fulfilled)
-        ->and($fulfilledRequest->fulfilled_at)->not->toBeNull()
-        ->and($fulfilledRequest->subject_type)->toBeNull()
-        ->and($fulfilledRequest->subject_id)->toBeNull()
+    expect($fulfilledRequest->status)->toBe(PrivacyRequestStatus::Fulfilled);
+    expect($fulfilledRequest->fulfilled_at)->not->toBeNull();
+    expect($fulfilledRequest->getAttribute('subject_type'))->toBeNull()
+        ->and($fulfilledRequest->getAttribute('subject_id'))->toBeNull()
         ->and($fulfilledRequest->email_hash)->toBeNull()
         ->and($fulfilledRequest->workflow_payload)->toBe([
             'erasure_completed' => true,
@@ -196,7 +199,7 @@ it('refuses to mark an unlinked delete request fulfilled', function (): void {
         'submitted_at' => now(),
     ]);
 
-    expect(fn (): PrivacyRequest => MarkPrivacyRequestFulfilledAction::run($privacyRequest))
+    expect(fn (): PrivacyRequest => app(MarkPrivacyRequestFulfilledAction::class)->handle($privacyRequest))
         ->toThrow('A delete privacy request cannot be fulfilled without a resolvable subject.');
 
     expect($privacyRequest->refresh()->status)->toBe(PrivacyRequestStatus::Processing)
@@ -217,13 +220,13 @@ it('runs registered package erasers when anonymizing a privacy subject', functio
         },
     );
 
-    RecordConsentAction::run(new ConsentRecordData(
+    app(RecordConsentAction::class)->handle(new ConsentRecordData(
         category: CookieCategory::Marketing,
         decision: ConsentDecision::Granted,
         siteId: $siteId,
     ), $subject);
 
-    $affectedRecords = AnonymizePrivacySubjectAction::run($subject);
+    $affectedRecords = app(AnonymizePrivacySubjectAction::class)->handle($subject);
 
     expect($affectedRecords)->toBe(3)
         ->and($erasedSubjectId)->toBe($subject->getKey())
@@ -246,7 +249,7 @@ it('includes registered package exporters in a privacy export', function (): voi
         static fn (Model $exportableSubject): array => [],
     );
 
-    $export = BuildPrivacyExportAction::run($subject);
+    $export = app(BuildPrivacyExportAction::class)->handle($subject);
 
     expect($export->isEmpty())->toBeFalse()
         ->and($export->packageData)->toBe([
@@ -266,7 +269,7 @@ it('keeps mirrored consent exportable and erasable when the source carries a loa
         ->create(['visit_id' => $subject->getKey()])
         ->load('visit');
 
-    $consent = RecordConsentAction::run(new ConsentRecordData(
+    $consent = app(RecordConsentAction::class)->handle(new ConsentRecordData(
         category: CookieCategory::Analytics,
         decision: ConsentDecision::Granted,
         siteId: $siteId,
@@ -274,8 +277,8 @@ it('keeps mirrored consent exportable and erasable when the source carries a loa
         metadata: ['source_package' => 'capell-app/insights'],
     ), source: $source);
 
-    $export = BuildPrivacyExportAction::run($subject);
-    $affectedRecords = AnonymizePrivacySubjectAction::run($subject);
+    $export = app(BuildPrivacyExportAction::class)->handle($subject);
+    $affectedRecords = app(AnonymizePrivacySubjectAction::class)->handle($subject);
 
     expect($consent->subject_type)->toBe(PrivacyCenterTestSubject::class)
         ->and($consent->subject_id)->toBe($subject->getKey())
@@ -294,21 +297,21 @@ it('marks privacy requests verified and rejected through workflow actions', func
     $verifiedAt = CarbonImmutable::parse('2026-06-01 10:00:00', 'UTC');
     $rejectedAt = CarbonImmutable::parse('2026-06-01 11:00:00', 'UTC');
 
-    $requestForVerification = OpenPrivacyRequestAction::run(new PrivacyRequestData(
+    $requestForVerification = app(OpenPrivacyRequestAction::class)->handle(new PrivacyRequestData(
         type: PrivacyRequestType::Access,
         siteId: $siteId,
         email: 'verify@example.test',
         submittedAt: $submittedAt,
     ));
-    $requestForRejection = OpenPrivacyRequestAction::run(new PrivacyRequestData(
+    $requestForRejection = app(OpenPrivacyRequestAction::class)->handle(new PrivacyRequestData(
         type: PrivacyRequestType::Delete,
         siteId: $siteId,
         email: 'reject@example.test',
         submittedAt: $submittedAt,
     ));
 
-    $verifiedRequest = MarkPrivacyRequestVerifiedAction::run($requestForVerification, $verifiedAt);
-    $rejectedRequest = RejectPrivacyRequestAction::run($requestForRejection, 'Unable to verify identity.', $rejectedAt);
+    $verifiedRequest = app(MarkPrivacyRequestVerifiedAction::class)->handle($requestForVerification, $verifiedAt);
+    $rejectedRequest = app(RejectPrivacyRequestAction::class)->handle($requestForRejection, 'Unable to verify identity.', $rejectedAt);
 
     expect($verifiedRequest->status)->toBe(PrivacyRequestStatus::Processing)
         ->and($verifiedRequest->verified_at?->equalTo($verifiedAt))->toBeTrue()
@@ -327,21 +330,21 @@ it('applies active retention rules to expired privacy records', function (): voi
     $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Retention Subject']);
     $now = Date::parse('2026-05-31 12:00:00', 'UTC');
 
-    $oldConsent = RecordConsentAction::run(new ConsentRecordData(
+    $oldConsent = app(RecordConsentAction::class)->handle(new ConsentRecordData(
         category: CookieCategory::Analytics,
         decision: ConsentDecision::Granted,
         siteId: $siteId,
         decidedAt: $now->copy()->subDays(45),
         evidence: ['surface' => 'old-banner'],
     ), $subject);
-    $recentConsent = RecordConsentAction::run(new ConsentRecordData(
+    $recentConsent = app(RecordConsentAction::class)->handle(new ConsentRecordData(
         category: CookieCategory::Marketing,
         decision: ConsentDecision::Granted,
         siteId: $siteId,
         decidedAt: $now->copy()->subDays(5),
         evidence: ['surface' => 'recent-banner'],
     ), $subject);
-    CreateRetentionRuleAction::run(new RetentionRuleData(
+    app(CreateRetentionRuleAction::class)->handle(new RetentionRuleData(
         dataDomain: 'privacy-center',
         retentionDays: 30,
         siteId: $siteId,
@@ -349,7 +352,7 @@ it('applies active retention rules to expired privacy records', function (): voi
         action: RetentionAction::Anonymize,
     ));
 
-    $results = ApplyRetentionRulesAction::run($now);
+    $results = app(ApplyRetentionRulesAction::class)->handle($now);
 
     expect($results)->toHaveCount(1)
         ->and($results->first()?->matchedRecords)->toBe(1)
@@ -372,21 +375,21 @@ it('runs active retention rules through the console command', function (): void 
     CarbonImmutable::setTestNow($now);
 
     try {
-        $oldConsent = RecordConsentAction::run(new ConsentRecordData(
+        $oldConsent = app(RecordConsentAction::class)->handle(new ConsentRecordData(
             category: CookieCategory::Analytics,
             decision: ConsentDecision::Granted,
             siteId: $siteId,
             decidedAt: $now->subDays(45),
             evidence: ['surface' => 'old-banner'],
         ), $subject);
-        RecordConsentAction::run(new ConsentRecordData(
+        app(RecordConsentAction::class)->handle(new ConsentRecordData(
             category: CookieCategory::Marketing,
             decision: ConsentDecision::Granted,
             siteId: $siteId,
             decidedAt: $now->subDays(5),
             evidence: ['surface' => 'recent-banner'],
         ), $subject);
-        CreateRetentionRuleAction::run(new RetentionRuleData(
+        app(CreateRetentionRuleAction::class)->handle(new RetentionRuleData(
             dataDomain: 'privacy-center',
             retentionDays: 30,
             siteId: $siteId,
@@ -412,14 +415,14 @@ it('runs active retention rules through the console command', function (): void 
 it('marks expired privacy records for retention review without deleting them', function (): void {
     $siteId = $this->createPrivacyCenterSite();
     $now = Date::parse('2026-05-31 12:00:00', 'UTC');
-    $request = OpenPrivacyRequestAction::run(new PrivacyRequestData(
+    $request = app(OpenPrivacyRequestAction::class)->handle(new PrivacyRequestData(
         type: PrivacyRequestType::Export,
         siteId: $siteId,
         email: 'review@example.test',
         submittedAt: $now->copy()->subDays(60),
     ));
 
-    CreateRetentionRuleAction::run(new RetentionRuleData(
+    app(CreateRetentionRuleAction::class)->handle(new RetentionRuleData(
         dataDomain: 'privacy-requests',
         retentionDays: 30,
         siteId: $siteId,
@@ -427,7 +430,7 @@ it('marks expired privacy records for retention review without deleting them', f
         action: RetentionAction::Review,
     ));
 
-    ApplyRetentionRulesAction::run($now);
+    app(ApplyRetentionRulesAction::class)->handle($now);
 
     $metadata = $request->refresh()->metadata;
     throw_unless(is_array($metadata), RuntimeException::class, 'Expected privacy request metadata.');

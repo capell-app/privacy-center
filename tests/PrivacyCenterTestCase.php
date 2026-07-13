@@ -107,7 +107,8 @@ class PrivacyCenterTestCase extends OrchestraTestCase
             return 1;
         }
 
-        $themeId = (int) (DB::table('themes')->where('key', 'privacy-center-test-theme')->value('id') ?? 0);
+        $themeValue = DB::table('themes')->where('key', 'privacy-center-test-theme')->value('id');
+        $themeId = is_int($themeValue) ? $themeValue : 0;
 
         if ($themeId > 0) {
             return $themeId;
@@ -128,7 +129,8 @@ class PrivacyCenterTestCase extends OrchestraTestCase
             return 1;
         }
 
-        $languageId = (int) (DB::table('languages')->where('code', 'en')->value('id') ?? 0);
+        $languageValue = DB::table('languages')->where('code', 'en')->value('id');
+        $languageId = is_int($languageValue) ? $languageValue : 0;
 
         if ($languageId > 0) {
             return $languageId;
@@ -148,10 +150,11 @@ class PrivacyCenterTestCase extends OrchestraTestCase
             return 1;
         }
 
-        $blueprintId = (int) (DB::table('blueprints')
+        $blueprintValue = DB::table('blueprints')
             ->where('key', $key)
             ->where('type', $type)
-            ->value('id') ?? 0);
+            ->value('id');
+        $blueprintId = is_int($blueprintValue) ? $blueprintValue : 0;
 
         if ($blueprintId > 0) {
             return $blueprintId;
@@ -173,10 +176,10 @@ class PrivacyCenterTestCase extends OrchestraTestCase
      */
     private function tableColumns(string $table): array
     {
-        return collect(DB::select('PRAGMA table_info("' . str_replace('"', '""', $table) . '")'))
+        return array_values(collect(DB::select('PRAGMA table_info("' . str_replace('"', '""', $table) . '")'))
             ->pluck('name')
             ->filter(fn (mixed $column): bool => is_string($column) && $column !== '')
             ->values()
-            ->all();
+            ->all());
     }
 }
