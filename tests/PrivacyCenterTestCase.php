@@ -86,6 +86,12 @@ class PrivacyCenterTestCase extends OrchestraTestCase
 
     protected function defineDatabaseMigrations(): void
     {
+        if (! Schema::hasTable('sites')) {
+            Schema::create('sites', static function (Blueprint $table): void {
+                $table->id();
+            });
+        }
+
         Schema::create('privacy_center_test_subjects', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
