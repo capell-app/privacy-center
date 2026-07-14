@@ -6,9 +6,11 @@
 
 Privacy Center is an **Available**, **Schema-owning** Capell package in the **Capell Security & Compliance** product group. It ships as `capell-app/privacy-center` and extends these surfaces: admin, console, frontend.
 
-Privacy Center gives every Capell site a single, queryable system of record for privacy obligations: granular cookie-category consent, versioned policy acceptances, retention rules, and access/export/delete subject requests. Consent and subject data are recorded through stable Actions that other Capell packages can call. Hashed request evidence (IP, user-agent) and consent records give you defensible proof, while retention rules keep data minimised. Admin operators get resources and an at-a-glance compliance dashboard; nothing sensitive ever leaks to public output.
+Privacy Center adds consent policies and records, policy acceptances, privacy requests, subject export and erasure, and configurable retention rules.
 
-After install, admins get package-owned management surfaces and public users may see package-owned frontend output or routes.
+Visitors can update cookie preferences through the public consent centre. Admins manage policies, requests, consent evidence, and retention rules; public privacy-request intake is not included.
+
+Evidence: [`src/Actions/RecordConsentAction.php`](src/Actions/RecordConsentAction.php), [`src/Actions/OpenPrivacyRequestAction.php`](src/Actions/OpenPrivacyRequestAction.php), [`src/Actions/BuildPrivacyExportAction.php`](src/Actions/BuildPrivacyExportAction.php), [`src/Actions/ApplyRetentionRulesAction.php`](src/Actions/ApplyRetentionRulesAction.php), [`routes/web.php`](routes/web.php), [`tests/Feature/PublicConsentPreferenceCenterTest.php`](tests/Feature/PublicConsentPreferenceCenterTest.php), [`tests/Unit/PrivacyCenterAdminSurfaceTest.php`](tests/Unit/PrivacyCenterAdminSurfaceTest.php), [`docs/overview.admin.md`](docs/overview.admin.md).
 
 Status details:
 
@@ -21,9 +23,11 @@ Status details:
 
 ## Why It Matters
 
-**For developers:** The package gives developers package-owned service providers, Actions, Data objects, models, Laravel routes, Filament classes, and Blade views instead of pushing this behaviour into core or application code.
+**For developers:** Exporter and eraser registries let packages contribute subject data, while Actions own consent, verification, fulfillment, anonymization, and retention.
 
-**For teams:** The compliance backbone for Capell - one auditable ledger for cookie consent, policy acceptances, retention rules, and GDPR/CCPA subject requests, with Actions your other packages plug straight into.
+**For teams:** Operators can keep consent evidence and work privacy requests through a defined admin process instead of tracking them in separate spreadsheets.
+
+Evidence: [`src/Support/PrivacySubjectExporterRegistry.php`](src/Support/PrivacySubjectExporterRegistry.php), [`src/Support/PrivacySubjectEraserRegistry.php`](src/Support/PrivacySubjectEraserRegistry.php), [`src/Actions/AnonymizePrivacySubjectAction.php`](src/Actions/AnonymizePrivacySubjectAction.php), [`tests/Feature/PrivacyCenterFoundationTest.php`](tests/Feature/PrivacyCenterFoundationTest.php), [`src/Actions/MarkPrivacyRequestVerifiedAction.php`](src/Actions/MarkPrivacyRequestVerifiedAction.php), [`src/Actions/MarkPrivacyRequestFulfilledAction.php`](src/Actions/MarkPrivacyRequestFulfilledAction.php), [`src/Actions/RejectPrivacyRequestAction.php`](src/Actions/RejectPrivacyRequestAction.php).
 
 ## Screens And Workflow
 
@@ -52,6 +56,8 @@ Screenshot contract: `docs/screenshots.json`.
 - Actions: `AnonymizePrivacySubjectAction`, `ApplyRetentionRuleAction`, `ApplyRetentionRulesAction`, `BuildPrivacyCenterOverviewStatsAction`, `BuildPrivacyExportAction`, `CreateRetentionRuleAction`, `MarkPrivacyRequestFulfilledAction`, `MarkPrivacyRequestVerifiedAction`, `OpenPrivacyRequestAction`, `RecordConsentAction`, `RecordPolicyAcceptanceAction`, `RegisterConsentPolicyAction`, `and 1 more`.
 - Data objects: `ConsentPolicyData`, `ConsentPreferencesData`, `ConsentRecordData`, `PolicyAcceptanceData`, `PrivacyExportData`, `PrivacyRequestData`, `RetentionExecutionResultData`, `RetentionRuleData`.
 - Command signatures: `privacy:apply-retention`.
+- Manifest action API: `anonymizePrivacySubject: Capell\PrivacyCenter\Actions\AnonymizePrivacySubjectAction`, `applyRetentionRule: Capell\PrivacyCenter\Actions\ApplyRetentionRuleAction`, `applyRetentionRules: Capell\PrivacyCenter\Actions\ApplyRetentionRulesAction`, `buildPrivacyCenterOverviewStats: Capell\PrivacyCenter\Actions\BuildPrivacyCenterOverviewStatsAction`, `buildPrivacyExport: Capell\PrivacyCenter\Actions\BuildPrivacyExportAction`, `createRetentionRule: Capell\PrivacyCenter\Actions\CreateRetentionRuleAction`, `markPrivacyRequestFulfilled: Capell\PrivacyCenter\Actions\MarkPrivacyRequestFulfilledAction`, `openPrivacyRequest: Capell\PrivacyCenter\Actions\OpenPrivacyRequestAction`, `recordConsent: Capell\PrivacyCenter\Actions\RecordConsentAction`, `recordPolicyAcceptance: Capell\PrivacyCenter\Actions\RecordPolicyAcceptanceAction`, `registerConsentPolicy: Capell\PrivacyCenter\Actions\RegisterConsentPolicyAction`.
+- Scheduled commands: `privacy:apply-retention (daily)`.
 - Console command classes: `ApplyRetentionRulesCommand`.
 - Manifest contributions: `admin-resource: Capell\PrivacyCenter\Manifest\ConsentPolicyResourceContribution`, `admin-resource: Capell\PrivacyCenter\Manifest\ConsentRecordResourceContribution`, `admin-resource: Capell\PrivacyCenter\Manifest\PolicyAcceptanceResourceContribution`, `admin-resource: Capell\PrivacyCenter\Manifest\PrivacyRequestResourceContribution`, `admin-resource: Capell\PrivacyCenter\Manifest\RetentionRuleResourceContribution`, `console-command: Capell\PrivacyCenter\Manifest\PrivacyCenterConsoleCommandsContribution`, `dashboard-widget: Capell\PrivacyCenter\Manifest\PrivacyCenterOverviewFilamentWidgetContribution`, `health-check: Capell\PrivacyCenter\Manifest\PrivacyCenterHealthContribution`, `model: Capell\PrivacyCenter\Manifest\PrivacyCenterModelsContribution`, `route: Capell\PrivacyCenter\Manifest\PrivacyCenterRoutesContribution`, `scheduled-job: Capell\PrivacyCenter\Manifest\PrivacyRetentionScheduleContribution`.
 - Health checks: `Capell\PrivacyCenter\Health\PrivacyCenterHealthCheck`.
@@ -74,28 +80,34 @@ Current boundaries:
 
 - Required tables: `privacy_consent_policies`, `privacy_consent_records`, `privacy_policy_acceptances`, `privacy_retention_rules`, `privacy_requests`.
 - Models: `ConsentPolicy`, `ConsentRecord`, `PolicyAcceptance`, `PrivacyRequest`, `RetentionRule`.
+- Core record references in migrations: `sites via site_id`.
 - Migration files: `2026_05_31_000001_create_privacy_consent_policies_table.php`, `2026_05_31_000002_create_privacy_consent_records_table.php`, `2026_05_31_000003_create_privacy_policy_acceptances_table.php`, `2026_05_31_000004_create_privacy_retention_rules_table.php`, `2026_05_31_000005_create_privacy_requests_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
-- Deletion/retention behaviour: Docs gap unless the package has an explicit pruning command, retention setting, or tested cascade path.
+- Deletion/retention behaviour: migrations declare cascade-on-delete relationships and null-on-delete relationships; retention is scheduled through `privacy:apply-retention` (daily).
 
 ## Install Impact
 
-- Admin navigation: adds package-owned Filament classes when registered.
-- Permissions: `ViewAny:ConsentPolicy`, `View:ConsentPolicy`, `Create:ConsentPolicy`, `Update:ConsentPolicy`, `Delete:ConsentPolicy`, `ViewAny:ConsentRecord`, `View:ConsentRecord`, `ViewAny:PolicyAcceptance`, `View:PolicyAcceptance`, `ViewAny:PrivacyRequest`, `View:PrivacyRequest`, `Update:PrivacyRequest`, `ViewAny:RetentionRule`, `View:RetentionRule`, `Create:RetentionRule`, `Update:RetentionRule`, `Delete:RetentionRule`.
-- Public routes: route files exist and must be reviewed before public enablement.
+- Required packages: `capell-app/admin`, `capell-app/core`.
+- Admin navigation: declares `admin-resource: ConsentPolicyResourceContribution`, `admin-resource: ConsentRecordResourceContribution`, `admin-resource: PolicyAcceptanceResourceContribution`, `admin-resource: PrivacyRequestResourceContribution`, `admin-resource: RetentionRuleResourceContribution`; each Filament page or resource controls its own navigation visibility.
+- Admin/editor extensions: `dashboard-widget: PrivacyCenterOverviewFilamentWidgetContribution`.
+- Permissions: `ViewAny:ConsentPolicy`, `View:ConsentPolicy`, `Create:ConsentPolicy`, `Update:ConsentPolicy`, `Delete:ConsentPolicy`, `ViewAny:ConsentRecord`, `View:ConsentRecord`, `ViewAny:PolicyAcceptance`, `View:PolicyAcceptance`, `ViewAny:PrivacyRequest`, `View:PrivacyRequest`, `Update:PrivacyRequest`, `ViewAny:RetentionRule`, `View:RetentionRule`, `Create:RetentionRule`, `Update:RetentionRule`, and 1 more.
+- Public routes: loads `routes/web.php`; registers `PrivacyCenterRoutesContribution`.
 - Database changes: package migrations are declared.
+- Config: `config/capell-privacy-center.php`.
 - Settings: no package settings declared.
-- Queues or schedules: none detected in standard package paths.
+- Queues or schedules: scheduled commands `privacy:apply-retention (daily)`.
 - Cache tags: `privacy-center`.
 - Commands: `privacy:apply-retention`.
 
 ## Common Pitfalls
 
+- Keep required Capell packages on compatible v4 releases: `capell-app/admin`, `capell-app/core`.
 - Run migrations before opening package resources or public routes.
-- Review route middleware, throttling, signed URLs, and public-output safety before exposing routes.
+- Review package configuration before production-like verification: `config/capell-privacy-center.php`.
+- Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
+- Register the host scheduler so these declared commands run at their documented frequencies: `privacy:apply-retention (daily)`.
 - Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.
-- Run package commands from the host app; in this repository use `vendor/bin/pest` for package tests.
-- Keep `composer.json`, `composer.local.json`, `capell.json`, docs, screenshots, and tests aligned when the package surface changes.
+- Custom write integrations must preserve invalidation for `privacy-center` cache tags.
 
 ## Troubleshooting
 
@@ -104,19 +116,22 @@ Current boundaries:
 | Package surface is missing after install | Provider or manifest is not loaded | Confirm `capell.json`, package `composer.json`, and provider registration | Reinstall the package, refresh Composer autoload, and clear host caches |
 | Admin screen or command fails on missing table | Package migrations have not run | Check the tables listed in `Data Model` | Run host migrations and rerun the focused package test |
 | Route returns unexpected output | Route cache, middleware, or signed URL setup does not match the package route file | Check the route files listed in `Technical Shape` | Clear route cache and verify middleware before exposing public routes |
-| Background work does not run | Queue worker or scheduled command is not active | Check package jobs, commands, and host scheduler configuration | Start the queue or scheduler, then run the focused command or package test |
+| Background work does not run | Queue worker or declared schedule is not active | Check the jobs and scheduled commands listed in `Technical Shape` | Start the queue worker or host scheduler, then run the focused command or package test |
 | Public output leaks unexpected state | Render data, cache variation, or authoring boundary has regressed | Check public Blade, cache tags, and public-output safety tests | Move data loading out of Blade and rerun the package public-output tests |
 
 ## Quick Start
 
 1. Install the package: `composer require capell-app/privacy-center`.
 2. Run the required setup: `php artisan migrate`.
-3. Open the related Capell admin surface and verify Privacy Center appears.
+3. Open the Privacy requests admin queue and confirm the admin workflow loads.
 
 ## Next Steps
 
 - [Package docs](docs/README.md)
 - [Overview](docs/overview.md)
+- [Admin guide](docs/admin-guide.md)
+- Configuration files: [`config/capell-privacy-center.php`](config/capell-privacy-center.php).
+- [Troubleshooting](#troubleshooting)
 - [Screenshot contract](docs/screenshots.json)
 - [Marketplace assets](docs/assets/marketplace/)
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
