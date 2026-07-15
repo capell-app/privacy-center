@@ -1,0 +1,39 @@
+{
+    "whatThisPluginAdds": {
+        "text": "Privacy Center adds consent policies and records, policy acceptances, privacy requests, subject export and erasure, and configurable retention rules.",
+        "evidence": [
+            "src/Actions/RecordConsentAction.php",
+            "src/Actions/OpenPrivacyRequestAction.php",
+            "src/Actions/BuildPrivacyExportAction.php",
+            "src/Actions/ApplyRetentionRulesAction.php"
+        ]
+    },
+    "surfaceOutcome": {
+        "text": "Visitors can update cookie preferences through the public consent centre. Admins manage policies, requests, consent evidence, and retention rules; public privacy-request intake is not included.",
+        "evidence": [
+            "routes/web.php",
+            "tests/Feature/PublicConsentPreferenceCenterTest.php",
+            "tests/Unit/PrivacyCenterAdminSurfaceTest.php",
+            "docs/overview.admin.md"
+        ]
+    },
+    "whyItMatters": {
+        "developers": {
+            "text": "Exporter and eraser registries let packages contribute subject data, while Actions own consent, verification, fulfillment, anonymization, and retention.",
+            "evidence": [
+                "src/Support/PrivacySubjectExporterRegistry.php",
+                "src/Support/PrivacySubjectEraserRegistry.php",
+                "src/Actions/AnonymizePrivacySubjectAction.php",
+                "tests/Feature/PrivacyCenterFoundationTest.php"
+            ]
+        },
+        "teams": {
+            "text": "Operators can keep consent evidence and work privacy requests through a defined admin process instead of tracking them in separate spreadsheets.",
+            "evidence": [
+                "src/Actions/MarkPrivacyRequestVerifiedAction.php",
+                "src/Actions/MarkPrivacyRequestFulfilledAction.php",
+                "src/Actions/RejectPrivacyRequestAction.php"
+            ]
+        }
+    }
+}
