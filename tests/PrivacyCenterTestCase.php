@@ -86,6 +86,13 @@ class PrivacyCenterTestCase extends OrchestraTestCase
 
     protected function defineDatabaseMigrations(): void
     {
+        Schema::create('users', function (Blueprint $table): void {
+            $table->id();
+            $table->timestamps();
+        });
+
+        $this->loadMigrationsFrom(dirname(__DIR__, 3) . '/vendor/capell-app/core/database/migrations');
+
         Schema::create('privacy_center_test_subjects', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
