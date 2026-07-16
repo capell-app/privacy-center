@@ -10,11 +10,13 @@ use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Support\PrivacyCenterOverviewStatsCache;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 final class BuildPrivacyCenterOverviewStatsAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     /**
      * @return array{consent_records: int, granted_consents: int, open_privacy_requests: int, active_retention_rules: int}

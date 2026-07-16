@@ -7,11 +7,13 @@ namespace Capell\PrivacyCenter\Actions;
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Carbon\CarbonInterface;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 final class RejectPrivacyRequestAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(
         PrivacyRequest $privacyRequest,

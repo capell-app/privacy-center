@@ -8,14 +8,16 @@ use Capell\PrivacyCenter\Data\ConsentRecordData;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Support\PrivacyIdentifier;
 use Illuminate\Database\Eloquent\Model;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static ConsentRecord run(ConsentRecordData $consentData, ?Model $subject = null, ?Model $source = null)
  */
 final class RecordConsentAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(
         ConsentRecordData $consentData,

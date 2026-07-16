@@ -10,14 +10,16 @@ use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Support\PrivacyIdentifier;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static PrivacyRequest run(PrivacyRequestData $requestData, ?Model $requester = null, ?Model $subject = null)
  */
 final class OpenPrivacyRequestAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(
         PrivacyRequestData $requestData,

@@ -119,7 +119,7 @@ final class RetentionRuleResource extends Resource
             ->icon('heroicon-o-eye')
             ->color('gray')
             ->action(function (RetentionRule $record): void {
-                $result = resolve(ApplyRetentionRuleAction::class)->handle($record, dryRun: true);
+                $result = ApplyRetentionRuleAction::run($record, dryRun: true);
 
                 self::sendRetentionResultNotification($result, dryRun: true);
             });

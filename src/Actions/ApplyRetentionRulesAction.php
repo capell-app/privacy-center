@@ -8,14 +8,16 @@ use Capell\PrivacyCenter\Data\RetentionExecutionResultData;
 use Capell\PrivacyCenter\Models\RetentionRule;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static Collection<int, RetentionExecutionResultData> run(?CarbonInterface $now = null)
  */
 final class ApplyRetentionRulesAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     /**
      * @return Collection<int, RetentionExecutionResultData>

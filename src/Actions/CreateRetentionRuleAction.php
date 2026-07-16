@@ -6,14 +6,16 @@ namespace Capell\PrivacyCenter\Actions;
 
 use Capell\PrivacyCenter\Data\RetentionRuleData;
 use Capell\PrivacyCenter\Models\RetentionRule;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static RetentionRule run(RetentionRuleData $ruleData)
  */
 final class CreateRetentionRuleAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(RetentionRuleData $ruleData): RetentionRule
     {

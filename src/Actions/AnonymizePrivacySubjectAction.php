@@ -11,14 +11,16 @@ use Capell\PrivacyCenter\Support\PrivacyIdentifier;
 use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static int run(Model $subject)
  */
 final class AnonymizePrivacySubjectAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(Model $subject): int
     {

@@ -12,14 +12,16 @@ use Capell\PrivacyCenter\Support\PrivacyIdentifier;
 use Capell\PrivacyCenter\Support\PrivacySubjectExporterRegistry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static PrivacyExportData run(Model $subject)
  */
 final class BuildPrivacyExportAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function __construct(
         private readonly PrivacySubjectExporterRegistry $exporters,

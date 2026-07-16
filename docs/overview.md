@@ -4,30 +4,31 @@
 
 ## What it does for you
 
-Privacy Center helps you handle data privacy properly. You respond to a customer's data request (export or erase their data), keep consent records, and manage cookie settings.
+Privacy Center helps you manage privacy requests, consent records, policies, and retention rules. Verified delete requests can run configured anonymization and erasure work when they are marked fulfilled; access and export delivery follows your approved operational process.
 
 ## Your screens
 
-- **Open privacy requests**: data requests waiting for action.
+- **Privacy requests**: submitted, processing, fulfilled, rejected, and overdue data requests.
 - **Consent records**: who consented to what, and when.
-- **Consent policies** and **Cookie policy**: the policies customers agree to.
+- **Consent policies**: versioned policy records, including cookie-policy records.
+- **Retention rules**: active data-minimization rules with dry-run and run-now actions.
 
 ## What you can do
 
-- Respond to a data request (export or erase).
+- Verify, fulfill, or reject a data request.
 - Keep and review consent records.
-- Manage your cookie consent settings.
+- Manage consent-policy records and review the public preference-centre evidence.
 - Track a request from received to fulfilled.
 
 ## Where to find it
 
-Go to **Privacy Center** in the admin to handle requests and review consent.
+Go to **Privacy center** in the admin to handle requests, review consent, and manage policies and retention rules.
 
 ## Good to know
 
-- Respond to a **data request** from a customer: export or erase their data.
+- Marking a verified **Delete** request fulfilled runs configured erasure contributors; access and export delivery are handled through your approved process.
 - Manage **consent records** so you can show who agreed to what.
-- A request moves through verified to **fulfilled**; follow your legal process at each step.
+- A request moves from submitted or verifying to processing when marked verified; follow your legal process before marking it **fulfilled** or **rejected**.
 
 ## Shipped and deferred privacy surfaces
 

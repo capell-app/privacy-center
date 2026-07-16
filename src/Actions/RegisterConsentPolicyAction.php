@@ -6,11 +6,13 @@ namespace Capell\PrivacyCenter\Actions;
 
 use Capell\PrivacyCenter\Data\ConsentPolicyData;
 use Capell\PrivacyCenter\Models\ConsentPolicy;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 final class RegisterConsentPolicyAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(ConsentPolicyData $policyData): ConsentPolicy
     {

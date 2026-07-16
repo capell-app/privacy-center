@@ -15,14 +15,16 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static RetentionExecutionResultData run(RetentionRule $rule, ?CarbonInterface $now = null, bool $dryRun = false)
  */
 final class ApplyRetentionRuleAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(RetentionRule $rule, ?CarbonInterface $now = null, bool $dryRun = false): RetentionExecutionResultData
     {

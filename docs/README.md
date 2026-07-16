@@ -6,6 +6,7 @@ Start at the [package README](../README.md) when deciding whether to install thi
 
 | Document                                | Use                                                                    |
 | --------------------------------------- | ---------------------------------------------------------------------- |
+| [Admin Guide](admin-guide.md)           | Manage consent, privacy requests, retention, and policy workflows.    |
 | [Overview](overview.md)                 | Consent, policy, DSAR, retention, and public-output safety boundaries. |
 | [Improvement plan](improvement-plan.md) | Outstanding product, safety, and cross-package privacy improvements.   |
 | [Screenshot contract](screenshots.json) | Marketplace/admin/frontend captures required for package publication.  |

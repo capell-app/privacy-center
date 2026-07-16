@@ -8,11 +8,13 @@ use Capell\PrivacyCenter\Data\PolicyAcceptanceData;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Support\PrivacyIdentifier;
 use Illuminate\Database\Eloquent\Model;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 final class RecordPolicyAcceptanceAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(PolicyAcceptanceData $acceptanceData, ?Model $subject = null): PolicyAcceptance
     {
