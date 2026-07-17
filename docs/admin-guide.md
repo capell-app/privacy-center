@@ -63,15 +63,15 @@ This guide is for staff who handle privacy requests and owners setting the polic
 
 ### Who does what
 
-| Role                    | First useful screen                        |
-| ----------------------- | ------------------------------------------ |
-| Privacy / support staff | **Privacy center > Privacy requests**      |
+| Role                    | First useful screen                          |
+| ----------------------- | -------------------------------------------- |
+| Privacy / support staff | **Privacy center > Privacy requests**        |
 | Site owner              | **Consent policies** and **Retention rules** |
 
 ## Troubleshooting for editors
 
-| What you see                              | What it means                      | What to do                                                          |
-| ----------------------------------------- | ---------------------------------- | ------------------------------------------------------------------- |
-| A request can't be fulfilled              | It must be verified and in processing | Use **Mark verified** first; for deletion, also confirm the request has a resolvable subject |
-| I can't prove a consent                   | The consent record wasn't captured | Check **Consent records**; ensure consent is recorded going forward |
+| What you see                              | What it means                                                        | What to do                                                                                                 |
+| ----------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| A request can't be fulfilled              | It must be verified and in processing                                | Use **Mark verified** first; for deletion, also confirm the request has a resolvable subject               |
+| I can't prove a consent                   | The consent record wasn't captured                                   | Check **Consent records**; ensure consent is recorded going forward                                        |
 | The cookie banner shows the wrong options | Cookie categories or banner behaviour need application configuration | Ask your developer to update the privacy-centre configuration; policy records do not change the categories |
