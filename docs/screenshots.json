@@ -7,6 +7,7 @@
     "entries": [
         {
             "id": "privacy-requests-index",
+            "colorSchemes": ["light"],
             "title": "Privacy requests admin queue.",
             "package": "privacy-center",
             "surface": "admin",
@@ -24,6 +25,7 @@
         },
         {
             "id": "privacy-request-edit-actions",
+            "colorSchemes": ["light"],
             "title": "Privacy request workflow actions.",
             "package": "privacy-center",
             "surface": "admin",
@@ -38,6 +40,7 @@
         },
         {
             "id": "retention-rules-index",
+            "colorSchemes": ["light"],
             "title": "Privacy retention rules admin list.",
             "package": "privacy-center",
             "surface": "admin",
