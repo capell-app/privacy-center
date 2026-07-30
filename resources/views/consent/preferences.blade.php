@@ -12,9 +12,7 @@
     <p>{{ __('capell-privacy-center::privacy.public.preferences.intro') }}</p>
 
     @if (session('capell_privacy_center_consent_saved') === true)
-        <p role="status">
-            {{ __('capell-privacy-center::privacy.public.preferences.saved') }}
-        </p>
+        <p role="status">{{ __('capell-privacy-center::privacy.public.preferences.saved') }}</p>
     @endif
 
     <form
@@ -29,8 +27,8 @@
                     type="checkbox"
                     name="categories[]"
                     value="{{ $category->value }}"
-                    @checked ($category === CookieCategory::Essential)
-                    @disabled ($category === CookieCategory::Essential)
+                    @checked($category === CookieCategory::Essential)
+                    @disabled($category === CookieCategory::Essential)
                 />
                 <span>{{ $category->getLabel() }}</span>
                 <span>
