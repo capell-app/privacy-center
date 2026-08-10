@@ -13,7 +13,7 @@
             "surface": "admin",
             "targetType": "admin-resource",
             "target": "PrivacyRequestResource",
-            "url": "/privacy-requests",
+            "url": "/privacy-center/privacy-requests",
             "waitFor": "table",
             "required": true,
             "notes": "Captured from a seeded Capell admin runner app with capell-app/privacy-center installed.",
@@ -31,7 +31,7 @@
             "surface": "admin",
             "targetType": "admin-resource-record",
             "target": "PrivacyRequestResource.edit",
-            "url": "/privacy-requests/1/edit",
+            "url": "/privacy-center/privacy-requests/{first-record}/edit",
             "waitFor": "body",
             "required": true,
             "notes": "Captured from a seeded Capell admin runner app with a stable data-subject request record.",
@@ -46,7 +46,7 @@
             "surface": "admin",
             "targetType": "admin-resource",
             "target": "RetentionRuleResource",
-            "url": "/retention-rules",
+            "url": "/privacy-center/retention-rules",
             "waitFor": "table",
             "required": true,
             "notes": "Captured from a seeded Capell admin runner app with active retention rules.",
@@ -100,6 +100,30 @@
             "notes": "Capture only if the package owns a public request route in the runner. The screenshot must not expose admin URLs, model IDs, or authoring controls.",
             "useCase": "A visitor submits an access, export, or deletion request from the public site.",
             "screenshotPath": "packages/privacy-center/docs/screenshots/privacy-public-request-form.png"
+        },
+        {
+            "id": "privacy-center-admin-sidebar-menu-open",
+            "colorSchemes": ["light"],
+            "title": "Privacy requests admin queue with admin sidebar menu open.",
+            "package": "privacy-center",
+            "surface": "admin",
+            "targetType": "admin-resource",
+            "target": "PrivacyRequestResource",
+            "url": "/privacy-center/privacy-requests",
+            "waitFor": "table",
+            "required": false,
+            "notes": "Captured from a seeded Capell admin runner app with capell-app/privacy-center installed. Capture this same admin surface with the fully collapsible sidebar opened.",
+            "useCase": "An operator triages access, export, and deletion requests from a single compliance queue.",
+            "screenshotPath": "packages/privacy-center/docs/screenshots/privacy-center-admin-sidebar-menu-open.png",
+            "covers": [
+                "packages/privacy-center/src/Filament/Resources/PrivacyRequests/PrivacyRequestResource.php"
+            ],
+            "interactions": [
+                {
+                    "type": "click",
+                    "selector": ".fi-topbar-open-collapse-sidebar-btn"
+                }
+            ]
         }
     ]
 }

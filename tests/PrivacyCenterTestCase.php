@@ -7,13 +7,16 @@ namespace Capell\PrivacyCenter\Tests;
 use Aimeos\Nestedset\NestedSetServiceProvider;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Macros\BlueprintMacros;
+use Capell\Core\Providers\CapellServiceProvider;
 use Capell\Core\Support\CapellCoreManager;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
+use Filament\FilamentServiceProvider;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Lorisleiva\Actions\ActionServiceProvider;
 use Orchestra\Testbench\TestCase as OrchestraTestCase;
 use Override;
@@ -31,6 +34,10 @@ class PrivacyCenterTestCase extends OrchestraTestCase
 
         $attributes = [];
         $siteColumns = $this->tableColumns('sites');
+
+        if (in_array('uuid', $siteColumns, true)) {
+            $attributes['uuid'] = (string) Str::uuid();
+        }
 
         if (in_array('name', $siteColumns, true)) {
             $attributes['name'] = 'Privacy Center Test Site';
@@ -58,9 +65,11 @@ class PrivacyCenterTestCase extends OrchestraTestCase
     protected function getPackageProviders(mixed $app): array
     {
         return [
+            CapellServiceProvider::class,
             NestedSetServiceProvider::class,
             ActionServiceProvider::class,
             LaravelDataServiceProvider::class,
+            FilamentServiceProvider::class,
             PrivacyCenterServiceProvider::class,
         ];
     }
