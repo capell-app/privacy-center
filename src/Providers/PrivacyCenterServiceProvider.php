@@ -7,6 +7,7 @@ namespace Capell\PrivacyCenter\Providers;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\PrivacyCenter\Console\Commands\ApplyRetentionRulesCommand;
+use Capell\PrivacyCenter\Console\Commands\SeedPrivacyCenterScreenshotFixtureCommand;
 use Capell\PrivacyCenter\Models\ConsentPolicy;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
@@ -42,7 +43,10 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
                 '2026_05_31_000004_create_privacy_retention_rules_table',
                 '2026_05_31_000005_create_privacy_requests_table',
             ])
-            ->hasCommand(ApplyRetentionRulesCommand::class);
+            ->hasCommands([
+                ApplyRetentionRulesCommand::class,
+                SeedPrivacyCenterScreenshotFixtureCommand::class,
+            ]);
     }
 
     public function packageRegistered(): void
