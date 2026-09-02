@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Capell\PrivacyCenter\Actions\AnonymizePrivacySubjectAction;
+use Capell\PrivacyCenter\Actions\ApplyRetentionRuleAction;
 use Capell\PrivacyCenter\Actions\ApplyRetentionRulesAction;
 use Capell\PrivacyCenter\Actions\BuildPrivacyExportAction;
 use Capell\PrivacyCenter\Actions\CreateRetentionRuleAction;
@@ -211,7 +212,7 @@ it('runs registered package erasers when anonymizing a privacy subject', functio
     $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Erase Across Packages']);
     $erasedSubjectId = null;
 
-    app(PrivacySubjectEraserRegistry::class)->register(
+    resolve(PrivacySubjectEraserRegistry::class)->register(
         'fixture-package',
         function (Model $erasableSubject) use (&$erasedSubjectId): int {
             $erasedSubjectId = $erasableSubject->getKey();
@@ -230,13 +231,13 @@ it('runs registered package erasers when anonymizing a privacy subject', functio
 
     expect($affectedRecords)->toBe(3)
         ->and($erasedSubjectId)->toBe($subject->getKey())
-        ->and(app(PrivacySubjectEraserRegistry::class)->registeredKeys())->toBe(['fixture-package']);
+        ->and(resolve(PrivacySubjectEraserRegistry::class)->registeredKeys())->toBe(['fixture-package']);
 });
 
 it('includes registered package exporters in a privacy export', function (): void {
     $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Export Across Packages']);
 
-    app(PrivacySubjectExporterRegistry::class)->register(
+    resolve(PrivacySubjectExporterRegistry::class)->register(
         'fixture-package',
         static fn (Model $exportableSubject): array => [
             'subject_id' => $exportableSubject->getKey(),
@@ -244,7 +245,7 @@ it('includes registered package exporters in a privacy export', function (): voi
         ],
     );
 
-    app(PrivacySubjectExporterRegistry::class)->register(
+    resolve(PrivacySubjectExporterRegistry::class)->register(
         'empty-package',
         static fn (Model $exportableSubject): array => [],
     );
@@ -258,7 +259,7 @@ it('includes registered package exporters in a privacy export', function (): voi
                 'records' => [['status' => 'owned']],
             ],
         ])
-        ->and(app(PrivacySubjectExporterRegistry::class)->registeredKeys())
+        ->and(resolve(PrivacySubjectExporterRegistry::class)->registeredKeys())
         ->toBe(['fixture-package', 'empty-package']);
 });
 
@@ -410,6 +411,84 @@ it('runs active retention rules through the console command', function (): void 
     } finally {
         CarbonImmutable::setTestNow();
     }
+});
+
+it('anonymizes expired policy acceptances and privacy requests, not just consent records', function (): void {
+    $siteId = $this->createPrivacyCenterSite();
+    $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Anonymize Coverage Subject']);
+    $now = Date::parse('2026-05-31 12:00:00', 'UTC');
+
+    $acceptance = RecordPolicyAcceptanceAction::run(new PolicyAcceptanceData(
+        policyKey: 'terms',
+        policyVersion: '1.0',
+        siteId: $siteId,
+        context: 'registration',
+        acceptedAt: $now->copy()->subDays(400),
+    ), $subject);
+
+    $request = OpenPrivacyRequestAction::run(new PrivacyRequestData(
+        type: PrivacyRequestType::Export,
+        siteId: $siteId,
+        email: 'anonymize-coverage@example.test',
+        submittedAt: $now->copy()->subDays(400),
+    ));
+
+    CreateRetentionRuleAction::run(new RetentionRuleData(
+        dataDomain: 'policy-acceptances',
+        retentionDays: 365,
+        siteId: $siteId,
+        recordType: PolicyAcceptance::class,
+        action: RetentionAction::Anonymize,
+    ));
+    CreateRetentionRuleAction::run(new RetentionRuleData(
+        dataDomain: 'privacy-requests-anonymize',
+        retentionDays: 365,
+        siteId: $siteId,
+        recordType: PrivacyRequest::class,
+        action: RetentionAction::Anonymize,
+    ));
+
+    $results = ApplyRetentionRulesAction::run($now);
+
+    expect($results)->toHaveCount(2)
+        ->and($results->every(fn ($result): bool => $result->affectedRecords === 1))->toBeTrue()
+        ->and($acceptance->refresh()->subject_type)->toBeNull()
+        ->and($acceptance->context)->not->toBeNull()
+        ->and($request->refresh()->requester_type)->toBeNull()
+        ->and($request->email_hash)->toBeNull();
+});
+
+it('refuses to report success anonymizing a record type it has no anonymization logic for', function (): void {
+    $siteId = $this->createPrivacyCenterSite();
+    $now = Date::parse('2026-05-31 12:00:00', 'UTC');
+
+    $untouchable = PrivacyCenterTestSubject::query()->create([
+        'name' => 'Should Not Be Silently Reported As Anonymized',
+        'created_at' => $now->copy()->subDays(400),
+        'updated_at' => $now->copy()->subDays(400),
+    ]);
+
+    CreateRetentionRuleAction::run(new RetentionRuleData(
+        dataDomain: 'unsupported-model',
+        retentionDays: 30,
+        recordType: PrivacyCenterTestSubject::class,
+        action: RetentionAction::Anonymize,
+    ));
+
+    expect(fn () => ApplyRetentionRulesAction::run($now))
+        ->toThrow(
+            LogicException::class,
+            sprintf(
+                "Cannot anonymize retention rule record type [%s]: anonymization is only implemented for %s, %s and %s. Fix the rule's record_type or extend %s to support this model.",
+                PrivacyCenterTestSubject::class,
+                ConsentRecord::class,
+                PolicyAcceptance::class,
+                PrivacyRequest::class,
+                ApplyRetentionRuleAction::class,
+            ),
+        );
+
+    expect($untouchable->refresh()->name)->toBe('Should Not Be Silently Reported As Anonymized');
 });
 
 it('marks expired privacy records for retention review without deleting them', function (): void {

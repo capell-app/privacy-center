@@ -12,6 +12,9 @@ use Capell\PrivacyCenter\Enums\RetentionAction;
 use Capell\PrivacyCenter\Filament\Resources\RetentionRules\Pages\CreateRetentionRule;
 use Capell\PrivacyCenter\Filament\Resources\RetentionRules\Pages\EditRetentionRule;
 use Capell\PrivacyCenter\Filament\Resources\RetentionRules\Pages\ListRetentionRules;
+use Capell\PrivacyCenter\Models\ConsentRecord;
+use Capell\PrivacyCenter\Models\PolicyAcceptance;
+use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
 use Filament\Actions\Action;
@@ -43,7 +46,7 @@ final class RetentionRuleResource extends Resource
         return $schema->components([
             TextInput::make('site_id')->label(__('capell-privacy-center::privacy.admin.fields.site_id'))->numeric(),
             TextInput::make('data_domain')->label(__('capell-privacy-center::privacy.admin.fields.data_domain'))->required()->maxLength(120),
-            TextInput::make('record_type')->label(__('capell-privacy-center::privacy.admin.fields.record_type'))->maxLength(255),
+            Select::make('record_type')->label(__('capell-privacy-center::privacy.admin.fields.record_type'))->options(self::recordTypeOptions())->required()->native(false),
             TextInput::make('retention_days')->label(__('capell-privacy-center::privacy.admin.fields.retention_days'))->numeric()->required(),
             Select::make('action')->label(__('capell-privacy-center::privacy.admin.fields.action'))->options(self::actionOptions())->required(),
             TextInput::make('legal_basis')->label(__('capell-privacy-center::privacy.admin.fields.legal_basis'))->maxLength(255),
@@ -110,6 +113,22 @@ final class RetentionRuleResource extends Resource
     private static function actionOptions(): array
     {
         return collect(RetentionAction::cases())->mapWithKeys(fn (RetentionAction $action): array => [$action->value => $action->getLabel()])->all();
+    }
+
+    /**
+     * Restricts the admin form to the record types the retention actions actually
+     * implement, so a misconfigured rule fails at authoring time rather than
+     * appearing to succeed at 3am while touching nothing (see ApplyRetentionRuleAction).
+     *
+     * @return array<class-string, string>
+     */
+    private static function recordTypeOptions(): array
+    {
+        return [
+            ConsentRecord::class => __('capell-privacy-center::privacy.admin.record_types.consent_record'),
+            PolicyAcceptance::class => __('capell-privacy-center::privacy.admin.record_types.policy_acceptance'),
+            PrivacyRequest::class => __('capell-privacy-center::privacy.admin.record_types.privacy_request'),
+        ];
     }
 
     private static function dryRunRetentionAction(): Action

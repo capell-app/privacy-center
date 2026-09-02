@@ -31,7 +31,21 @@ class ConsentPolicy extends Model
     use HasFactory;
 
     /** @var array<string> */
-    protected $guarded = [];
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'site_id',
+        'key',
+        'version',
+        'type',
+        'title',
+        'content_hash',
+        'effective_at',
+        'published_at',
+        'retired_at',
+        'metadata',
+    ];
 
     #[Override]
     public function getTable(): string

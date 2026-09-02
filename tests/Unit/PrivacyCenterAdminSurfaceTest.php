@@ -116,7 +116,11 @@ it('builds privacy center resource forms with configured fields and enum labels'
         ->and(privacyCenterAdminFormComponentClasses(RetentionRuleResource::form(Schema::make())))->toBe([
             TextInput::class,
             TextInput::class,
-            TextInput::class,
+            // record_type is a Select, not free text: an Anonymize rule pointed at
+            // an unsupported model used to report success while anonymizing
+            // nothing, so the form now only offers the models that are actually
+            // implemented.
+            Select::class,
             TextInput::class,
             Select::class,
             TextInput::class,

@@ -28,7 +28,19 @@ class RetentionRule extends Model
     use HasFactory;
 
     /** @var array<string> */
-    protected $guarded = [];
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'site_id',
+        'data_domain',
+        'record_type',
+        'retention_days',
+        'action',
+        'legal_basis',
+        'is_active',
+        'metadata',
+    ];
 
     #[Override]
     public function getTable(): string

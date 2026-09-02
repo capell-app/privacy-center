@@ -17,6 +17,10 @@ use Override;
 /**
  * @property int $id
  * @property int|null $site_id
+ * @property string|null $requester_type
+ * @property int|string|null $requester_id
+ * @property string|null $subject_type
+ * @property int|string|null $subject_id
  * @property string $reference
  * @property PrivacyRequestType $type
  * @property PrivacyRequestStatus $status
@@ -36,7 +40,28 @@ class PrivacyRequest extends Model
     use HasFactory;
 
     /** @var array<string> */
-    protected $guarded = [];
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'site_id',
+        'requester_type',
+        'requester_id',
+        'subject_type',
+        'subject_id',
+        'reference',
+        'type',
+        'status',
+        'email_hash',
+        'submitted_at',
+        'due_at',
+        'verified_at',
+        'fulfilled_at',
+        'rejected_at',
+        'rejection_reason',
+        'workflow_payload',
+        'metadata',
+    ];
 
     #[Override]
     public function getTable(): string

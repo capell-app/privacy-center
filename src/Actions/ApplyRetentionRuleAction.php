@@ -15,6 +15,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
+use LogicException;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -129,7 +130,14 @@ final class ApplyRetentionRuleAction
                 'workflow_payload' => null,
                 'metadata' => null,
             ]),
-            default => $query->update(['updated_at' => now()]),
+            default => throw new LogicException(sprintf(
+                "Cannot anonymize retention rule record type [%s]: anonymization is only implemented for %s, %s and %s. Fix the rule's record_type or extend %s to support this model.",
+                $rule->record_type,
+                ConsentRecord::class,
+                PolicyAcceptance::class,
+                PrivacyRequest::class,
+                self::class,
+            )),
         };
     }
 

@@ -41,7 +41,28 @@ class ConsentRecord extends Model
     use HasFactory;
 
     /** @var array<string> */
-    protected $guarded = [];
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'site_id',
+        'subject_type',
+        'subject_id',
+        'source_type',
+        'source_id',
+        'policy_id',
+        'policy_version',
+        'category',
+        'decision',
+        'jurisdiction',
+        'ip_hash',
+        'user_agent_hash',
+        'evidence',
+        'decided_at',
+        'expires_at',
+        'revoked_at',
+        'metadata',
+    ];
 
     #[Override]
     public function getTable(): string

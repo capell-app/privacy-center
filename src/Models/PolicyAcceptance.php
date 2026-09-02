@@ -34,7 +34,23 @@ class PolicyAcceptance extends Model
     use HasFactory;
 
     /** @var array<string> */
-    protected $guarded = [];
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'site_id',
+        'subject_type',
+        'subject_id',
+        'policy_id',
+        'policy_type',
+        'policy_key',
+        'policy_version',
+        'context',
+        'ip_hash',
+        'user_agent_hash',
+        'accepted_at',
+        'metadata',
+    ];
 
     #[Override]
     public function getTable(): string

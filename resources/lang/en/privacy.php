@@ -134,6 +134,11 @@ return [
             'version' => 'Version',
             'workflow_payload' => 'Workflow payload',
         ],
+        'record_types' => [
+            'consent_record' => 'Consent record',
+            'policy_acceptance' => 'Policy acceptance',
+            'privacy_request' => 'Privacy request',
+        ],
         'messages' => [
             'privacy_request_fulfilled' => 'Privacy request marked fulfilled.',
             'privacy_request_rejected' => 'Privacy request rejected.',
