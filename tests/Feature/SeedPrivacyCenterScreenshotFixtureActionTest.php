@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use Capell\PrivacyCenter\Actions\ApplyRetentionRuleAction;
 use Capell\PrivacyCenter\Actions\SeedPrivacyCenterScreenshotFixtureAction;
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
+use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Tests\PrivacyCenterTestCase;
 
 uses(PrivacyCenterTestCase::class);
@@ -46,7 +48,27 @@ it('seeds one submitted privacy request with workflow actions available', functi
         expect($second->getKey())->toBe($first->getKey())
             ->and(PrivacyRequest::query()->count())->toBe(1)
             ->and($second->status)->toBe(PrivacyRequestStatus::Submitted)
+            ->and(RetentionRule::query()->where('is_active', true)->count())->toBe(3)
+            ->and(RetentionRule::query()->pluck('retention_days')->all())->toBe([90, 365, 2555])
             ->and($second->metadata)->toMatchArray(['capell.screenshot_fixture' => 'record-state']);
+    });
+});
+
+it('dry-runs every seeded retention rule successfully', function (): void {
+    withPrivacyCenterScreenshotFixtureEnvironment(function (): void {
+        SeedPrivacyCenterScreenshotFixtureAction::run();
+        $rules = RetentionRule::query()->where('metadata->screenshot_fixture', 'record-state')->get();
+
+        expect($rules)->toHaveCount(3);
+        foreach ($rules as $rule) {
+            $result = ApplyRetentionRuleAction::run($rule, dryRun: true);
+
+            expect($result->ruleId)->toBe($rule->id)
+                ->and($result->recordType)->toBe($rule->record_type)
+                ->and($result->action)->toBe($rule->action)
+                ->and($result->matchedRecords)->toBe(0)
+                ->and($result->affectedRecords)->toBe(0);
+        }
     });
 });
 

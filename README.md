@@ -10,8 +10,6 @@ Privacy Center adds consent policies and records, policy acceptances, privacy re
 
 Visitors can update cookie preferences through the public consent centre. Admins manage policies, requests, consent evidence, and retention rules; public privacy-request intake is not included.
 
-Evidence: [`src/Actions/RecordConsentAction.php`](src/Actions/RecordConsentAction.php), [`src/Actions/OpenPrivacyRequestAction.php`](src/Actions/OpenPrivacyRequestAction.php), [`src/Actions/BuildPrivacyExportAction.php`](src/Actions/BuildPrivacyExportAction.php), [`src/Actions/ApplyRetentionRulesAction.php`](src/Actions/ApplyRetentionRulesAction.php), [`routes/web.php`](routes/web.php), [`tests/Feature/PublicConsentPreferenceCenterTest.php`](tests/Feature/PublicConsentPreferenceCenterTest.php), [`tests/Unit/PrivacyCenterAdminSurfaceTest.php`](tests/Unit/PrivacyCenterAdminSurfaceTest.php), [`docs/overview.admin.md`](docs/overview.admin.md).
-
 Status details:
 
 - Status: Available
@@ -27,8 +25,6 @@ Status details:
 
 **For teams:** Operators can keep consent evidence and work privacy requests through a defined admin process instead of tracking them in separate spreadsheets.
 
-Evidence: [`src/Support/PrivacySubjectExporterRegistry.php`](src/Support/PrivacySubjectExporterRegistry.php), [`src/Support/PrivacySubjectEraserRegistry.php`](src/Support/PrivacySubjectEraserRegistry.php), [`src/Actions/AnonymizePrivacySubjectAction.php`](src/Actions/AnonymizePrivacySubjectAction.php), [`tests/Feature/PrivacyCenterFoundationTest.php`](tests/Feature/PrivacyCenterFoundationTest.php), [`src/Actions/MarkPrivacyRequestVerifiedAction.php`](src/Actions/MarkPrivacyRequestVerifiedAction.php), [`src/Actions/MarkPrivacyRequestFulfilledAction.php`](src/Actions/MarkPrivacyRequestFulfilledAction.php), [`src/Actions/RejectPrivacyRequestAction.php`](src/Actions/RejectPrivacyRequestAction.php).
-
 ## Screens And Workflow
 
 Screenshot contract: `docs/screenshots.json`.
@@ -40,8 +36,6 @@ Screenshot contract: `docs/screenshots.json`.
 - Privacy requests admin queue (admin, required evidence).
 - Privacy request workflow actions (admin, required evidence).
 - Privacy retention rules admin list (admin, required evidence).
-- Privacy consent dashboard widget (admin, supplementary evidence).
-- Privacy retention run review (admin, supplementary evidence).
 - Privacy public subject request form (frontend, supplementary evidence).
 - Privacy requests admin queue with admin sidebar menu open (admin, supplementary evidence).
 
@@ -245,12 +239,13 @@ Current boundaries:
 ## Quick Start
 
 1. Install the package: `composer require capell-app/privacy-center`.
-2. Open the package admin surface at `/privacy-center/privacy-requests` and confirm Privacy Center is available.
+2. Open the package admin surface at `/admin/privacy-center/privacy-requests` and confirm Privacy Center is available.
 
 ## Next Steps
 
 - [Package docs](docs/README.md)
 - [Overview](docs/overview.md)
+- [Worked extension examples](docs/extension-contracts.md)
 - [Admin guide](docs/admin-guide.md)
 - Configuration files: [`config/capell-privacy-center.php`](config/capell-privacy-center.php).
 - [Troubleshooting](#troubleshooting)
@@ -260,6 +255,5 @@ Current boundaries:
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
 - Related packages: [Access Gate](../access-gate/README.md), [Contacts](../contacts/README.md), [Insights](../insights/README.md), [Newsletter](../newsletter/README.md).
-- Focused tests: `vendor/bin/pest packages/privacy-center/tests --configuration=phpunit.xml`.
 
 <!-- prettier-ignore-end -->

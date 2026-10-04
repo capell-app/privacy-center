@@ -10,7 +10,10 @@ use Capell\Core\Macros\BlueprintMacros;
 use Capell\Core\Providers\CapellServiceProvider;
 use Capell\Core\Support\CapellCoreManager;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
+use Capell\PrivacyCenter\Tests\Fixtures\PrivacyCenterTestSubject;
 use Filament\FilamentServiceProvider;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
@@ -27,6 +30,32 @@ require_once __DIR__ . '/autoload.php';
 class PrivacyCenterTestCase extends OrchestraTestCase
 {
     use RefreshDatabase;
+
+    /** @var array<string, class-string<Model>>|null */
+    private ?array $morphMapBeforeTest = null;
+
+    #[Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Core requires every morph target to be in the morph map, and the test
+        // subject is a fixture rather than a registered Capell model. Privacy
+        // subjects are stored by class name, so map the class to itself.
+        $this->morphMapBeforeTest = Relation::morphMap();
+        Relation::morphMap([PrivacyCenterTestSubject::class => PrivacyCenterTestSubject::class]);
+    }
+
+    #[Override]
+    protected function tearDown(): void
+    {
+        if ($this->morphMapBeforeTest !== null) {
+            Relation::morphMap($this->morphMapBeforeTest, merge: false);
+            $this->morphMapBeforeTest = null;
+        }
+
+        parent::tearDown();
+    }
 
     protected function createPrivacyCenterSite(): int
     {

@@ -6,7 +6,11 @@ namespace Capell\PrivacyCenter\Actions;
 
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Enums\PrivacyRequestType;
+use Capell\PrivacyCenter\Enums\RetentionAction;
+use Capell\PrivacyCenter\Models\ConsentRecord;
+use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
+use Capell\PrivacyCenter\Models\RetentionRule;
 use RuntimeException;
 
 final class SeedPrivacyCenterScreenshotFixtureAction
@@ -18,27 +22,41 @@ final class SeedPrivacyCenterScreenshotFixtureAction
         self::assertDisposableScreenshotEnvironment();
 
         /** @var PrivacyRequest $request */
-        $request = (new PrivacyRequest)->getConnection()->transaction(static fn (): PrivacyRequest => PrivacyRequest::query()->updateOrCreate(
-            ['reference' => self::Reference],
-            [
-                'site_id' => null,
-                'requester_type' => null,
-                'requester_id' => null,
-                'subject_type' => null,
-                'subject_id' => null,
-                'type' => PrivacyRequestType::Access,
-                'status' => PrivacyRequestStatus::Submitted,
-                'email_hash' => hash('sha256', 'screenshot-subject@example.test'),
-                'submitted_at' => now()->subHour(),
-                'due_at' => now()->addDays(28),
-                'verified_at' => null,
-                'fulfilled_at' => null,
-                'rejected_at' => null,
-                'rejection_reason' => null,
-                'workflow_payload' => ['requested_scope' => 'account and consent records'],
-                'metadata' => ['capell.screenshot_fixture' => 'record-state'],
-            ],
-        ));
+        $request = (new PrivacyRequest)->getConnection()->transaction(static function (): PrivacyRequest {
+            $seedDate = now()->toImmutable();
+            foreach ([
+                ['workshop_enquiries', PrivacyRequest::class, 90, RetentionAction::Delete, 'Consent to respond to workshop enquiries'],
+                ['visitor_analytics', ConsentRecord::class, 365, RetentionAction::Anonymize, 'Legitimate interests in improving studio services'],
+                ['document_acceptances', PolicyAcceptance::class, 2555, RetentionAction::Review, 'Legal obligation to retain policy acceptance evidence'],
+            ] as [$domain, $recordType, $days, $action, $basis]) {
+                RetentionRule::query()->updateOrCreate(
+                    ['site_id' => null, 'data_domain' => $domain, 'metadata->screenshot_fixture' => 'record-state'],
+                    ['record_type' => $recordType, 'retention_days' => $days, 'action' => $action, 'legal_basis' => $basis, 'is_active' => true, 'metadata' => ['screenshot_fixture' => 'record-state']],
+                );
+            }
+
+            return PrivacyRequest::query()->updateOrCreate(
+                ['reference' => self::Reference],
+                [
+                    'site_id' => null,
+                    'requester_type' => null,
+                    'requester_id' => null,
+                    'subject_type' => null,
+                    'subject_id' => null,
+                    'type' => PrivacyRequestType::Access,
+                    'status' => PrivacyRequestStatus::Submitted,
+                    'email_hash' => hash('sha256', 'screenshot-subject@example.test'),
+                    'submitted_at' => $seedDate->subHour(),
+                    'due_at' => $seedDate->addDays(28),
+                    'verified_at' => null,
+                    'fulfilled_at' => null,
+                    'rejected_at' => null,
+                    'rejection_reason' => null,
+                    'workflow_payload' => ['requested_scope' => 'account and consent records'],
+                    'metadata' => ['capell.screenshot_fixture' => 'record-state'],
+                ],
+            );
+        });
 
         return $request;
     }

@@ -47,7 +47,7 @@
             "targetType": "admin-resource",
             "target": "RetentionRuleResource",
             "url": "/privacy-center/retention-rules",
-            "waitFor": "table",
+            "waitFor": ".fi-ta-row:has-text(\"workshop_enquiries\")",
             "required": true,
             "notes": "Captured from a seeded Capell admin runner app with active retention rules.",
             "useCase": "An operator reviews automated data minimisation rules and their retention windows.",
@@ -55,36 +55,6 @@
             "covers": [
                 "packages/privacy-center/src/Filament/Resources/RetentionRules/RetentionRuleResource.php"
             ]
-        },
-        {
-            "id": "privacy-consent-dashboard",
-            "title": "Privacy consent dashboard widget.",
-            "package": "privacy-center",
-            "surface": "admin",
-            "targetType": "dashboard-widget",
-            "target": "PrivacyConsentDashboardWidget",
-            "url": "/screenshot-fixtures/regular/privacy-consent-dashboard",
-            "waitFor": "#screenshot-fixture",
-            "colorSchemes": ["light"],
-            "required": false,
-            "notes": "Capture a seeded compliance overview with consent categories, recent subject requests, and retention status once the runner exposes the widget.",
-            "useCase": "An administrator checks privacy health without opening each compliance resource.",
-            "screenshotPath": "packages/privacy-center/docs/screenshots/privacy-consent-dashboard.png"
-        },
-        {
-            "id": "privacy-retention-run-review",
-            "title": "Privacy retention run review.",
-            "package": "privacy-center",
-            "surface": "admin",
-            "targetType": "admin-workflow",
-            "target": "privacy:apply-retention",
-            "url": "/screenshot-fixtures/regular/privacy-retention-run-review",
-            "waitFor": "#screenshot-fixture",
-            "colorSchemes": ["light"],
-            "required": false,
-            "notes": "Capture a dry-run or completed retention application summary with affected models, retained evidence, and skipped rules.",
-            "useCase": "An operator reviews data minimisation effects before or after applying retention rules.",
-            "screenshotPath": "packages/privacy-center/docs/screenshots/privacy-retention-run-review.png"
         },
         {
             "id": "privacy-public-request-form",
@@ -122,8 +92,13 @@
                 {
                     "type": "click",
                     "selector": ".fi-topbar-open-collapse-sidebar-btn"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-sidebar.fi-sidebar-open"
                 }
             ]
         }
-    ]
+    ],
+    "fixtureCommands": ["capell:privacy-center-screenshot-fixture"]
 }
