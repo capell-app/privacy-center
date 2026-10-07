@@ -1,0 +1,111 @@
+{
+    "version": 3,
+    "package": "privacy-center",
+    "scenarios": {
+        "default": {
+            "source": {
+                "ref": "origin/main",
+                "commit": "646068b2d21e233ea517c342d62bc0eca1762192",
+                "providers": {
+                    "Providers/AdminServiceProvider.php": "5f28d82ae539a93db37d3c9fdcbe349f8fec076f553ab4518d2abeab62a90a3c",
+                    "Providers/PrivacyCenterServiceProvider.php": "2600f2be171dea341823b7f99a44f1dc16925f754eb76abb365f4f06098c6319"
+                }
+            },
+            "disabledContributions": [
+                "Capell\\PrivacyCenter\\Filament\\Widgets\\PrivacyCenterOverviewFilamentWidget"
+            ],
+            "surfaces": {
+                "routes": [
+                    "capell-privacy-center.consent.show",
+                    "capell-privacy-center.consent.store"
+                ],
+                "livewire": [],
+                "filament": [
+                    "resource:Capell\\PrivacyCenter\\Filament\\Resources\\ConsentPolicies\\ConsentPolicyResource",
+                    "resource:Capell\\PrivacyCenter\\Filament\\Resources\\ConsentRecords\\ConsentRecordResource",
+                    "resource:Capell\\PrivacyCenter\\Filament\\Resources\\PolicyAcceptances\\PolicyAcceptanceResource",
+                    "resource:Capell\\PrivacyCenter\\Filament\\Resources\\PrivacyRequests\\PrivacyRequestResource",
+                    "resource:Capell\\PrivacyCenter\\Filament\\Resources\\RetentionRules\\RetentionRuleResource"
+                ],
+                "listeners": [
+                    "eloquent.deleted: Capell\\PrivacyCenter\\Models\\ConsentRecord|static Capell\\PrivacyCenter\\Models\\ConsentRecord(Capell\\PrivacyCenter\\Models\\ConsentRecord $consentRecord):null",
+                    "eloquent.deleted: Capell\\PrivacyCenter\\Models\\PrivacyRequest|static Capell\\PrivacyCenter\\Models\\PrivacyRequest(Capell\\PrivacyCenter\\Models\\PrivacyRequest $privacyRequest):null",
+                    "eloquent.deleted: Capell\\PrivacyCenter\\Models\\RetentionRule|static Capell\\PrivacyCenter\\Models\\RetentionRule(Capell\\PrivacyCenter\\Models\\RetentionRule $retentionRule):null",
+                    "eloquent.saved: Capell\\PrivacyCenter\\Models\\ConsentRecord|static Capell\\PrivacyCenter\\Models\\ConsentRecord(Capell\\PrivacyCenter\\Models\\ConsentRecord $consentRecord):null",
+                    "eloquent.saved: Capell\\PrivacyCenter\\Models\\PrivacyRequest|static Capell\\PrivacyCenter\\Models\\PrivacyRequest(Capell\\PrivacyCenter\\Models\\PrivacyRequest $privacyRequest):null",
+                    "eloquent.saved: Capell\\PrivacyCenter\\Models\\RetentionRule|static Capell\\PrivacyCenter\\Models\\RetentionRule(Capell\\PrivacyCenter\\Models\\RetentionRule $retentionRule):null"
+                ],
+                "gates": [],
+                "policies": [
+                    "Capell\\PrivacyCenter\\Models\\ConsentPolicy=Capell\\PrivacyCenter\\Policies\\ConsentPolicyPolicy",
+                    "Capell\\PrivacyCenter\\Models\\ConsentRecord=Capell\\PrivacyCenter\\Policies\\ConsentRecordPolicy",
+                    "Capell\\PrivacyCenter\\Models\\PolicyAcceptance=Capell\\PrivacyCenter\\Policies\\PolicyAcceptancePolicy",
+                    "Capell\\PrivacyCenter\\Models\\PrivacyRequest=Capell\\PrivacyCenter\\Policies\\PrivacyRequestPolicy",
+                    "Capell\\PrivacyCenter\\Models\\RetentionRule=Capell\\PrivacyCenter\\Policies\\RetentionRulePolicy"
+                ],
+                "commands": [
+                    "capell:privacy-center-screenshot-fixture",
+                    "privacy:apply-retention"
+                ],
+                "view-namespaces": ["capell-privacy-center"],
+                "config-keys": [
+                    "capell-privacy-center",
+                    "capell-privacy-center.hash_secret",
+                    "capell-privacy-center.overview_stats_cache_ttl_seconds",
+                    "capell-privacy-center.privacy_request_due_days",
+                    "capell-privacy-center.tables",
+                    "capell-privacy-center.tables.consent_policies",
+                    "capell-privacy-center.tables.consent_records",
+                    "capell-privacy-center.tables.policy_acceptances",
+                    "capell-privacy-center.tables.privacy_requests",
+                    "capell-privacy-center.tables.retention_rules"
+                ],
+                "migrations": [
+                    "2026_05_31_000001_create_privacy_consent_policies_table",
+                    "2026_05_31_000002_create_privacy_consent_records_table",
+                    "2026_05_31_000003_create_privacy_policy_acceptances_table",
+                    "2026_05_31_000004_create_privacy_retention_rules_table",
+                    "2026_05_31_000005_create_privacy_requests_table",
+                    "2026_10_04_000001_remove_implicit_timestamp_updates_from_privacy_center_privacy_consent_records",
+                    "2026_10_04_000002_remove_implicit_timestamp_updates_from_privacy_center_privacy_policy_acceptances",
+                    "2026_10_04_000003_remove_implicit_timestamp_updates_from_privacy_center_privacy_requests"
+                ]
+            },
+            "uninstalledSurfaces": {
+                "routes": [],
+                "livewire": [],
+                "filament": [],
+                "listeners": [],
+                "gates": [],
+                "policies": [],
+                "commands": [
+                    "capell:privacy-center-screenshot-fixture",
+                    "privacy:apply-retention"
+                ],
+                "view-namespaces": ["capell-privacy-center"],
+                "config-keys": [
+                    "capell-privacy-center",
+                    "capell-privacy-center.hash_secret",
+                    "capell-privacy-center.overview_stats_cache_ttl_seconds",
+                    "capell-privacy-center.privacy_request_due_days",
+                    "capell-privacy-center.tables",
+                    "capell-privacy-center.tables.consent_policies",
+                    "capell-privacy-center.tables.consent_records",
+                    "capell-privacy-center.tables.policy_acceptances",
+                    "capell-privacy-center.tables.privacy_requests",
+                    "capell-privacy-center.tables.retention_rules"
+                ],
+                "migrations": [
+                    "2026_05_31_000001_create_privacy_consent_policies_table",
+                    "2026_05_31_000002_create_privacy_consent_records_table",
+                    "2026_05_31_000003_create_privacy_policy_acceptances_table",
+                    "2026_05_31_000004_create_privacy_retention_rules_table",
+                    "2026_05_31_000005_create_privacy_requests_table",
+                    "2026_10_04_000001_remove_implicit_timestamp_updates_from_privacy_center_privacy_consent_records",
+                    "2026_10_04_000002_remove_implicit_timestamp_updates_from_privacy_center_privacy_policy_acceptances",
+                    "2026_10_04_000003_remove_implicit_timestamp_updates_from_privacy_center_privacy_requests"
+                ]
+            }
+        }
+    }
+}

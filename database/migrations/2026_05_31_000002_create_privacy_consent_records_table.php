@@ -32,7 +32,7 @@ return new class extends Migration
             $table->string('ip_hash', 64)->nullable();
             $table->string('user_agent_hash', 64)->nullable();
             $table->json('evidence')->nullable();
-            $table->timestamp('decided_at')->index();
+            $table->dateTime('decided_at')->index();
             $table->timestamp('expires_at')->nullable()->index();
             $table->timestamp('revoked_at')->nullable()->index();
             $table->json('metadata')->nullable();

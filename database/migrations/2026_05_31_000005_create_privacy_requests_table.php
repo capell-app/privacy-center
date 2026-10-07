@@ -27,7 +27,7 @@ return new class extends Migration
             $table->string('type')->default(PrivacyRequestType::Access->value)->index();
             $table->string('status')->default(PrivacyRequestStatus::Submitted->value)->index();
             $table->string('email_hash', 64)->nullable()->index();
-            $table->timestamp('submitted_at')->index();
+            $table->dateTime('submitted_at')->index();
             $table->timestamp('due_at')->nullable()->index();
             $table->timestamp('verified_at')->nullable();
             $table->timestamp('fulfilled_at')->nullable()->index();

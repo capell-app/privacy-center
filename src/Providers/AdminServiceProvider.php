@@ -7,7 +7,7 @@ namespace Capell\PrivacyCenter\Providers;
 use Capell\Admin\Data\AdminSurfaceContributionData;
 use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Support\CapellAdminManager;
-use Capell\Core\Facades\CapellCore;
+use Capell\Core\Support\Packages\RegistersInstalledRuntime;
 use Capell\PrivacyCenter\Enums\ResourceEnum;
 use Capell\PrivacyCenter\Models\ConsentPolicy;
 use Capell\PrivacyCenter\Models\ConsentRecord;
@@ -25,26 +25,31 @@ use Override;
 
 final class AdminServiceProvider extends ServiceProvider
 {
+    use RegistersInstalledRuntime;
+
     #[Override]
     public function register(): void
     {
-        $this->app->booted(function (): void {
-            if (! CapellCore::isPackageInstalled(PrivacyCenterServiceProvider::$packageName) || ! $this->app->bound(CapellAdminManager::class)) {
-                return;
-            }
+        $this->registerInstalledRuntime(PrivacyCenterServiceProvider::$packageName, 'admin');
+    }
 
-            Gate::policy(ConsentPolicy::class, ConsentPolicyPolicy::class);
-            Gate::policy(ConsentRecord::class, ConsentRecordPolicy::class);
-            Gate::policy(PolicyAcceptance::class, PolicyAcceptancePolicy::class);
-            Gate::policy(PrivacyRequest::class, PrivacyRequestPolicy::class);
-            Gate::policy(RetentionRule::class, RetentionRulePolicy::class);
+    protected function bootInstalledRuntime(): void
+    {
+        if (! $this->app->bound(CapellAdminManager::class)) {
+            return;
+        }
 
-            foreach (ResourceEnum::cases() as $resource) {
-                CapellAdmin::contributeToAdminSurface(AdminSurfaceContributionData::resource(
-                    class: $resource->value,
-                    group: $resource->name,
-                ));
-            }
-        });
+        Gate::policy(ConsentPolicy::class, ConsentPolicyPolicy::class);
+        Gate::policy(ConsentRecord::class, ConsentRecordPolicy::class);
+        Gate::policy(PolicyAcceptance::class, PolicyAcceptancePolicy::class);
+        Gate::policy(PrivacyRequest::class, PrivacyRequestPolicy::class);
+        Gate::policy(RetentionRule::class, RetentionRulePolicy::class);
+
+        foreach (ResourceEnum::cases() as $resource) {
+            CapellAdmin::contributeToAdminSurface(AdminSurfaceContributionData::resource(
+                class: $resource->value,
+                group: $resource->name,
+            ));
+        }
     }
 }

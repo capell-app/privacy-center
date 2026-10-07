@@ -19,8 +19,10 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\RateLimiter;
 use Override;
+use ReflectionProperty;
 use Spatie\LaravelPackageTools\Package;
 
 final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
@@ -29,6 +31,7 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
 
     public static string $packageName = 'capell-app/privacy-center';
 
+    #[Override]
     public function configurePackage(Package $package): void
     {
         $package
@@ -42,6 +45,9 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
                 '2026_05_31_000003_create_privacy_policy_acceptances_table',
                 '2026_05_31_000004_create_privacy_retention_rules_table',
                 '2026_05_31_000005_create_privacy_requests_table',
+                '2026_10_04_000001_remove_implicit_timestamp_updates_from_privacy_center_privacy_consent_records',
+                '2026_10_04_000002_remove_implicit_timestamp_updates_from_privacy_center_privacy_policy_acceptances',
+                '2026_10_04_000003_remove_implicit_timestamp_updates_from_privacy_center_privacy_requests',
             ])
             ->hasCommands([
                 ApplyRetentionRulesCommand::class,
@@ -49,30 +55,28 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
             ]);
     }
 
+    #[Override]
     public function packageRegistered(): void
     {
         $this->app->singleton(PrivacySubjectEraserRegistry::class);
         $this->app->singleton(PrivacySubjectExporterRegistry::class);
-
-        $this->app->booted(function (): void {
-            $this->registerRateLimiters();
-
-            if (! $this->isPackageInstalled()) {
-                return;
-            }
-
-            $this
-                ->registerRoutes()
-                ->registerModels()
-                ->registerProtectedTables();
-        });
     }
 
-    public function packageBooted(): void
+    #[Override]
+    protected function bootPackage(): self
     {
-        if (! $this->isPackageInstalled()) {
-            return;
-        }
+        $this->registerRateLimiters();
+
+        return $this;
+    }
+
+    #[Override]
+    protected function bootInstalledRuntime(): void
+    {
+        $this
+            ->registerRoutes()
+            ->registerModels()
+            ->registerProtectedTables();
 
         Relation::morphMap([
             'privacy_consent_policy' => ConsentPolicy::class,
@@ -105,7 +109,15 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
 
     private function registerRoutes(): self
     {
-        $this->loadRoutesFrom(__DIR__ . '/../../routes/web.php');
+        $router = $this->app->make(Router::class);
+        $groups = new ReflectionProperty(Router::class, 'groupStack');
+        $previous = $groups->getValue($router);
+        $groups->setValue($router, []);
+        try {
+            $this->loadRoutesFrom(__DIR__ . '/../../routes/web.php');
+        } finally {
+            $groups->setValue($router, $previous);
+        }
 
         return $this;
     }

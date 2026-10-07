@@ -29,7 +29,7 @@ return new class extends Migration
             $table->string('context')->nullable()->index();
             $table->string('ip_hash', 64)->nullable();
             $table->string('user_agent_hash', 64)->nullable();
-            $table->timestamp('accepted_at')->index();
+            $table->dateTime('accepted_at')->index();
             $table->json('metadata')->nullable();
             $table->timestamps();
 

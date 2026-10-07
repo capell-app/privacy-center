@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Capell\PrivacyCenter\Tests;
 
 use Aimeos\Nestedset\NestedSetServiceProvider;
+use Capell\Admin\Providers\AdminServiceProvider;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Macros\BlueprintMacros;
 use Capell\Core\Providers\CapellServiceProvider;
 use Capell\Core\Support\CapellCoreManager;
+use Capell\PrivacyCenter\Providers\AdminServiceProvider as PrivacyCenterAdminServiceProvider;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
 use Capell\PrivacyCenter\Tests\Fixtures\PrivacyCenterTestSubject;
 use Filament\FilamentServiceProvider;
@@ -34,11 +36,9 @@ class PrivacyCenterTestCase extends OrchestraTestCase
     /** @var array<string, class-string<Model>>|null */
     private ?array $morphMapBeforeTest = null;
 
-    #[Override]
     protected function setUp(): void
     {
         parent::setUp();
-
         // Core requires every morph target to be in the morph map, and the test
         // subject is a fixture rather than a registered Capell model. Privacy
         // subjects are stored by class name, so map the class to itself.
@@ -46,7 +46,6 @@ class PrivacyCenterTestCase extends OrchestraTestCase
         Relation::morphMap([PrivacyCenterTestSubject::class => PrivacyCenterTestSubject::class]);
     }
 
-    #[Override]
     protected function tearDown(): void
     {
         if ($this->morphMapBeforeTest !== null) {
@@ -99,7 +98,9 @@ class PrivacyCenterTestCase extends OrchestraTestCase
             ActionServiceProvider::class,
             LaravelDataServiceProvider::class,
             FilamentServiceProvider::class,
+            AdminServiceProvider::class,
             PrivacyCenterServiceProvider::class,
+            PrivacyCenterAdminServiceProvider::class,
         ];
     }
 
@@ -120,6 +121,7 @@ class PrivacyCenterTestCase extends OrchestraTestCase
         Blueprint::mixin(new BlueprintMacros);
 
         CapellCore::forcePackageInstalled(PrivacyCenterServiceProvider::$packageName);
+        CapellCore::forcePackageInstalled(AdminServiceProvider::$packageName);
     }
 
     protected function defineDatabaseMigrations(): void
