@@ -280,7 +280,7 @@
         "privateDocsRequested": true
     },
     "marketplace": {
-        "summary": "The compliance backbone for Capell — one auditable ledger for cookie consent, policy acceptances, retention rules, and GDPR/CCPA subject requests, with Actions your other packages plug straight into.",
+        "summary": "The compliance backbone for Capell: one auditable ledger for cookie consent, policy acceptances, retention rules, and GDPR/CCPA subject requests, with Actions your other packages plug straight into.",
         "screenshots": [
             {
                 "path": "docs/screenshots/privacy-requests-index.png",

@@ -6,6 +6,7 @@ namespace Capell\PrivacyCenter\Providers;
 
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
+use Capell\Core\Support\Packages\RouteGroupIsolation;
 use Capell\PrivacyCenter\Console\Commands\ApplyRetentionRulesCommand;
 use Capell\PrivacyCenter\Console\Commands\SeedPrivacyCenterScreenshotFixtureCommand;
 use Capell\PrivacyCenter\Models\ConsentPolicy;
@@ -22,7 +23,6 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\RateLimiter;
 use Override;
-use ReflectionProperty;
 use Spatie\LaravelPackageTools\Package;
 
 final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
@@ -94,12 +94,6 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
         });
     }
 
-    #[Override]
-    protected function isPackageInstalled(): bool
-    {
-        return CapellCore::isPackageInstalled(self::$packageName);
-    }
-
     private function registerRateLimiters(): self
     {
         RateLimiter::for('capell-privacy-center-consent', fn (Request $request): Limit => Limit::perMinute(30)->by((string) $request->ip()));
@@ -109,15 +103,9 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
 
     private function registerRoutes(): self
     {
-        $router = $this->app->make(Router::class);
-        $groups = new ReflectionProperty(Router::class, 'groupStack');
-        $previous = $groups->getValue($router);
-        $groups->setValue($router, []);
-        try {
+        RouteGroupIsolation::run($this->app->make(Router::class), function (): void {
             $this->loadRoutesFrom(__DIR__ . '/../../routes/web.php');
-        } finally {
-            $groups->setValue($router, $previous);
-        }
+        });
 
         return $this;
     }

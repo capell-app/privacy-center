@@ -303,9 +303,9 @@ it('builds privacy center overview widget stats from package-owned records', fun
  */
 function privacyCenterAdminEditRequestHeaderActions(EditPrivacyRequest $page): array
 {
-    $method = new ReflectionMethod(EditPrivacyRequest::class, 'getHeaderActions');
+    $page->cacheInteractsWithHeaderActions();
 
-    return $method->invoke($page);
+    return $page->getCachedHeaderActions();
 }
 
 function privacyCenterAdminEditRequestAction(string $name): Action
@@ -327,6 +327,6 @@ function privacyCenterAdminFormComponentClasses(Schema $schema): array
 {
     return array_map(
         static fn (object $component): string => $component::class,
-        $schema->getComponents(),
+        array_values($schema->getComponents()),
     );
 }

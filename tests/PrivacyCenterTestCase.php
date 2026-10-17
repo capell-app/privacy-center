@@ -13,6 +13,7 @@ use Capell\Core\Support\CapellCoreManager;
 use Capell\PrivacyCenter\Providers\AdminServiceProvider as PrivacyCenterAdminServiceProvider;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
 use Capell\PrivacyCenter\Tests\Fixtures\PrivacyCenterTestSubject;
+use Capell\Tests\Support\Concerns\IsolatesTestbenchPaths;
 use Filament\FilamentServiceProvider;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Livewire\LivewireServiceProvider;
 use Lorisleiva\Actions\ActionServiceProvider;
 use Orchestra\Testbench\TestCase as OrchestraTestCase;
 use Override;
@@ -31,11 +33,13 @@ require_once __DIR__ . '/autoload.php';
 
 class PrivacyCenterTestCase extends OrchestraTestCase
 {
+    use IsolatesTestbenchPaths;
     use RefreshDatabase;
 
     /** @var array<string, class-string<Model>>|null */
     private ?array $morphMapBeforeTest = null;
 
+    #[Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -46,6 +50,7 @@ class PrivacyCenterTestCase extends OrchestraTestCase
         Relation::morphMap([PrivacyCenterTestSubject::class => PrivacyCenterTestSubject::class]);
     }
 
+    #[Override]
     protected function tearDown(): void
     {
         if ($this->morphMapBeforeTest !== null) {
@@ -97,6 +102,7 @@ class PrivacyCenterTestCase extends OrchestraTestCase
             NestedSetServiceProvider::class,
             ActionServiceProvider::class,
             LaravelDataServiceProvider::class,
+            LivewireServiceProvider::class,
             FilamentServiceProvider::class,
             AdminServiceProvider::class,
             PrivacyCenterServiceProvider::class,
@@ -124,6 +130,7 @@ class PrivacyCenterTestCase extends OrchestraTestCase
         CapellCore::forcePackageInstalled(AdminServiceProvider::$packageName);
     }
 
+    #[Override]
     protected function defineDatabaseMigrations(): void
     {
         Schema::create('users', function (Blueprint $table): void {
