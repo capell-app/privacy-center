@@ -8,11 +8,15 @@ use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Packages\RouteGroupIsolation;
 use Capell\PrivacyCenter\Console\Commands\ApplyRetentionRulesCommand;
+use Capell\PrivacyCenter\Console\Commands\ListPrivacyReviewCandidatesCommand;
+use Capell\PrivacyCenter\Console\Commands\ResolvePrivacyReviewCandidateCommand;
 use Capell\PrivacyCenter\Console\Commands\SeedPrivacyCenterScreenshotFixtureCommand;
 use Capell\PrivacyCenter\Models\ConsentPolicy;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
+use Capell\PrivacyCenter\Models\PrivacyReviewCandidate;
+use Capell\PrivacyCenter\Models\PrivacyReviewDelivery;
 use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
 use Capell\PrivacyCenter\Support\PrivacySubjectExporterRegistry;
@@ -48,9 +52,13 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
                 '2026_10_04_000001_remove_implicit_timestamp_updates_from_privacy_center_privacy_consent_records',
                 '2026_10_04_000002_remove_implicit_timestamp_updates_from_privacy_center_privacy_policy_acceptances',
                 '2026_10_04_000003_remove_implicit_timestamp_updates_from_privacy_center_privacy_requests',
+                '2026_10_21_000001_create_privacy_review_candidates_table',
+                '2026_10_21_000002_create_privacy_review_deliveries_table',
             ])
             ->hasCommands([
                 ApplyRetentionRulesCommand::class,
+                ListPrivacyReviewCandidatesCommand::class,
+                ResolvePrivacyReviewCandidateCommand::class,
                 SeedPrivacyCenterScreenshotFixtureCommand::class,
             ]);
     }
@@ -83,6 +91,8 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
             'privacy_consent_record' => ConsentRecord::class,
             'privacy_policy_acceptance' => PolicyAcceptance::class,
             'privacy_request' => PrivacyRequest::class,
+            'privacy_review_candidate' => PrivacyReviewCandidate::class,
+            'privacy_review_delivery' => PrivacyReviewDelivery::class,
             'privacy_retention_rule' => RetentionRule::class,
         ], merge: true);
 
@@ -117,6 +127,8 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
             ConsentRecord::class,
             PolicyAcceptance::class,
             PrivacyRequest::class,
+            PrivacyReviewCandidate::class,
+            PrivacyReviewDelivery::class,
             RetentionRule::class,
         ]);
 

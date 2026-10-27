@@ -11,6 +11,7 @@ use Capell\PrivacyCenter\Actions\MarkPrivacyRequestVerifiedAction;
 use Capell\PrivacyCenter\Actions\RejectPrivacyRequestAction;
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Enums\PrivacyRequestType;
+use Capell\PrivacyCenter\Filament\Actions\ReviewPrivacyRequestAction;
 use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\Pages\EditPrivacyRequest;
 use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\Pages\ListPrivacyRequests;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
@@ -48,15 +49,15 @@ final class PrivacyRequestResource extends Resource
             TextInput::make('reference')->label(__('capell-privacy-center::privacy.admin.fields.reference'))->disabled(),
             Select::make('type')->label(__('capell-privacy-center::privacy.admin.fields.request_type'))->options(self::typeOptions())->disabled(),
             Select::make('status')->label(__('capell-privacy-center::privacy.admin.fields.status'))->options(self::statusOptions())->disabled(),
-            TextInput::make('email_hash')->label(__('capell-privacy-center::privacy.admin.fields.email_hash'))->disabled(),
+            TextInput::make('email_hash')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.email_hash'))->label(__('capell-privacy-center::privacy.admin.fields.email_hash'))->disabled(),
             DateTimePicker::make('submitted_at')->label(__('capell-privacy-center::privacy.admin.fields.submitted_at'))->disabled(),
-            DateTimePicker::make('due_at')->label(__('capell-privacy-center::privacy.admin.fields.due_at')),
+            DateTimePicker::make('due_at')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.due_at'))->label(__('capell-privacy-center::privacy.admin.fields.due_at')),
             DateTimePicker::make('verified_at')->label(__('capell-privacy-center::privacy.admin.fields.verified_at'))->disabled(),
             DateTimePicker::make('fulfilled_at')->label(__('capell-privacy-center::privacy.admin.fields.fulfilled_at'))->disabled(),
             DateTimePicker::make('rejected_at')->label(__('capell-privacy-center::privacy.admin.fields.rejected_at'))->disabled(),
             TextInput::make('rejection_reason')->label(__('capell-privacy-center::privacy.admin.fields.rejection_reason'))->disabled(),
-            KeyValue::make('workflow_payload')->label(__('capell-privacy-center::privacy.admin.fields.workflow_payload'))->columnSpanFull(),
-            KeyValue::make('metadata')->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
+            KeyValue::make('workflow_payload')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.workflow_payload'))->label(__('capell-privacy-center::privacy.admin.fields.workflow_payload'))->columnSpanFull(),
+            KeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
         ]);
     }
 
@@ -140,13 +141,28 @@ final class PrivacyRequestResource extends Resource
     public static function markFulfilledAction(): Action
     {
         return Action::make('mark_fulfilled')
-            ->label(__('capell-privacy-center::privacy.admin.actions.mark_fulfilled'))
+            ->label(fn (PrivacyRequest $record): string => __('capell-privacy-center::privacy.admin.actions.' . ($record->type === PrivacyRequestType::Delete ? 'erase_and_fulfil' : 'record_fulfilment')))
+            ->modalHeading(fn (PrivacyRequest $record): string => __('capell-privacy-center::privacy.admin.actions.' . ($record->type === PrivacyRequestType::Delete ? 'erase_and_fulfil' : 'record_fulfilment')))
+            ->modalDescription(fn (PrivacyRequest $record): string => __('capell-privacy-center::privacy.admin.fulfilment.' . match ($record->type) {
+                PrivacyRequestType::Delete => 'delete',
+                PrivacyRequestType::Access, PrivacyRequestType::Export => 'delivery',
+                default => 'completion',
+            }, ['reference' => $record->reference, 'type' => $record->type->getLabel()]))
+            ->authorize('update')
             ->icon('heroicon-o-check-circle')
-            ->color('success')
+            ->color(fn (PrivacyRequest $record): string => $record->type === PrivacyRequestType::Delete ? 'danger' : 'success')
             ->visible(fn (PrivacyRequest $record): bool => $record->status === PrivacyRequestStatus::Processing)
             ->requiresConfirmation()
             ->action(function (PrivacyRequest $record): void {
-                MarkPrivacyRequestFulfilledAction::run($record);
+                $result = MarkPrivacyRequestFulfilledAction::run($record);
+                if ($result->status !== PrivacyRequestStatus::Fulfilled) {
+                    Notification::make('privacy-request-manual-review')
+                        ->title(__('capell-privacy-center::privacy.admin.messages.privacy_request_manual_review'))
+                        ->warning()
+                        ->send();
+
+                    return;
+                }
 
                 Notification::make('privacy-request-fulfilled')
                     ->title(__('capell-privacy-center::privacy.admin.messages.privacy_request_fulfilled'))
@@ -169,6 +185,7 @@ final class PrivacyRequestResource extends Resource
             ->schema([
                 Textarea::make('reason')
                     ->label(__('capell-privacy-center::privacy.admin.fields.rejection_reason'))
+                    ->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.reason'))
                     ->required()
                     ->maxLength(255)
                     ->rows(3),
@@ -193,6 +210,7 @@ final class PrivacyRequestResource extends Resource
     public static function privacyRequestWorkflowActions(): array
     {
         return [
+            ReviewPrivacyRequestAction::make(),
             self::markVerifiedAction(),
             self::markFulfilledAction(),
             self::rejectAction(),

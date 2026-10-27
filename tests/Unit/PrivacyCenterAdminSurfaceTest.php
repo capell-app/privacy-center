@@ -23,6 +23,7 @@ use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Models\RetentionRule;
+use Capell\PrivacyCenter\Tests\Fixtures\PrivacyCenterTestSubject;
 use Capell\PrivacyCenter\Tests\PrivacyCenterTestCase;
 use Capell\Tests\Support\Filament\AdminSurfaceAssertions;
 use Filament\Actions\Action;
@@ -36,7 +37,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Illuminate\Support\Facades\Date;
 
-require_once dirname(__DIR__) . '/autoload.php';
+require_once __DIR__ . '/../autoload.php';
 
 uses(PrivacyCenterTestCase::class);
 
@@ -186,10 +187,12 @@ it('exposes privacy request edit workflow actions', function (): void {
     $page = new EditPrivacyRequest;
 
     expect(AdminSurfaceAssertions::actionNames(PrivacyRequestResource::privacyRequestWorkflowActions()))->toBe([
+        'review_candidates',
         'mark_verified',
         'mark_fulfilled',
         'reject',
     ])->and(AdminSurfaceAssertions::actionNames(privacyCenterAdminEditRequestHeaderActions($page)))->toBe([
+        'review_candidates',
         'mark_verified',
         'mark_fulfilled',
         'reject',
@@ -215,6 +218,8 @@ it('marks privacy requests through edit workflow actions', function (): void {
             'type' => PrivacyRequestType::Access,
             'status' => PrivacyRequestStatus::Processing,
             'submitted_at' => now(),
+            'subject_type' => PrivacyCenterTestSubject::class,
+            'subject_id' => PrivacyCenterTestSubject::query()->create(['name' => 'Admin fulfilment subject'])->getKey(),
         ]);
         $requestForRejection = PrivacyRequest::query()->create([
             'site_id' => $siteId,

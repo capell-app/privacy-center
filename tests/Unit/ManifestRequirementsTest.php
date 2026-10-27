@@ -19,6 +19,8 @@ use Capell\PrivacyCenter\Actions\RecordConsentAction;
 use Capell\PrivacyCenter\Actions\RecordPolicyAcceptanceAction;
 use Capell\PrivacyCenter\Actions\RegisterConsentPolicyAction;
 use Capell\PrivacyCenter\Console\Commands\ApplyRetentionRulesCommand;
+use Capell\PrivacyCenter\Console\Commands\ListPrivacyReviewCandidatesCommand;
+use Capell\PrivacyCenter\Console\Commands\ResolvePrivacyReviewCandidateCommand;
 use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\ConsentPolicyResource;
 use Capell\PrivacyCenter\Filament\Resources\ConsentRecords\ConsentRecordResource;
@@ -42,6 +44,8 @@ use Capell\PrivacyCenter\Models\ConsentPolicy;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
+use Capell\PrivacyCenter\Models\PrivacyReviewCandidate;
+use Capell\PrivacyCenter\Models\PrivacyReviewDelivery;
 use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Providers\AdminServiceProvider;
 use Capell\PrivacyCenter\Tests\PrivacyCenterTestCase;
@@ -61,6 +65,8 @@ it('declares privacy center manifest ownership and cache safety', function (): v
         ->and(data_get($manifest, 'performance.cacheSafety.sensitiveOutput'))->toBeTrue()
         ->and(data_get($manifest, 'dependencies.requires'))->toContain('capell-app/admin')
         ->and(data_get($manifest, 'providers.admin'))->toBe([AdminServiceProvider::class])
+        ->and(data_get($manifest, 'commands.reviewCandidates'))->toBe('privacy:review-candidates')
+        ->and(data_get($manifest, 'commands.reviewResolve'))->toBe('privacy:review-resolve')
         ->and(data_get($manifest, 'commands.retention'))->toBe('privacy:apply-retention')
         ->and(data_get($manifest, 'surfaces'))->toContain('frontend')
         ->and(data_get($manifest, 'capabilities'))->toContain('privacy-center-cookie-categories')
@@ -111,6 +117,8 @@ it('declares privacy center manifest ownership and cache safety', function (): v
                 ConsentRecord::class,
                 PolicyAcceptance::class,
                 PrivacyRequest::class,
+                PrivacyReviewCandidate::class,
+                PrivacyReviewDelivery::class,
                 RetentionRule::class,
             ],
         ])
@@ -131,9 +139,11 @@ it('declares privacy center manifest ownership and cache safety', function (): v
         ->and(data_get($manifest, 'contributes'))->toContain([
             'type' => 'console-command',
             'class' => PrivacyCenterConsoleCommandsContribution::class,
-            'commands' => ['privacy:apply-retention'],
+            'commands' => ['privacy:apply-retention', 'privacy:review-candidates', 'privacy:review-resolve'],
             'commandClasses' => [
                 ApplyRetentionRulesCommand::class,
+                ListPrivacyReviewCandidatesCommand::class,
+                ResolvePrivacyReviewCandidateCommand::class,
             ],
         ])
         ->and(data_get($manifest, 'contributes'))->toContain([

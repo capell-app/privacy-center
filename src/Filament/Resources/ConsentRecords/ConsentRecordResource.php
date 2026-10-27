@@ -33,17 +33,17 @@ final class ConsentRecordResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('site_id')->label(__('capell-privacy-center::privacy.admin.fields.site_id'))->numeric()->disabled(),
-            TextInput::make('subject_type')->label(__('capell-privacy-center::privacy.admin.fields.subject_type'))->disabled(),
-            TextInput::make('subject_id')->label(__('capell-privacy-center::privacy.admin.fields.subject_id'))->disabled(),
-            TextInput::make('policy_version')->label(__('capell-privacy-center::privacy.admin.fields.policy_version'))->disabled(),
-            Select::make('category')->label(__('capell-privacy-center::privacy.admin.fields.category'))->options(self::categoryOptions())->disabled(),
-            Select::make('decision')->label(__('capell-privacy-center::privacy.admin.fields.decision'))->options(self::decisionOptions())->disabled(),
-            TextInput::make('jurisdiction')->label(__('capell-privacy-center::privacy.admin.fields.jurisdiction'))->disabled(),
+            TextInput::make('site_id')->helperText(__('capell-privacy-center::helpers.ConsentRecordResource.site_id'))->label(__('capell-privacy-center::privacy.admin.fields.site_id'))->numeric()->disabled(),
+            TextInput::make('subject_type')->helperText(__('capell-privacy-center::helpers.ConsentRecordResource.subject_type'))->label(__('capell-privacy-center::privacy.admin.fields.subject_type'))->disabled(),
+            TextInput::make('subject_id')->helperText(__('capell-privacy-center::helpers.ConsentRecordResource.subject_id'))->label(__('capell-privacy-center::privacy.admin.fields.subject_id'))->disabled(),
+            TextInput::make('policy_version')->helperText(__('capell-privacy-center::helpers.ConsentRecordResource.policy_version'))->label(__('capell-privacy-center::privacy.admin.fields.policy_version'))->disabled(),
+            Select::make('category')->helperText(__('capell-privacy-center::helpers.ConsentRecordResource.category'))->label(__('capell-privacy-center::privacy.admin.fields.category'))->options(self::categoryOptions())->disabled(),
+            Select::make('decision')->helperText(__('capell-privacy-center::helpers.ConsentRecordResource.decision'))->label(__('capell-privacy-center::privacy.admin.fields.decision'))->options(self::decisionOptions())->disabled(),
+            TextInput::make('jurisdiction')->helperText(__('capell-privacy-center::helpers.ConsentRecordResource.jurisdiction'))->label(__('capell-privacy-center::privacy.admin.fields.jurisdiction'))->disabled(),
             DateTimePicker::make('decided_at')->label(__('capell-privacy-center::privacy.admin.fields.decided_at'))->disabled(),
             DateTimePicker::make('expires_at')->label(__('capell-privacy-center::privacy.admin.fields.expires_at'))->disabled(),
             DateTimePicker::make('revoked_at')->label(__('capell-privacy-center::privacy.admin.fields.revoked_at'))->disabled(),
-            KeyValue::make('metadata')->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->disabled()->columnSpanFull(),
+            KeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.ConsentRecordResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->disabled()->columnSpanFull(),
         ]);
     }
 

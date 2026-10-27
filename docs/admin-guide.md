@@ -9,7 +9,7 @@ This guide is for staff who handle privacy requests and owners setting the polic
 1. Go to **Privacy center > Privacy requests**.
 2. Open the request, check its type, due date, and workflow details, then verify who is asking with **Mark verified**.
 3. The request moves to processing. Complete the required operational work and retain any evidence in the request's workflow details.
-4. For a verified **Delete** request with a resolvable subject, **Mark fulfilled** performs the configured anonymization and erasure work. For an access or export request, prepare and deliver the export through your approved process before marking it fulfilled.
+4. For a verified **Delete** request with a resolvable subject, **Erase subject data and fulfil** runs the configured subject anonymisation and erasure immediately; its confirmation explains the contributor, retention and manual-review scope. For an access or export request, prepare and deliver the export through your approved process before using **Record fulfilment**. This records completion and does not send a response or download to the requester.
 5. Use **Reject** with a reason if the request cannot proceed.
 
 ![An operator triages access, export, and deletion requests from a single compliance queue.](screenshots/privacy-requests-index.png)
@@ -18,7 +18,7 @@ This guide is for staff who handle privacy requests and owners setting the polic
 
 1. Open the verified request and check that it is in processing.
 2. For access or export requests, use your approved export process; the admin screen records workflow state but does not provide an **Export** button.
-3. For delete requests, confirm the request has a resolvable subject, then use **Mark fulfilled** to run configured anonymization and erasure contributors.
+3. For delete requests, confirm the request has a resolvable subject, then use **Erase subject data and fulfil** to run configured anonymisation and erasure contributors.
 4. Keep the workflow evidence and confirm the fulfilled status updates.
 
 ![An operator verifies and completes a data-subject request with audited actions.](screenshots/privacy-request-edit-actions.png)
@@ -48,7 +48,7 @@ This guide is for staff who handle privacy requests and owners setting the polic
 
 ### Turn on first
 
-- **Consent records and the cookie preference centre.** Capture consent correctly before you need to prove it.
+- Consent records and the cookie preference centre. Capture consent correctly before you need to prove it.
 
 ### Add when needed
 
@@ -75,3 +75,17 @@ This guide is for staff who handle privacy requests and owners setting the polic
 | A request can't be fulfilled              | It must be verified and in processing                                | Use **Mark verified** first; for deletion, also confirm the request has a resolvable subject               |
 | I can't prove a consent                   | The consent record wasn't captured                                   | Check **Consent records**; ensure consent is recorded going forward                                        |
 | The cookie banner shows the wrong options | Cookie categories or banner behaviour need application configuration | Ask your developer to update the privacy-centre configuration; policy records do not change the categories |
+
+### Resolve a held subject request
+
+Stored review candidates keep a request on hold even if a mailbox or contributor match changes. Ask an authorised operator to inspect the candidate identifiers and establish ownership, delivery or retention from independent case evidence. Keep personal evidence in the restricted case file.
+
+The [operator resolution procedure](review-resolution.md#resolve-a-held-subject-request) covers dry-run previews, authorised confirmation and the supported decisions. Delivery evidence applies only to the named active Access/Export request; retention releases Delete only where the contributor supports it. A decision does not perform linking, delivery or erasure. Retry fulfilment after all candidates are clear for the requested operation.
+
+### Review holds in the admin
+
+Open a privacy request and choose **Review privacy holds**. The operator must have both view and update permission for that request. Candidates are limited to the request's subject and the operator's permitted sites; a hidden or unresolved candidate continues blocking fulfilment.
+
+The panel shows candidate identifiers, blocked operations for this request, durable decision audit and delivery audit for this request. Check ownership and the outcome against independent evidence held in the restricted case file. Select a candidate and supported verified outcome, enter the case-reference token and confirm. The signed-in operator is recorded automatically; another operator cannot be supplied through the form.
+
+Recording evidence does not perform linking, delivery or erasure. Delivery is bound to the current Processing Access/Export request; retain is accepted only for supported concrete scopes and releases Delete only. Linking remains in the existing ownership-verification workflow. Retry fulfilment after all holds for the operation are clear. The audit remains readable after processing, but further decisions are refused.

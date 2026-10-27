@@ -6,7 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
-    "description": "Privacy Center gives every Capell site a single, queryable system of record for privacy obligations: granular cookie-category consent, versioned policy acceptances, retention rules, and access/export/delete subject requests. Consent and subject data are recorded through stable Actions that other Capell packages can call. Hashed request evidence (IP, user-agent) and consent records give you defensible proof, while retention rules keep data minimised. Admin operators get resources and an at-a-glance compliance dashboard; nothing sensitive ever leaks to public output.",
+    "description": "Manage consent policies and records, policy acceptances, privacy requests, subject export and erasure, and retention rules. Visitors can update cookie preferences; privacy requests follow an admin workflow.",
     "product": {
         "group": "Capell Security & Compliance",
         "tier": "premium",
@@ -72,6 +72,8 @@
                 "Capell\\PrivacyCenter\\Models\\ConsentRecord",
                 "Capell\\PrivacyCenter\\Models\\PolicyAcceptance",
                 "Capell\\PrivacyCenter\\Models\\PrivacyRequest",
+                "Capell\\PrivacyCenter\\Models\\PrivacyReviewCandidate",
+                "Capell\\PrivacyCenter\\Models\\PrivacyReviewDelivery",
                 "Capell\\PrivacyCenter\\Models\\RetentionRule"
             ]
         },
@@ -92,9 +94,15 @@
         {
             "type": "console-command",
             "class": "Capell\\PrivacyCenter\\Manifest\\PrivacyCenterConsoleCommandsContribution",
-            "commands": ["privacy:apply-retention"],
+            "commands": [
+                "privacy:apply-retention",
+                "privacy:review-candidates",
+                "privacy:review-resolve"
+            ],
             "commandClasses": [
-                "Capell\\PrivacyCenter\\Console\\Commands\\ApplyRetentionRulesCommand"
+                "Capell\\PrivacyCenter\\Console\\Commands\\ApplyRetentionRulesCommand",
+                "Capell\\PrivacyCenter\\Console\\Commands\\ListPrivacyReviewCandidatesCommand",
+                "Capell\\PrivacyCenter\\Console\\Commands\\ResolvePrivacyReviewCandidateCommand"
             ]
         },
         {
@@ -113,7 +121,9 @@
                 "2026_05_31_000005_create_privacy_requests_table",
                 "2026_10_04_000001_remove_implicit_timestamp_updates_from_privacy_center_privacy_consent_records",
                 "2026_10_04_000002_remove_implicit_timestamp_updates_from_privacy_center_privacy_policy_acceptances",
-                "2026_10_04_000003_remove_implicit_timestamp_updates_from_privacy_center_privacy_requests"
+                "2026_10_04_000003_remove_implicit_timestamp_updates_from_privacy_center_privacy_requests",
+                "2026_10_21_000001_create_privacy_review_candidates_table",
+                "2026_10_21_000002_create_privacy_review_deliveries_table"
             ]
         }
     ],
@@ -125,7 +135,9 @@
             "privacy_consent_records",
             "privacy_policy_acceptances",
             "privacy_retention_rules",
-            "privacy_requests"
+            "privacy_requests",
+            "privacy_review_candidates",
+            "privacy_review_deliveries"
         ]
     },
     "commands": {
@@ -133,7 +145,9 @@
         "setup": null,
         "demo": null,
         "doctor": null,
-        "retention": "privacy:apply-retention"
+        "retention": "privacy:apply-retention",
+        "reviewCandidates": "privacy:review-candidates",
+        "reviewResolve": "privacy:review-resolve"
     },
     "settings": [],
     "actions": {

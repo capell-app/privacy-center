@@ -50,6 +50,23 @@ return [
     ],
 
     'commands' => [
+        'review' => [
+            'id' => 'ID',
+            'contributor' => 'Contributor',
+            'reason' => 'Reason',
+            'candidate_type' => 'Candidate type',
+            'candidate_id' => 'Candidate ID',
+            'resolution' => 'Resolution',
+            'blocked_operations' => 'Blocked operations',
+            'deliveries' => 'Deliveries',
+            'invalid_scope' => 'Use a request with a subject, or both subject type and subject ID.',
+            'invalid_resolution' => 'Resolution refused. Check the candidate, resolution, operator user ID and case reference. Durable resolutions are final; delivery requires an Access/Export request for the same subject. Unscoped durable resolutions require unrelated or erased.',
+            'retention_unsupported' => 'Resolution refused: this contributor does not support retained scopes. Keep the request under manual review.',
+            'dry_run' => 'Dry run: candidate :id would be resolved as :resolution. Pass --confirm to save.',
+            'resolved' => 'Candidate :id resolved as :resolution.',
+            'delivery_dry_run' => 'Dry run: delivery for candidate :id and request :request would be recorded. Pass --confirm to save.',
+            'delivery_recorded' => 'Delivery recorded for candidate :id and request :request.',
+        ],
         'apply_retention' => [
             'summary' => 'Applied :rules privacy retention rule(s), matched :matched record(s), and affected :affected record(s).',
         ],
@@ -84,7 +101,14 @@ return [
             'privacy_requests' => 'Privacy requests',
             'retention_rules' => 'Retention rules',
         ],
+        'fulfilment' => [
+            'delete' => ':type request :reference: run configured subject anonymisation and erasure now, then record fulfilment. This affects the linked subject and records handled by enabled privacy contributors, including their configured retention safeguards. This cannot be undone here. Unresolved review holds prevent completion; external providers and backups still need their approved review process.',
+            'delivery' => ':type request :reference: record fulfilment after preparing and delivering the response through your approved process. This action does not send a response or download to the requester. Required review and delivery evidence must be complete.',
+            'completion' => ':type request :reference: record completion of the work performed through your approved process. This action does not automatically carry out or deliver the requested response.',
+        ],
         'actions' => [
+            'erase_and_fulfil' => 'Erase subject data and fulfil',
+            'record_fulfilment' => 'Record fulfilment',
             'mark_fulfilled' => 'Mark fulfilled',
             'mark_verified' => 'Mark verified',
             'reject' => 'Reject',
@@ -140,6 +164,7 @@ return [
             'privacy_request' => 'Privacy request',
         ],
         'messages' => [
+            'privacy_request_manual_review' => 'Requires manual ownership review; request remains pending.',
             'privacy_request_fulfilled' => 'Privacy request marked fulfilled.',
             'privacy_request_rejected' => 'Privacy request rejected.',
             'privacy_request_verified' => 'Privacy request marked verified.',

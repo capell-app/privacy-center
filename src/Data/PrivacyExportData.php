@@ -23,6 +23,17 @@ final class PrivacyExportData extends Data
         public array $packageData = [],
     ) {}
 
+    public function isComplete(): bool
+    {
+        foreach ($this->packageData as $data) {
+            if (($data['status'] ?? null) === 'incomplete' || ($data['requires_manual_review'] ?? false) === true) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public function isEmpty(): bool
     {
         return $this->consentRecords === []

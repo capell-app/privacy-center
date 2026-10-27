@@ -8,6 +8,7 @@ use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Enums\PrivacyRequestType;
 use Capell\PrivacyCenter\Support\PrivacyCenterOverviewStatsCache;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -92,6 +93,28 @@ class PrivacyRequest extends Model
     {
         static::saved(static fn (PrivacyRequest $privacyRequest): null => self::flushOverviewStats());
         static::deleted(static fn (PrivacyRequest $privacyRequest): null => self::flushOverviewStats());
+    }
+
+    /** @param Builder<static> $query */
+    #[Override]
+    protected function performUpdate(Builder $query): bool
+    {
+        // Decide the transition from the pending change BEFORE saving: an `updated`
+        // observer may refresh() the model, which clears its dirty state.
+        $endsHandlingCycle = $this->isDirty('status') && $this->status !== PrivacyRequestStatus::Processing;
+
+        return $this->getConnection()->transaction(function () use ($query, $endsHandlingCycle): bool {
+            $saved = parent::performUpdate($query);
+
+            // Ending a handling cycle invalidates all remaining evidence, including
+            // older scopes. Keep the audit and the status change atomic for model callers.
+            if ($saved && $endsHandlingCycle) {
+                PrivacyReviewDelivery::query()->where('privacy_request_id', $this->id)
+                    ->whereNull('consumed_at')->update(['consumed_at' => now()]);
+            }
+
+            return $saved;
+        });
     }
 
     /**

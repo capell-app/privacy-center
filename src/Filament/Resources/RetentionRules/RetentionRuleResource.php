@@ -44,14 +44,14 @@ final class RetentionRuleResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('site_id')->label(__('capell-privacy-center::privacy.admin.fields.site_id'))->numeric(),
-            TextInput::make('data_domain')->label(__('capell-privacy-center::privacy.admin.fields.data_domain'))->required()->maxLength(120),
-            Select::make('record_type')->label(__('capell-privacy-center::privacy.admin.fields.record_type'))->options(self::recordTypeOptions())->required()->native(false),
-            TextInput::make('retention_days')->label(__('capell-privacy-center::privacy.admin.fields.retention_days'))->numeric()->required(),
-            Select::make('action')->label(__('capell-privacy-center::privacy.admin.fields.action'))->options(self::actionOptions())->required(),
-            TextInput::make('legal_basis')->label(__('capell-privacy-center::privacy.admin.fields.legal_basis'))->maxLength(255),
-            Toggle::make('is_active')->label(__('capell-privacy-center::privacy.admin.fields.is_active'))->default(true),
-            KeyValue::make('metadata')->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
+            TextInput::make('site_id')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.site_id'))->label(__('capell-privacy-center::privacy.admin.fields.site_id'))->numeric(),
+            TextInput::make('data_domain')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.data_domain'))->label(__('capell-privacy-center::privacy.admin.fields.data_domain'))->required()->maxLength(120),
+            Select::make('record_type')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.record_type'))->label(__('capell-privacy-center::privacy.admin.fields.record_type'))->options(self::recordTypeOptions())->required()->native(false),
+            TextInput::make('retention_days')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.retention_days'))->label(__('capell-privacy-center::privacy.admin.fields.retention_days'))->numeric()->required(),
+            Select::make('action')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.action'))->label(__('capell-privacy-center::privacy.admin.fields.action'))->options(self::actionOptions())->required(),
+            TextInput::make('legal_basis')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.legal_basis'))->label(__('capell-privacy-center::privacy.admin.fields.legal_basis'))->maxLength(255),
+            Toggle::make('is_active')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.is_active'))->label(__('capell-privacy-center::privacy.admin.fields.is_active'))->default(true),
+            KeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
         ]);
     }
 

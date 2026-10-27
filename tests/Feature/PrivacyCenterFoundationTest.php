@@ -14,6 +14,7 @@ use Capell\PrivacyCenter\Actions\RecordConsentAction;
 use Capell\PrivacyCenter\Actions\RecordPolicyAcceptanceAction;
 use Capell\PrivacyCenter\Actions\RegisterConsentPolicyAction;
 use Capell\PrivacyCenter\Actions\RejectPrivacyRequestAction;
+use Capell\PrivacyCenter\Actions\ResolvePrivacyReviewCandidateAction;
 use Capell\PrivacyCenter\Data\ConsentPolicyData;
 use Capell\PrivacyCenter\Data\ConsentRecordData;
 use Capell\PrivacyCenter\Data\PolicyAcceptanceData;
@@ -24,10 +25,13 @@ use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Enums\PolicyType;
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Enums\PrivacyRequestType;
+use Capell\PrivacyCenter\Enums\PrivacyReviewResolution;
 use Capell\PrivacyCenter\Enums\RetentionAction;
+use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\PrivacyRequestResource;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
+use Capell\PrivacyCenter\Models\PrivacyReviewCandidate;
 use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
 use Capell\PrivacyCenter\Support\PrivacySubjectExporterRegistry;
@@ -35,6 +39,8 @@ use Capell\PrivacyCenter\Tests\Fixtures\PrivacyCenterTestConsentSource;
 use Capell\PrivacyCenter\Tests\Fixtures\PrivacyCenterTestSubject;
 use Capell\PrivacyCenter\Tests\PrivacyCenterTestCase;
 use Carbon\CarbonImmutable;
+use Filament\Notifications\NotificationMailbox;
+use Filament\Notifications\NotificationsServiceProvider;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Date;
@@ -108,6 +114,7 @@ it('records consent policy acceptance privacy requests retention and export work
     ), subject: $subject);
 
     $export = BuildPrivacyExportAction::run($subject);
+    MarkPrivacyRequestVerifiedAction::run($privacyRequest);
     $fulfilledRequest = MarkPrivacyRequestFulfilledAction::run($privacyRequest, ['exported' => true]);
 
     expect($consent->category)->toBe(CookieCategory::Analytics)
@@ -178,6 +185,7 @@ it('erases a delete request subject before marking the request fulfilled', funct
         workflowPayload: ['operator_note' => 'erase it'],
     ), subject: $subject);
 
+    MarkPrivacyRequestVerifiedAction::run($privacyRequest);
     $fulfilledRequest = MarkPrivacyRequestFulfilledAction::run($privacyRequest);
 
     expect($fulfilledRequest->status)->toBe(PrivacyRequestStatus::Fulfilled);
@@ -520,4 +528,70 @@ it('marks expired privacy records for retention review without deleting them', f
         ->and($retentionReview['rule_id'] ?? null)->toBe(RetentionRule::query()->value('id'))
         ->and($retentionReview['marked_at'] ?? null)->toBeString()
         ->and(RetentionRule::query()->count())->toBe(1);
+});
+
+it('holds deletion before any eraser or privacy row changes when a contributor needs review', function (): void {
+    $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Manual review']);
+    $privacyRequest = OpenPrivacyRequestAction::run(new PrivacyRequestData(type: PrivacyRequestType::Delete), subject: $subject);
+    MarkPrivacyRequestVerifiedAction::run($privacyRequest);
+    $called = false;
+    $registry = app(PrivacySubjectEraserRegistry::class);
+    $registry->register('earlier-package', function (Model $subject) use (&$called): int {
+        $called = true;
+
+        return 1;
+    });
+    $registry->register('uncertain-package', static fn (Model $subject): int => 0, static fn (Model $subject): bool => true);
+    $result = MarkPrivacyRequestFulfilledAction::run($privacyRequest);
+    expect($result->status)->toBe(PrivacyRequestStatus::Processing)
+        ->and($result->fulfilled_at)->toBeNull()
+        ->and($result->getAttribute('subject_id'))->toBe($subject->getKey())
+        ->and($result->workflow_payload['requires_manual_review'] ?? null)->toBeTrue()
+        ->and($result->workflow_payload['review_contributor'] ?? null)->toBe('uncertain-package')
+        ->and($called)->toBeFalse();
+    ResolvePrivacyReviewCandidateAction::run(
+        PrivacyReviewCandidate::query()->sole(),
+        PrivacyReviewResolution::Unrelated,
+        $subject,
+        'CASE-123',
+    );
+    $registry->register('uncertain-package', static fn (Model $subject): int => 0);
+    expect(MarkPrivacyRequestFulfilledAction::run($result)->status)->toBe(PrivacyRequestStatus::Fulfilled)
+        ->and($called)->toBeTrue();
+});
+
+it('holds incomplete access and export responses pending manual review', function (PrivacyRequestType $type): void {
+    $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Incomplete export']);
+    $privacyRequest = OpenPrivacyRequestAction::run(new PrivacyRequestData(type: $type), subject: $subject);
+    MarkPrivacyRequestVerifiedAction::run($privacyRequest);
+    $registry = app(PrivacySubjectExporterRegistry::class);
+    $registry->register('uncertain-package', static fn (Model $subject): array => ['status' => 'incomplete', 'requires_manual_review' => true]);
+    $export = BuildPrivacyExportAction::run($subject);
+    $pending = MarkPrivacyRequestFulfilledAction::run($privacyRequest);
+    expect($export->isComplete())->toBeFalse()
+        ->and($pending->status)->toBe(PrivacyRequestStatus::Processing)
+        ->and($pending->fulfilled_at)->toBeNull()
+        ->and($pending->workflow_payload['requires_manual_review'] ?? null)->toBeTrue();
+    $registry->register('uncertain-package', static fn (Model $subject): array => []);
+    $fulfilled = MarkPrivacyRequestFulfilledAction::run($pending);
+    expect(BuildPrivacyExportAction::run($subject)->isComplete())->toBeTrue()
+        ->and($fulfilled->status)->toBe(PrivacyRequestStatus::Fulfilled)
+        ->and($fulfilled->workflow_payload)->toBeNull();
+})->with([PrivacyRequestType::Access, PrivacyRequestType::Export]);
+
+it('warns operators instead of announcing fulfilment when the contributor holds a request', function (): void {
+    app()->register(NotificationsServiceProvider::class);
+    $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Pending admin request']);
+    $privacyRequest = OpenPrivacyRequestAction::run(new PrivacyRequestData(type: PrivacyRequestType::Delete), subject: $subject);
+    MarkPrivacyRequestVerifiedAction::run($privacyRequest);
+    app(PrivacySubjectEraserRegistry::class)->register('uncertain-package', static fn (Model $subject): int => 0, static fn (Model $subject): bool => true);
+    PrivacyRequestResource::markFulfilledAction()->record($privacyRequest)->call();
+    expect($privacyRequest->refresh()->status)->toBe(PrivacyRequestStatus::Processing)
+        ->and($privacyRequest->fulfilled_at)->toBeNull();
+    $mailbox = app(NotificationMailbox::class);
+    $mailbox->flush();
+    $notifications = $mailbox->pull();
+    expect($notifications)->toHaveCount(1)
+        ->and(data_get($notifications, '0.status'))->toBe('warning')
+        ->and(data_get($notifications, '0.title'))->toBe(__('capell-privacy-center::privacy.admin.messages.privacy_request_manual_review'));
 });

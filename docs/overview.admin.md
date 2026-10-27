@@ -46,7 +46,9 @@ Privacy Center does not automatically inject its banner partial, block scripts, 
 
 There is no create screen or public DSAR form. An integration must call `OpenPrivacyRequestAction`, normally with the resolved subject model as well as the request details. New requests receive a unique reference and a due date 30 days after submission by default.
 
-In the admin, **Mark verified** moves **Submitted** or **Verifying** to **Processing**. **Mark fulfilled** is shown only for **Processing**, while **Reject** is available until a request is fulfilled, rejected, or cancelled. The underlying Actions do not themselves enforce every UI transition, so integrations must apply the same verification gate.
+In the admin, **Mark verified** moves **Submitted** or **Verifying** to **Processing**. **Erase subject data and fulfil** is shown for a **Processing** Delete request and runs configured erasure immediately. Other processing requests use **Record fulfilment**; Access and Export still require preparation and delivery through the approved process, while **Reject** is available until a request is fulfilled, rejected, or cancelled. The underlying Actions do not themselves enforce every UI transition, so integrations must apply the same verification gate.
+
+**Review privacy holds** requires both view and update permission for the request, checks candidate subject and site scope, and records the signed-in operator through the existing audited actions. It shows identifiers and request-scoped audit history; evidence may be recorded only while Processing. See the [review procedure](review-resolution.md#filament-review).
 
 For access, export, rectification, restriction, and objection requests, fulfilment records the status, time, and workflow payload only. `BuildPrivacyExportAction` can assemble Privacy Center rows and registered package exports into an in-memory data object, but the resource has no build, download, email, or secure-delivery action.
 

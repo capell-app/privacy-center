@@ -23,10 +23,12 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Testing\PendingCommand;
 use Livewire\LivewireServiceProvider;
 use Lorisleiva\Actions\ActionServiceProvider;
 use Orchestra\Testbench\TestCase as OrchestraTestCase;
 use Override;
+use RuntimeException;
 use Spatie\LaravelData\LaravelDataServiceProvider;
 
 require_once __DIR__ . '/autoload.php';
@@ -59,6 +61,17 @@ class PrivacyCenterTestCase extends OrchestraTestCase
         }
 
         parent::tearDown();
+    }
+
+    /** @param array<string, mixed> $parameters */
+    protected function runPrivacyReviewCommand(string $command, array $parameters = []): PendingCommand
+    {
+        $pending = $this->artisan($command, $parameters);
+        if (! $pending instanceof PendingCommand) {
+            throw new RuntimeException('Expected an interactive test command.');
+        }
+
+        return $pending;
     }
 
     protected function createPrivacyCenterSite(): int

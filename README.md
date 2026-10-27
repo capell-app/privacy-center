@@ -21,7 +21,7 @@ Status details:
 
 ## Why It Matters
 
-**For developers:** Exporter and eraser registries let packages contribute subject data, while Actions own consent, verification, fulfillment, anonymization, and retention.
+**For developers:** Exporter and eraser registries let packages contribute subject data, while Actions own consent, verification, fulfilment, anonymisation and retention, with manual-review holds persisted in `privacy_review_candidates` even when a contributor no longer reports a mailbox match. Operators with request view and update permission can inspect identifiers, blocked operations and audit history through **Review privacy holds** on the request edit screen, then record independently verified outcomes through the existing audited actions with the signed-in resolver. The console alternative can inspect identifiers with `privacy:review-candidates` and record a disposition using the dry-run-by-default `privacy:review-resolve` command; see the [review resolution procedure](docs/review-resolution.md#resolve-a-held-subject-request) and [contributor contract](docs/extension-contracts.md#durable-manual-review). Resolution records a case reference and operator identity; it does not itself link, deliver or erase contributor data.
 
 **For teams:** Operators can keep consent evidence and work privacy requests through a defined admin process instead of tracking them in separate spreadsheets.
 
@@ -60,6 +60,8 @@ Screenshot contract: `docs/screenshots.json`.
 - `packages/privacy-center/database/migrations/2026_10_04_000001_remove_implicit_timestamp_updates_from_privacy_center_privacy_consent_records.php`
 - `packages/privacy-center/database/migrations/2026_10_04_000002_remove_implicit_timestamp_updates_from_privacy_center_privacy_policy_acceptances.php`
 - `packages/privacy-center/database/migrations/2026_10_04_000003_remove_implicit_timestamp_updates_from_privacy_center_privacy_requests.php`
+- `packages/privacy-center/database/migrations/2026_10_21_000001_create_privacy_review_candidates_table.php`
+- `packages/privacy-center/database/migrations/2026_10_21_000002_create_privacy_review_deliveries_table.php`
 
 ### Models
 
@@ -67,10 +69,13 @@ Screenshot contract: `docs/screenshots.json`.
 - `ConsentRecord`
 - `PolicyAcceptance`
 - `PrivacyRequest`
+- `PrivacyReviewCandidate`
+- `PrivacyReviewDelivery`
 - `RetentionRule`
 
 ### Filament classes
 
+- `ReviewPrivacyRequestAction`
 - `ConsentPolicyResource`
 - `CreateConsentPolicy`
 - `EditConsentPolicy`
@@ -108,15 +113,20 @@ Screenshot contract: `docs/screenshots.json`.
 - `ApplyRetentionRulesAction`
 - `BuildPrivacyCenterOverviewStatsAction`
 - `BuildPrivacyExportAction`
+- `BuildPrivacyRequestReviewAction`
 - `CreateRetentionRuleAction`
 - `MarkPrivacyRequestFulfilledAction`
 - `MarkPrivacyRequestVerifiedAction`
 - `OpenPrivacyRequestAction`
 - `RecordConsentAction`
 - `RecordPolicyAcceptanceAction`
+- `RecordPrivacyReviewDeliveryAction`
 - `RegisterConsentPolicyAction`
+- `RegisterPrivacyReviewCandidatesAction`
 - `RejectPrivacyRequestAction`
+- `ResolvePrivacyReviewCandidateAction`
 - `SeedPrivacyCenterScreenshotFixtureAction`
+- `SubmitPrivacyRequestReviewAction`
 
 ### Data objects
 
@@ -126,12 +136,17 @@ Screenshot contract: `docs/screenshots.json`.
 - `PolicyAcceptanceData`
 - `PrivacyExportData`
 - `PrivacyRequestData`
+- `PrivacyReviewCandidateData`
+- `PrivacyReviewDecisionData`
+- `PrivacyReviewItemData`
 - `RetentionExecutionResultData`
 - `RetentionRuleData`
 
 ### Command signatures
 
 - `privacy:apply-retention`
+- `privacy:review-candidates`
+- `privacy:review-resolve`
 
 ### Manifest action API
 
@@ -154,6 +169,8 @@ Screenshot contract: `docs/screenshots.json`.
 ### Console command classes
 
 - `ApplyRetentionRulesCommand`
+- `ListPrivacyReviewCandidatesCommand`
+- `ResolvePrivacyReviewCandidateCommand`
 - `SeedPrivacyCenterScreenshotFixtureCommand`
 
 ### Manifest contributions
@@ -179,6 +196,7 @@ Screenshot contract: `docs/screenshots.json`.
 
 - `packages/privacy-center/resources/views/consent/banner.blade.php`
 - `packages/privacy-center/resources/views/consent/preferences.blade.php`
+- `packages/privacy-center/resources/views/filament/review-candidates.blade.php`
 
 ### Cache tags
 
@@ -199,10 +217,10 @@ Current boundaries:
 
 ## Data Model
 
-- Required tables: `privacy_consent_policies`, `privacy_consent_records`, `privacy_policy_acceptances`, `privacy_retention_rules`, `privacy_requests`.
-- Models: `ConsentPolicy`, `ConsentRecord`, `PolicyAcceptance`, `PrivacyRequest`, `RetentionRule`.
+- Required tables: `privacy_consent_policies`, `privacy_consent_records`, `privacy_policy_acceptances`, `privacy_retention_rules`, `privacy_requests`, `privacy_review_candidates`, `privacy_review_deliveries`.
+- Models: `ConsentPolicy`, `ConsentRecord`, `PolicyAcceptance`, `PrivacyRequest`, `PrivacyReviewCandidate`, `PrivacyReviewDelivery`, `RetentionRule`.
 - Core record references in migrations: `sites via site_id`.
-- Migration files: `2026_05_31_000001_create_privacy_consent_policies_table.php`, `2026_05_31_000002_create_privacy_consent_records_table.php`, `2026_05_31_000003_create_privacy_policy_acceptances_table.php`, `2026_05_31_000004_create_privacy_retention_rules_table.php`, `2026_05_31_000005_create_privacy_requests_table.php`, `2026_10_04_000001_remove_implicit_timestamp_updates_from_privacy_center_privacy_consent_records.php`, `2026_10_04_000002_remove_implicit_timestamp_updates_from_privacy_center_privacy_policy_acceptances.php`, `2026_10_04_000003_remove_implicit_timestamp_updates_from_privacy_center_privacy_requests.php`.
+- Migration files: `2026_05_31_000001_create_privacy_consent_policies_table.php`, `2026_05_31_000002_create_privacy_consent_records_table.php`, `2026_05_31_000003_create_privacy_policy_acceptances_table.php`, `2026_05_31_000004_create_privacy_retention_rules_table.php`, `2026_05_31_000005_create_privacy_requests_table.php`, `2026_10_04_000001_remove_implicit_timestamp_updates_from_privacy_center_privacy_consent_records.php`, `2026_10_04_000002_remove_implicit_timestamp_updates_from_privacy_center_privacy_policy_acceptances.php`, `2026_10_04_000003_remove_implicit_timestamp_updates_from_privacy_center_privacy_requests.php`, `2026_10_21_000001_create_privacy_review_candidates_table.php`, `2026_10_21_000002_create_privacy_review_deliveries_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: migrations declare cascade-on-delete relationships and null-on-delete relationships; retention is scheduled through `privacy:apply-retention` (daily; registered by the package provider).
 
@@ -218,7 +236,7 @@ Current boundaries:
 - Settings: no package settings declared.
 - Queues or schedules: scheduled commands `privacy:apply-retention (daily; package registered)`.
 - Cache tags: `privacy-center`.
-- Commands: `privacy:apply-retention`.
+- Commands: `privacy:apply-retention`, `privacy:review-candidates`, `privacy:review-resolve`.
 
 ## Common Pitfalls
 
@@ -244,6 +262,12 @@ Current boundaries:
 
 1. Install the package: `composer require capell-app/privacy-center`.
 2. Open the package admin surface at `/admin/privacy-center/privacy-requests` and confirm Privacy Center is available.
+
+## Upgrading
+
+No manual steps between minor versions.
+
+Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 
 ## Next Steps
 

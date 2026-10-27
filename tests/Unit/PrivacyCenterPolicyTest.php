@@ -5,6 +5,7 @@ declare(strict_types=1);
 use BezhanSalleh\FilamentShield\FilamentShieldServiceProvider;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
+use Capell\PrivacyCenter\Models\PrivacyReviewCandidate;
 use Capell\PrivacyCenter\Policies\AbstractPrivacyCenterResourcePolicy;
 use Capell\PrivacyCenter\Policies\ConsentPolicyPolicy;
 use Capell\PrivacyCenter\Policies\ConsentRecordPolicy;
@@ -18,7 +19,7 @@ use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Config;
 
-require_once dirname(__DIR__) . '/autoload.php';
+require_once __DIR__ . '/../autoload.php';
 
 uses(PrivacyCenterTestCase::class);
 
@@ -145,3 +146,21 @@ function privacyCenterPolicyPermission(string $ability, string $subject): string
         }
     })->permissionName();
 }
+
+it('requires both view and update permissions and candidate site access to review privacy holds', function (): void {
+    $request = new PrivacyRequest(['site_id' => 10, 'subject_type' => 'user', 'subject_id' => 42]);
+    $candidate = new PrivacyReviewCandidate;
+    $candidate->forceFill(['site_id' => 10, 'subject_type' => 'user', 'subject_id' => 42]);
+
+    $viewer = privacyCenterPolicyActor([privacyCenterPolicyPermission('view_any', 'PrivacyRequest')], assignedSiteIds: collect([10]));
+    $reviewer = privacyCenterPolicyActor([privacyCenterPolicyPermission('view_any', 'PrivacyRequest'), privacyCenterPolicyPermission('update', 'PrivacyRequest')], assignedSiteIds: collect([10]));
+    $policy = new PrivacyRequestPolicy;
+    expect($policy->review($viewer, $request))->toBeFalse()
+        ->and($policy->reviewCandidate($reviewer, $request, $candidate))->toBeTrue();
+    $candidate->site_id = 20;
+    expect($policy->reviewCandidate($reviewer, $request, $candidate))->toBeFalse();
+    $candidate->site_id = 10;
+    $candidate->subject_id = 43;
+
+    expect($policy->reviewCandidate($reviewer, $request, $candidate))->toBeFalse();
+});

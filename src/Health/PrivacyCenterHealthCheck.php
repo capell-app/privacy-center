@@ -10,12 +10,15 @@ use Capell\PrivacyCenter\Models\ConsentPolicy;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
+use Capell\PrivacyCenter\Models\PrivacyReviewCandidate;
+use Capell\PrivacyCenter\Models\PrivacyReviewDelivery;
 use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
+use Override;
 
 final class PrivacyCenterHealthCheck implements ChecksExtensionHealth
 {
@@ -27,9 +30,12 @@ final class PrivacyCenterHealthCheck implements ChecksExtensionHealth
         'privacy_consent_record' => ConsentRecord::class,
         'privacy_policy_acceptance' => PolicyAcceptance::class,
         'privacy_request' => PrivacyRequest::class,
+        'privacy_review_candidate' => PrivacyReviewCandidate::class,
+        'privacy_review_delivery' => PrivacyReviewDelivery::class,
         'privacy_retention_rule' => RetentionRule::class,
     ];
 
+    #[Override]
     public static function compatibleCapellApiVersion(): string
     {
         return '^1.0';
@@ -64,14 +70,15 @@ final class PrivacyCenterHealthCheck implements ChecksExtensionHealth
         $missingTables = $this->missingTables();
 
         return new DoctorCheckResultData(
-            label: 'Privacy Center storage tables',
+            label: 'Privacy Center: database tables present',
             passed: $missingTables === [],
             message: $missingTables === []
-                ? 'All consent, policy acceptance, retention rule, and privacy request tables are present.'
+                ? 'All consent, policy acceptance, retention rule, privacy request, and review candidate tables are present.'
                 : 'Missing tables: ' . implode(', ', $missingTables) . '.',
             remediation: $missingTables === []
                 ? null
                 : 'Run the Capell migrations to create the Privacy Center storage tables.',
+            id: 'legacy.privacy.center.storage.tables',
         );
     }
 
@@ -83,14 +90,15 @@ final class PrivacyCenterHealthCheck implements ChecksExtensionHealth
         $unregisteredAliases = $this->unregisteredMorphAliases();
 
         return new DoctorCheckResultData(
-            label: 'Privacy Center model morph aliases',
+            label: 'Privacy Center: saved records recognised',
             passed: $unregisteredAliases === [],
             message: $unregisteredAliases === []
-                ? 'Consent policy, consent record, policy acceptance, privacy request, and retention rule models are registered in the morph map.'
+                ? 'Consent policy, consent record, policy acceptance, privacy request, review candidate, and retention rule models are registered in the morph map.'
                 : 'Unregistered morph aliases: ' . implode(', ', $unregisteredAliases) . '.',
             remediation: $unregisteredAliases === []
                 ? null
                 : 'Ensure PrivacyCenterServiceProvider registers the Privacy Center morph map.',
+            id: 'legacy.privacy.center.model.morph.aliases',
         );
     }
 
@@ -102,7 +110,7 @@ final class PrivacyCenterHealthCheck implements ChecksExtensionHealth
         $hasSecret = $this->hasIdentityHashSecret();
 
         return new DoctorCheckResultData(
-            label: 'Privacy Center identity hash secret',
+            label: 'Privacy Center: identity protection secret configured',
             passed: $hasSecret,
             message: $hasSecret
                 ? 'An identity hash secret is configured for consent evidence hashing.'
@@ -110,6 +118,7 @@ final class PrivacyCenterHealthCheck implements ChecksExtensionHealth
             remediation: $hasSecret
                 ? null
                 : 'Set capell-privacy-center.hash_secret (CAPELL_PRIVACY_CENTER_HASH_SECRET) or app.key so request evidence can be hashed.',
+            id: 'legacy.privacy.center.identity.hash.secret',
         );
     }
 
@@ -121,7 +130,7 @@ final class PrivacyCenterHealthCheck implements ChecksExtensionHealth
         $providerLoaded = $this->isServiceProviderLoaded();
 
         return new DoctorCheckResultData(
-            label: 'Privacy Center service provider',
+            label: 'Privacy Center: package services registered',
             passed: $providerLoaded,
             message: $providerLoaded
                 ? 'The Privacy Center service provider is loaded by the application.'
@@ -129,6 +138,7 @@ final class PrivacyCenterHealthCheck implements ChecksExtensionHealth
             remediation: $providerLoaded
                 ? null
                 : 'Ensure Composer package discovery includes PrivacyCenterServiceProvider and refresh the application package manifest.',
+            id: 'legacy.privacy.center.service.provider',
         );
     }
 
@@ -186,6 +196,8 @@ final class PrivacyCenterHealthCheck implements ChecksExtensionHealth
             $resolve('policy_acceptances', 'privacy_policy_acceptances'),
             $resolve('retention_rules', 'privacy_retention_rules'),
             $resolve('privacy_requests', 'privacy_requests'),
+            $resolve('review_candidates', 'privacy_review_candidates'),
+            $resolve('review_deliveries', 'privacy_review_deliveries'),
         ];
     }
 }

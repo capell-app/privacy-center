@@ -9,6 +9,7 @@ use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Support\PrivacyIdentifier;
+use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
 use Capell\PrivacyCenter\Support\PrivacySubjectExporterRegistry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
@@ -16,7 +17,7 @@ use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
- * @method static PrivacyExportData run(Model $subject)
+ * @method static PrivacyExportData run(Model $subject, string $operation = 'export', ?int $requestId = null)
  */
 final class BuildPrivacyExportAction
 {
@@ -27,10 +28,19 @@ final class BuildPrivacyExportAction
         private readonly PrivacySubjectExporterRegistry $exporters,
     ) {}
 
-    public function handle(Model $subject): PrivacyExportData
+    public function handle(Model $subject, string $operation = 'export', ?int $requestId = null): PrivacyExportData
     {
         $subjectType = PrivacyIdentifier::morphType($subject) ?? $subject::class;
         $subjectId = $subject->getKey();
+
+        $unresolved = app(PrivacySubjectEraserRegistry::class)->unresolvedCandidates($subject, $operation, $requestId);
+        $packageData = $this->exporters->export($subject);
+        foreach ($unresolved as $candidate) {
+            $packageData[$candidate->contributor] = array_replace($packageData[$candidate->contributor] ?? [], [
+                'status' => 'incomplete',
+                'requires_manual_review' => true,
+            ]);
+        }
 
         return new PrivacyExportData(
             subjectType: $subjectType,
@@ -77,7 +87,7 @@ final class BuildPrivacyExportAction
                     'email_hash',
                 ]))
                 ->all()),
-            packageData: $this->exporters->export($subject),
+            packageData: $packageData,
         );
     }
 

@@ -32,15 +32,15 @@ final class PolicyAcceptanceResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('site_id')->label(__('capell-privacy-center::privacy.admin.fields.site_id'))->numeric()->disabled(),
-            TextInput::make('subject_type')->label(__('capell-privacy-center::privacy.admin.fields.subject_type'))->disabled(),
-            TextInput::make('subject_id')->label(__('capell-privacy-center::privacy.admin.fields.subject_id'))->disabled(),
-            Select::make('policy_type')->label(__('capell-privacy-center::privacy.admin.fields.policy_type'))->options(self::policyTypeOptions())->disabled(),
-            TextInput::make('policy_key')->label(__('capell-privacy-center::privacy.admin.fields.policy_key'))->disabled(),
-            TextInput::make('policy_version')->label(__('capell-privacy-center::privacy.admin.fields.policy_version'))->disabled(),
-            TextInput::make('context')->label(__('capell-privacy-center::privacy.admin.fields.context'))->disabled(),
+            TextInput::make('site_id')->helperText(__('capell-privacy-center::helpers.PolicyAcceptanceResource.site_id'))->label(__('capell-privacy-center::privacy.admin.fields.site_id'))->numeric()->disabled(),
+            TextInput::make('subject_type')->helperText(__('capell-privacy-center::helpers.PolicyAcceptanceResource.subject_type'))->label(__('capell-privacy-center::privacy.admin.fields.subject_type'))->disabled(),
+            TextInput::make('subject_id')->helperText(__('capell-privacy-center::helpers.PolicyAcceptanceResource.subject_id'))->label(__('capell-privacy-center::privacy.admin.fields.subject_id'))->disabled(),
+            Select::make('policy_type')->helperText(__('capell-privacy-center::helpers.PolicyAcceptanceResource.policy_type'))->label(__('capell-privacy-center::privacy.admin.fields.policy_type'))->options(self::policyTypeOptions())->disabled(),
+            TextInput::make('policy_key')->helperText(__('capell-privacy-center::helpers.PolicyAcceptanceResource.policy_key'))->label(__('capell-privacy-center::privacy.admin.fields.policy_key'))->disabled(),
+            TextInput::make('policy_version')->helperText(__('capell-privacy-center::helpers.PolicyAcceptanceResource.policy_version'))->label(__('capell-privacy-center::privacy.admin.fields.policy_version'))->disabled(),
+            TextInput::make('context')->helperText(__('capell-privacy-center::helpers.PolicyAcceptanceResource.context'))->label(__('capell-privacy-center::privacy.admin.fields.context'))->disabled(),
             DateTimePicker::make('accepted_at')->label(__('capell-privacy-center::privacy.admin.fields.accepted_at'))->disabled(),
-            KeyValue::make('metadata')->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->disabled()->columnSpanFull(),
+            KeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.PolicyAcceptanceResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->disabled()->columnSpanFull(),
         ]);
     }
 

@@ -35,16 +35,16 @@ final class ConsentPolicyResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('site_id')->label(__('capell-privacy-center::privacy.admin.fields.site_id'))->numeric(),
-            TextInput::make('key')->label(__('capell-privacy-center::privacy.admin.fields.key'))->required()->maxLength(120),
-            TextInput::make('version')->label(__('capell-privacy-center::privacy.admin.fields.version'))->required()->maxLength(120),
+            TextInput::make('site_id')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.site_id'))->label(__('capell-privacy-center::privacy.admin.fields.site_id'))->numeric(),
+            TextInput::make('key')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.key'))->label(__('capell-privacy-center::privacy.admin.fields.key'))->required()->maxLength(120),
+            TextInput::make('version')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.version'))->label(__('capell-privacy-center::privacy.admin.fields.version'))->required()->maxLength(120),
             TextInput::make('title')->label(__('capell-privacy-center::privacy.admin.fields.title'))->required()->maxLength(255),
-            Select::make('type')->label(__('capell-privacy-center::privacy.admin.fields.type'))->options(self::policyTypeOptions())->required(),
-            TextInput::make('content_hash')->label(__('capell-privacy-center::privacy.admin.fields.content_hash'))->maxLength(64),
-            DateTimePicker::make('effective_at')->label(__('capell-privacy-center::privacy.admin.fields.effective_at')),
-            DateTimePicker::make('published_at')->label(__('capell-privacy-center::privacy.admin.fields.published_at')),
-            DateTimePicker::make('retired_at')->label(__('capell-privacy-center::privacy.admin.fields.retired_at')),
-            KeyValue::make('metadata')->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
+            Select::make('type')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.type'))->label(__('capell-privacy-center::privacy.admin.fields.type'))->options(self::policyTypeOptions())->required(),
+            TextInput::make('content_hash')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.content_hash'))->label(__('capell-privacy-center::privacy.admin.fields.content_hash'))->maxLength(64),
+            DateTimePicker::make('effective_at')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.effective_at'))->label(__('capell-privacy-center::privacy.admin.fields.effective_at')),
+            DateTimePicker::make('published_at')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.published_at'))->label(__('capell-privacy-center::privacy.admin.fields.published_at')),
+            DateTimePicker::make('retired_at')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.retired_at'))->label(__('capell-privacy-center::privacy.admin.fields.retired_at')),
+            KeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
         ]);
     }
 

@@ -19,12 +19,14 @@
     },
     "whyItMatters": {
         "developers": {
-            "text": "Exporter and eraser registries let packages contribute subject data, while Actions own consent, verification, fulfillment, anonymization, and retention.",
+            "text": "Exporter and eraser registries let packages contribute subject data, while Actions own consent, verification, fulfilment, anonymisation and retention, with manual-review holds persisted in `privacy_review_candidates` even when a contributor no longer reports a mailbox match. Operators with request view and update permission can inspect identifiers, blocked operations and audit history through **Review privacy holds** on the request edit screen, then record independently verified outcomes through the existing audited actions with the signed-in resolver. The console alternative can inspect identifiers with `privacy:review-candidates` and record a disposition using the dry-run-by-default `privacy:review-resolve` command; see the [review resolution procedure](docs/review-resolution.md#resolve-a-held-subject-request) and [contributor contract](docs/extension-contracts.md#durable-manual-review). Resolution records a case reference and operator identity; it does not itself link, deliver or erase contributor data.",
             "evidence": [
                 "src/Support/PrivacySubjectExporterRegistry.php",
                 "src/Support/PrivacySubjectEraserRegistry.php",
                 "src/Actions/AnonymizePrivacySubjectAction.php",
-                "tests/Feature/PrivacyCenterFoundationTest.php"
+                "tests/Feature/PrivacyCenterFoundationTest.php",
+                "src/Actions/ResolvePrivacyReviewCandidateAction.php",
+                "src/Console/Commands/ListPrivacyReviewCandidatesCommand.php"
             ]
         },
         "teams": {
