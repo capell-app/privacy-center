@@ -17,6 +17,7 @@ use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
+use Capell\PrivacyCenter\Support\PrivacyCenterSiteScope;
 use Filament\Actions\Action;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
@@ -30,6 +31,8 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Override;
 
 final class RetentionRuleResource extends Resource
@@ -40,11 +43,24 @@ final class RetentionRuleResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'data_domain';
 
+    /**
+     * @return Builder<Model>
+     */
+    #[Override]
+    public static function getEloquentQuery(): Builder
+    {
+        return PrivacyCenterSiteScope::apply(parent::getEloquentQuery(), includeShared: true);
+    }
+
     #[Override]
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('site_id')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.site_id'))->label(__('capell-privacy-center::privacy.admin.fields.site_id'))->numeric(),
+            // Site staff can file a record only under a site they are assigned to; a record for
+            // every site is left to global staff.
+            Select::make('site_id')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.site_id'))->label(__('capell-privacy-center::privacy.admin.fields.site_id'))
+                ->options(static fn (): array => PrivacyCenterSiteScope::siteOptions())
+                ->required(static fn (): bool => ! PrivacyCenterSiteScope::actorIsGlobal()),
             TextInput::make('data_domain')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.data_domain'))->label(__('capell-privacy-center::privacy.admin.fields.data_domain'))->required()->maxLength(120),
             Select::make('record_type')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.record_type'))->label(__('capell-privacy-center::privacy.admin.fields.record_type'))->options(self::recordTypeOptions())->required()->native(false),
             TextInput::make('retention_days')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.retention_days'))->label(__('capell-privacy-center::privacy.admin.fields.retention_days'))->numeric()->required(),
@@ -135,6 +151,7 @@ final class RetentionRuleResource extends Resource
     {
         return Action::make('dry_run_retention')
             ->label(__('capell-privacy-center::privacy.admin.actions.dry_run_retention'))
+            ->authorize('update')
             ->icon('heroicon-o-eye')
             ->color('gray')
             ->action(function (RetentionRule $record): void {
@@ -148,6 +165,7 @@ final class RetentionRuleResource extends Resource
     {
         return Action::make('run_retention')
             ->label(__('capell-privacy-center::privacy.admin.actions.run_retention'))
+            ->authorize('update')
             ->icon('heroicon-o-play')
             ->color('warning')
             ->requiresConfirmation()
@@ -167,6 +185,7 @@ final class RetentionRuleResource extends Resource
             ->body(__('capell-privacy-center::privacy.admin.messages.retention_result', [
                 'matched' => $result->matchedRecords,
                 'affected' => $result->affectedRecords,
+                'held' => $result->heldRecords,
             ]))
             ->success()
             ->send();

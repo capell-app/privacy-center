@@ -19,6 +19,9 @@ use InvalidArgumentException;
 
 final class PrivacySubjectEraserRegistry
 {
+    /** The review reason for a copy of the subject's data held by another system. */
+    public const string EXTERNAL_COPY = 'external_copy';
+
     /** @var array<string, callable(Model): int> */
     private array $erasers = [];
 
@@ -28,19 +31,83 @@ final class PrivacySubjectEraserRegistry
     /** @var array<string, bool> */
     private array $retainedScopes = [];
 
+    /** @var array<string, callable(Model): iterable<PrivacyReviewCandidateData>> */
+    private array $erasurePreparations = [];
+
     /**
      * Review callbacks report candidates before any erasure writes; boolean callbacks remain supported.
      *
+     * A preparation callback starts erasure held outside this application, such as a mailing
+     * provider's copy, which cannot finish inside the erasure transaction. It runs only for an
+     * erasure, once the subject is otherwise ready, and returns the external erasures still
+     * outstanding. Each one holds the request for review until it is resolved, so a request is
+     * never fulfilled while another system still holds the person's data.
+     *
      * @param  callable(Model): int  $eraser
      * @param  (callable(Model): (bool|iterable<PrivacyReviewCandidateData>))|null  $requiresReview
+     * @param  (callable(Model): iterable<PrivacyReviewCandidateData>)|null  $prepareErasure
      */
-    public function register(string $key, callable $eraser, ?callable $requiresReview = null, bool $honoursRetainedScopes = false): void
-    {
+    public function register(
+        string $key,
+        callable $eraser,
+        ?callable $requiresReview = null,
+        bool $honoursRetainedScopes = false,
+        ?callable $prepareErasure = null,
+    ): void {
         $this->erasers[$key] = $eraser;
         $this->retainedScopes[$key] = $honoursRetainedScopes;
-        unset($this->reviewChecks[$key]);
+        unset($this->reviewChecks[$key], $this->erasurePreparations[$key]);
         if ($requiresReview !== null) {
             $this->reviewChecks[$key] = $requiresReview;
+        }
+        if ($prepareErasure !== null) {
+            $this->erasurePreparations[$key] = $prepareErasure;
+        }
+    }
+
+    /**
+     * Starts each contributor's external erasure and holds the request while any is outstanding.
+     *
+     * @throws PrivacyManualReviewRequiredException when an external erasure is still outstanding
+     */
+    public function prepareErasure(Model $subject, ?int $requestId = null): void
+    {
+        $outstanding = [];
+
+        foreach ($this->erasurePreparations as $key => $prepare) {
+            foreach ($prepare($subject) as $candidate) {
+                if (! $candidate instanceof PrivacyReviewCandidateData || $candidate->contributor !== $key) {
+                    throw new InvalidArgumentException('Privacy erasure contributor scope does not match its registry key.');
+                }
+                if ($candidate->reason !== self::EXTERNAL_COPY) {
+                    throw new InvalidArgumentException('Privacy erasure preparation reports only external copies.');
+                }
+                $outstanding[] = $candidate;
+            }
+        }
+
+        if ($outstanding === []) {
+            return;
+        }
+
+        if (! $this->usesDurableStorage()) {
+            throw new PrivacyManualReviewRequiredException($outstanding[0]->contributor, $outstanding);
+        }
+
+        RegisterPrivacyReviewCandidatesAction::run($subject, $outstanding);
+
+        // An erasure already resolved by an operator (for example deleted by hand at a provider
+        // with no deletion API) no longer holds the request.
+        $unresolvedKeys = $this->unresolvedCandidates($subject, 'delete', $requestId)
+            ->map(static fn (PrivacyReviewCandidate $candidate): string => self::candidateKey($candidate->contributor, $candidate->candidate_type, (int) $candidate->candidate_id))
+            ->all();
+        $held = array_values(array_filter(
+            $outstanding,
+            static fn (PrivacyReviewCandidateData $item): bool => in_array(self::candidateKey($item->contributor, $item->candidateType, $item->candidateId), $unresolvedKeys, true),
+        ));
+
+        if ($held !== []) {
+            throw new PrivacyManualReviewRequiredException($held[0]->contributor, $held);
         }
     }
 
@@ -58,18 +125,18 @@ final class PrivacySubjectEraserRegistry
 
     public function assertReady(Model $subject, string $operation = 'delete', ?int $requestId = null): void
     {
-        $candidates = $this->unresolvedCandidates($subject, $operation, $requestId);
-        $candidate = $candidates->first();
-        if ($candidate !== null) {
-            throw new PrivacyManualReviewRequiredException($candidate->contributor, array_values($candidates
-                ->map(static fn (PrivacyReviewCandidate $candidate): PrivacyReviewCandidateData => new PrivacyReviewCandidateData(
-                    $candidate->contributor,
-                    $candidate->candidate_type,
-                    $candidate->candidate_id,
-                    $candidate->reason,
-                    $candidate->site_id,
-                ))->all()));
-        }
+        $this->throwWhenUnresolved($this->unresolvedCandidates($subject, $operation, $requestId));
+    }
+
+    /**
+     * Readiness for an erasure before external erasures are prepared: every hold except the
+     * external copies, which preparation itself re-queues and reports.
+     */
+    public function assertReadyForExternalErasure(Model $subject, ?int $requestId = null): void
+    {
+        $this->throwWhenUnresolved($this->unresolvedCandidates($subject, 'delete', $requestId)
+            ->reject(static fn (PrivacyReviewCandidate $candidate): bool => $candidate->reason === self::EXTERNAL_COPY)
+            ->values());
     }
 
     /** @return Collection<int, PrivacyReviewCandidate> */
@@ -119,7 +186,7 @@ final class PrivacySubjectEraserRegistry
                 continue;
             }
             // Optional consumers also use this registry without installing
-            // Privacy Center. Preserve their pre-existing fail-closed review
+            // Privacy Centre. Preserve their pre-existing fail-closed review
             // check; an installed package must always use its durable table.
             if (! $this->usesDurableStorage()) {
                 throw new PrivacyManualReviewRequiredException($key);
@@ -170,6 +237,27 @@ final class PrivacySubjectEraserRegistry
         ));
     }
 
+    private static function candidateKey(string $contributor, string $candidateType, int $candidateId): string
+    {
+        return $contributor . '|' . $candidateType . '|' . $candidateId;
+    }
+
+    /** @param Collection<int, PrivacyReviewCandidate> $candidates */
+    private function throwWhenUnresolved(Collection $candidates): void
+    {
+        $candidate = $candidates->first();
+        if ($candidate !== null) {
+            throw new PrivacyManualReviewRequiredException($candidate->contributor, array_values($candidates
+                ->map(static fn (PrivacyReviewCandidate $candidate): PrivacyReviewCandidateData => new PrivacyReviewCandidateData(
+                    $candidate->contributor,
+                    $candidate->candidate_type,
+                    $candidate->candidate_id,
+                    $candidate->reason,
+                    $candidate->site_id,
+                ))->all()));
+        }
+    }
+
     private function subjectId(Model $subject): int|string|null
     {
         $id = $subject->getKey();
@@ -182,6 +270,12 @@ final class PrivacySubjectEraserRegistry
 
     private function satisfiesOperation(PrivacyReviewCandidate $candidate, string $operation, ?int $requestId = null): bool
     {
+        // A copy held outside this application only concerns an erasure. It never withholds
+        // what the application itself holds, and a provider hold can stay open indefinitely.
+        if ($candidate->reason === self::EXTERNAL_COPY && $operation !== 'delete') {
+            return true;
+        }
+
         $durable = $candidate->hasDurableResolution() && match ($candidate->resolution) {
             PrivacyReviewResolution::Unrelated, PrivacyReviewResolution::Linked, PrivacyReviewResolution::Erased => true,
             PrivacyReviewResolution::Retain => $operation === 'delete' && $this->honoursRetainedScopes($candidate->contributor),

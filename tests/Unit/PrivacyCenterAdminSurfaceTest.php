@@ -9,6 +9,7 @@ use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Enums\PolicyType;
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Enums\PrivacyRequestType;
+use Capell\PrivacyCenter\Enums\PrivacyVerificationMethod;
 use Capell\PrivacyCenter\Enums\ResourceEnum;
 use Capell\PrivacyCenter\Enums\RetentionAction;
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\ConsentPolicyResource;
@@ -30,11 +31,13 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Date;
 
 require_once __DIR__ . '/../autoload.php';
@@ -65,7 +68,8 @@ it('exposes expected admin resource pages', function (): void {
 
 it('builds privacy center resource forms with configured fields and enum labels', function (): void {
     expect(privacyCenterAdminFormComponentClasses(ConsentPolicyResource::form(Schema::make())))->toBe([
-        TextInput::class,
+        // The site is chosen from the staff member's own sites, never typed as a free ID.
+        Select::class,
         TextInput::class,
         TextInput::class,
         TextInput::class,
@@ -108,6 +112,8 @@ it('builds privacy center resource forms with configured fields and enum labels'
             DateTimePicker::class,
             DateTimePicker::class,
             DateTimePicker::class,
+            Select::class,
+            Textarea::class,
             DateTimePicker::class,
             DateTimePicker::class,
             TextInput::class,
@@ -115,7 +121,7 @@ it('builds privacy center resource forms with configured fields and enum labels'
             KeyValue::class,
         ])
         ->and(privacyCenterAdminFormComponentClasses(RetentionRuleResource::form(Schema::make())))->toBe([
-            TextInput::class,
+            Select::class,
             TextInput::class,
             // record_type is a Select, not free text: an Anonymize rule pointed at
             // an unsupported model used to report success while anonymizing
@@ -190,11 +196,13 @@ it('exposes privacy request edit workflow actions', function (): void {
         'review_candidates',
         'mark_verified',
         'mark_fulfilled',
+        'create_export_link',
         'reject',
     ])->and(AdminSurfaceAssertions::actionNames(privacyCenterAdminEditRequestHeaderActions($page)))->toBe([
         'review_candidates',
         'mark_verified',
         'mark_fulfilled',
+        'create_export_link',
         'reject',
     ]);
 });
@@ -229,7 +237,12 @@ it('marks privacy requests through edit workflow actions', function (): void {
             'submitted_at' => now(),
         ]);
 
-        privacyCenterAdminEditRequestAction('mark_verified')->record($requestForVerification)->call();
+        privacyCenterAdminEditRequestAction('mark_verified')->record($requestForVerification)->call([
+            'data' => [
+                'verification_method' => PrivacyVerificationMethod::EmailConfirmation->value,
+                'verification_evidence' => 'Confirmation link opened from the requester address.',
+            ],
+        ]);
         privacyCenterAdminEditRequestAction('mark_fulfilled')->record($requestForFulfilment)->call();
         privacyCenterAdminEditRequestAction('reject')->record($requestForRejection)->call([
             'data' => ['reason' => 'Unable to verify identity.'],
@@ -295,6 +308,8 @@ it('builds privacy center overview widget stats from package-owned records', fun
         'is_active' => false,
     ]);
 
+    $this->actingAs(privacyCenterAdminGlobalActor());
+
     expect(BuildPrivacyCenterOverviewStatsAction::run())->toBe([
         'consent_records' => 2,
         'granted_consents' => 1,
@@ -334,4 +349,17 @@ function privacyCenterAdminFormComponentClasses(Schema $schema): array
         static fn (object $component): string => $component::class,
         array_values($schema->getComponents()),
     );
+}
+
+function privacyCenterAdminGlobalActor(): User
+{
+    $user = new class extends User
+    {
+        public function hasRole(string $role): bool
+        {
+            return $role === 'super_admin';
+        }
+    };
+
+    return $user->forceFill(['id' => 1]);
 }

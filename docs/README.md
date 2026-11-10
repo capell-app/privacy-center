@@ -1,4 +1,4 @@
-# Privacy Center Docs
+# Privacy Centre Docs
 
 Start at the [package README](../README.md) when deciding whether to install this package.
 

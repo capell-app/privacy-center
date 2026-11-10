@@ -34,6 +34,7 @@ final class RecordConsentAction
             'source_id' => $source?->getKey(),
             'policy_id' => $consentData->policyId,
             'policy_version' => $consentData->policyVersion,
+            'consent_id' => $consentData->consentId,
             'category' => $consentData->category,
             'decision' => $consentData->decision,
             'jurisdiction' => $consentData->jurisdiction,

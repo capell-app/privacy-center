@@ -1,6 +1,6 @@
 {
     "whatThisPluginAdds": {
-        "text": "Privacy Center adds consent policies and records, policy acceptances, privacy requests, subject export and erasure, and configurable retention rules.",
+        "text": "Privacy Centre adds consent policies and records, policy acceptances, privacy requests, subject export and erasure, and configurable retention rules.",
         "evidence": [
             "src/Actions/RecordConsentAction.php",
             "src/Actions/OpenPrivacyRequestAction.php",

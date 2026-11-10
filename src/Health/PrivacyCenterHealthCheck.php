@@ -6,6 +6,7 @@ namespace Capell\PrivacyCenter\Health;
 
 use Capell\Core\Contracts\Extensions\ChecksExtensionHealth;
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
+use Capell\Core\Support\TableName;
 use Capell\PrivacyCenter\Models\ConsentPolicy;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
@@ -70,14 +71,14 @@ final class PrivacyCenterHealthCheck implements ChecksExtensionHealth
         $missingTables = $this->missingTables();
 
         return new DoctorCheckResultData(
-            label: 'Privacy Center: database tables present',
+            label: (string) __('capell-privacy-center::privacy.health.storage_tables.label'),
             passed: $missingTables === [],
             message: $missingTables === []
-                ? 'All consent, policy acceptance, retention rule, privacy request, and review candidate tables are present.'
-                : 'Missing tables: ' . implode(', ', $missingTables) . '.',
+                ? (string) __('capell-privacy-center::privacy.health.storage_tables.passed')
+                : (string) __('capell-privacy-center::privacy.health.storage_tables.failed', ['tables' => implode(', ', $missingTables)]),
             remediation: $missingTables === []
                 ? null
-                : 'Run the Capell migrations to create the Privacy Center storage tables.',
+                : (string) __('capell-privacy-center::privacy.health.storage_tables.remediation'),
             id: 'legacy.privacy.center.storage.tables',
         );
     }
@@ -90,14 +91,14 @@ final class PrivacyCenterHealthCheck implements ChecksExtensionHealth
         $unregisteredAliases = $this->unregisteredMorphAliases();
 
         return new DoctorCheckResultData(
-            label: 'Privacy Center: saved records recognised',
+            label: (string) __('capell-privacy-center::privacy.health.morph_aliases.label'),
             passed: $unregisteredAliases === [],
             message: $unregisteredAliases === []
-                ? 'Consent policy, consent record, policy acceptance, privacy request, review candidate, and retention rule models are registered in the morph map.'
-                : 'Unregistered morph aliases: ' . implode(', ', $unregisteredAliases) . '.',
+                ? (string) __('capell-privacy-center::privacy.health.morph_aliases.passed')
+                : (string) __('capell-privacy-center::privacy.health.morph_aliases.failed', ['aliases' => implode(', ', $unregisteredAliases)]),
             remediation: $unregisteredAliases === []
                 ? null
-                : 'Ensure PrivacyCenterServiceProvider registers the Privacy Center morph map.',
+                : (string) __('capell-privacy-center::privacy.health.morph_aliases.remediation'),
             id: 'legacy.privacy.center.model.morph.aliases',
         );
     }
@@ -110,14 +111,14 @@ final class PrivacyCenterHealthCheck implements ChecksExtensionHealth
         $hasSecret = $this->hasIdentityHashSecret();
 
         return new DoctorCheckResultData(
-            label: 'Privacy Center: identity protection secret configured',
+            label: (string) __('capell-privacy-center::privacy.health.hash_secret.label'),
             passed: $hasSecret,
             message: $hasSecret
-                ? 'An identity hash secret is configured for consent evidence hashing.'
-                : 'No identity hash secret is available; consent evidence cannot be hashed with a non-guessable salt.',
+                ? (string) __('capell-privacy-center::privacy.health.hash_secret.passed')
+                : (string) __('capell-privacy-center::privacy.health.hash_secret.failed'),
             remediation: $hasSecret
                 ? null
-                : 'Set capell-privacy-center.hash_secret (CAPELL_PRIVACY_CENTER_HASH_SECRET) or app.key so request evidence can be hashed.',
+                : (string) __('capell-privacy-center::privacy.health.hash_secret.remediation'),
             id: 'legacy.privacy.center.identity.hash.secret',
         );
     }
@@ -130,14 +131,14 @@ final class PrivacyCenterHealthCheck implements ChecksExtensionHealth
         $providerLoaded = $this->isServiceProviderLoaded();
 
         return new DoctorCheckResultData(
-            label: 'Privacy Center: package services registered',
+            label: (string) __('capell-privacy-center::privacy.health.service_provider.label'),
             passed: $providerLoaded,
             message: $providerLoaded
-                ? 'The Privacy Center service provider is loaded by the application.'
-                : 'The Privacy Center service provider is not loaded by the application.',
+                ? (string) __('capell-privacy-center::privacy.health.service_provider.passed')
+                : (string) __('capell-privacy-center::privacy.health.service_provider.failed'),
             remediation: $providerLoaded
                 ? null
-                : 'Ensure Composer package discovery includes PrivacyCenterServiceProvider and refresh the application package manifest.',
+                : (string) __('capell-privacy-center::privacy.health.service_provider.remediation'),
             id: 'legacy.privacy.center.service.provider',
         );
     }
@@ -182,22 +183,22 @@ final class PrivacyCenterHealthCheck implements ChecksExtensionHealth
      */
     private function requiredTableNames(): array
     {
-        $tables = config('capell-privacy-center.tables', []);
-
-        $resolve = static function (string $key, string $fallback) use ($tables): string {
-            $value = is_array($tables) ? ($tables[$key] ?? null) : null;
-
-            return is_string($value) && $value !== '' ? $value : $fallback;
-        };
-
         return [
-            $resolve('consent_policies', 'privacy_consent_policies'),
-            $resolve('consent_records', 'privacy_consent_records'),
-            $resolve('policy_acceptances', 'privacy_policy_acceptances'),
-            $resolve('retention_rules', 'privacy_retention_rules'),
-            $resolve('privacy_requests', 'privacy_requests'),
-            $resolve('review_candidates', 'privacy_review_candidates'),
-            $resolve('review_deliveries', 'privacy_review_deliveries'),
+            $this->tableName('consent_policies', 'privacy_consent_policies'),
+            $this->tableName('consent_records', 'privacy_consent_records'),
+            $this->tableName('policy_acceptances', 'privacy_policy_acceptances'),
+            $this->tableName('retention_rules', 'privacy_retention_rules'),
+            $this->tableName('privacy_requests', 'privacy_requests'),
+            $this->tableName('review_candidates', 'privacy_review_candidates'),
+            $this->tableName('review_deliveries', 'privacy_review_deliveries'),
         ];
+    }
+
+    private function tableName(string $key, string $fallback): string
+    {
+        $tables = config('capell-privacy-center.tables', []);
+        $value = is_array($tables) ? ($tables[$key] ?? null) : null;
+
+        return TableName::resolve(is_string($value) && $value !== '' ? $value : $fallback);
     }
 }

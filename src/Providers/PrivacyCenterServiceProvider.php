@@ -7,21 +7,28 @@ namespace Capell\PrivacyCenter\Providers;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Packages\RouteGroupIsolation;
+use Capell\Frontend\Contracts\FrontendOutputCacheInvalidator;
+use Capell\PrivacyCenter\Actions\RegisterPrivacyCenterFrontendRenderHooksAction;
 use Capell\PrivacyCenter\Console\Commands\ApplyRetentionRulesCommand;
 use Capell\PrivacyCenter\Console\Commands\ListPrivacyReviewCandidatesCommand;
+use Capell\PrivacyCenter\Console\Commands\PurgePrivacyExportDeliveriesCommand;
 use Capell\PrivacyCenter\Console\Commands\ResolvePrivacyReviewCandidateCommand;
 use Capell\PrivacyCenter\Console\Commands\SeedPrivacyCenterScreenshotFixtureCommand;
+use Capell\PrivacyCenter\Enums\PolicyType;
 use Capell\PrivacyCenter\Models\ConsentPolicy;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
+use Capell\PrivacyCenter\Models\PrivacyExportDelivery;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Models\PrivacyReviewCandidate;
 use Capell\PrivacyCenter\Models\PrivacyReviewDelivery;
 use Capell\PrivacyCenter\Models\RetentionRule;
+use Capell\PrivacyCenter\Support\ConsentCookie;
 use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
 use Capell\PrivacyCenter\Support\PrivacySubjectExporterRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
@@ -54,10 +61,14 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
                 '2026_10_04_000003_remove_implicit_timestamp_updates_from_privacy_center_privacy_requests',
                 '2026_10_21_000001_create_privacy_review_candidates_table',
                 '2026_10_21_000002_create_privacy_review_deliveries_table',
+                '2026_11_01_000001_add_verification_audit_to_privacy_requests_table',
+                '2026_11_04_000001_add_consent_id_to_privacy_consent_records_table',
+                '2026_11_04_000002_create_privacy_export_deliveries_table',
             ])
             ->hasCommands([
                 ApplyRetentionRulesCommand::class,
                 ListPrivacyReviewCandidatesCommand::class,
+                PurgePrivacyExportDeliveriesCommand::class,
                 ResolvePrivacyReviewCandidateCommand::class,
                 SeedPrivacyCenterScreenshotFixtureCommand::class,
             ]);
@@ -84,7 +95,8 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
         $this
             ->registerRoutes()
             ->registerModels()
-            ->registerProtectedTables();
+            ->registerProtectedTables()
+            ->registerConsentRuntime();
 
         Relation::morphMap([
             'privacy_consent_policy' => ConsentPolicy::class,
@@ -93,6 +105,7 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
             'privacy_request' => PrivacyRequest::class,
             'privacy_review_candidate' => PrivacyReviewCandidate::class,
             'privacy_review_delivery' => PrivacyReviewDelivery::class,
+            'privacy_export_delivery' => PrivacyExportDelivery::class,
             'privacy_retention_rule' => RetentionRule::class,
         ], merge: true);
 
@@ -101,12 +114,46 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
                 ->daily()
                 ->withoutOverlapping()
                 ->onOneServer();
+            $schedule->command('privacy:purge-export-deliveries')
+                ->hourly()
+                ->withoutOverlapping()
+                ->onOneServer();
         });
+    }
+
+    private function registerConsentRuntime(): self
+    {
+        // The runtime reads the visitor's choice on cached pages, so the cookie stays plain JSON.
+        EncryptCookies::except(ConsentCookie::NAME);
+
+        RegisterPrivacyCenterFrontendRenderHooksAction::run($this->app, self::$packageName);
+
+        // Cached pages carry the cookie policy version; a new version must reach them so
+        // visitors are asked again.
+        $invalidate = static function (ConsentPolicy $policy): void {
+            if ($policy->type === PolicyType::Cookie && app()->bound(FrontendOutputCacheInvalidator::class)) {
+                resolve(FrontendOutputCacheInvalidator::class)->invalidateAll();
+            }
+        };
+        ConsentPolicy::saved($invalidate);
+        ConsentPolicy::deleted($invalidate);
+
+        return $this;
     }
 
     private function registerRateLimiters(): self
     {
-        RateLimiter::for('capell-privacy-center-consent', fn (Request $request): Limit => Limit::perMinute(30)->by((string) $request->ip()));
+        // One visitor's consent ID gets a few saves a minute; the address limit stops a client
+        // that rotates consent IDs from filling the evidence table.
+        RateLimiter::for('capell-privacy-center-consent', static fn (Request $request): array => [
+            Limit::perMinute(10)->by('consent:' . (ConsentCookie::decode($request->cookie(ConsentCookie::NAME))->consentId ?? 'ip:' . $request->ip())),
+            Limit::perMinute(60)->by('consent-ip:' . $request->ip()),
+        ]);
+
+        RateLimiter::for('capell-privacy-center-runtime-script', static fn (Request $request): Limit => Limit::perMinute(120)->by('privacy-runtime:' . $request->ip()));
+
+        // A leaked link cannot be hammered: each address gets a handful of attempts.
+        RateLimiter::for('capell-privacy-center-export-download', static fn (Request $request): Limit => Limit::perMinute(10)->by('privacy-export:' . $request->ip()));
 
         return $this;
     }
@@ -129,6 +176,7 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
             PrivacyRequest::class,
             PrivacyReviewCandidate::class,
             PrivacyReviewDelivery::class,
+            PrivacyExportDelivery::class,
             RetentionRule::class,
         ]);
 

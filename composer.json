@@ -7,7 +7,8 @@
     "require": {
         "php": "^8.4",
         "capell-app/admin": "^1.0.66",
-        "capell-app/core": "^1.0.71",
+        "capell-app/core": "^1.0.75",
+        "capell-app/frontend": "^1.0.72",
         "filament/filament": "^5.7.6",
         "filament/support": "^5.7.6",
         "laravel/framework": "^12.61.1|^13.12.0",

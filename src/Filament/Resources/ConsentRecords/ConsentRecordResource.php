@@ -11,6 +11,7 @@ use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Filament\Resources\ConsentRecords\Pages\ListConsentRecords;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
+use Capell\PrivacyCenter\Support\PrivacyCenterSiteScope;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
@@ -21,6 +22,8 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Override;
 
 final class ConsentRecordResource extends Resource
@@ -28,6 +31,15 @@ final class ConsentRecordResource extends Resource
     protected static ?string $slug = 'privacy-center/consent-records';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCheckCircle;
+
+    /**
+     * @return Builder<Model>
+     */
+    #[Override]
+    public static function getEloquentQuery(): Builder
+    {
+        return PrivacyCenterSiteScope::apply(parent::getEloquentQuery(), includeShared: false);
+    }
 
     #[Override]
     public static function form(Schema $schema): Schema

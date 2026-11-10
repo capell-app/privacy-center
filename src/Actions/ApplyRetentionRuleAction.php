@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace Capell\PrivacyCenter\Actions;
 
 use Capell\PrivacyCenter\Data\RetentionExecutionResultData;
+use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
+use Capell\PrivacyCenter\Enums\PrivacyReviewResolution;
 use Capell\PrivacyCenter\Enums\RetentionAction;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
+use Capell\PrivacyCenter\Models\PrivacyReviewCandidate;
 use Capell\PrivacyCenter\Models\RetentionRule;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use InvalidArgumentException;
 use LogicException;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -32,7 +36,8 @@ final class ApplyRetentionRuleAction
         $recordType = $this->recordType($rule);
         $now = $now instanceof CarbonInterface ? CarbonImmutable::instance($now) : CarbonImmutable::now();
         $cutoff = $now->subDays($rule->retention_days);
-        $query = $this->expiredQuery($recordType, $rule, $cutoff);
+        $expired = $this->expiredQuery($recordType, $rule, $cutoff);
+        $query = $this->withoutHeldRecords(clone $expired, $recordType);
         $matchedRecords = (clone $query)->count();
         $affectedRecords = $dryRun ? 0 : $this->applyAction($query, $rule);
 
@@ -42,6 +47,7 @@ final class ApplyRetentionRuleAction
             action: $rule->action,
             matchedRecords: $matchedRecords,
             affectedRecords: $affectedRecords,
+            heldRecords: max(0, $expired->count() - $matchedRecords),
         );
     }
 
@@ -74,6 +80,54 @@ final class ApplyRetentionRuleAction
     }
 
     /**
+     * Retention never removes what must be kept: a record on legal hold, a record a reviewer
+     * chose to retain, a privacy request still being handled, or the history of a person
+     * whose own request is still open and has to be answered from it.
+     *
+     * @param  Builder<Model>  $query
+     * @param  class-string<Model>  $recordType
+     * @return Builder<Model>
+     */
+    private function withoutHeldRecords(Builder $query, string $recordType): Builder
+    {
+        $model = $query->getModel();
+        $table = $model->getTable();
+        $schema = $model->getConnection()->getSchemaBuilder();
+
+        if ($schema->hasColumn($table, 'legal_hold')) {
+            $query->where($model->qualifyColumn('legal_hold'), false);
+        }
+
+        if ($recordType === PrivacyRequest::class) {
+            $query->whereIn($model->qualifyColumn('status'), [PrivacyRequestStatus::Fulfilled->value, PrivacyRequestStatus::Rejected->value]);
+        }
+
+        $candidates = new PrivacyReviewCandidate;
+        $query->whereNotExists(static fn (QueryBuilder $retained): QueryBuilder => $retained
+            ->selectRaw('1')
+            ->from($candidates->getTable())
+            ->whereIn('candidate_type', array_values(array_unique([$model->getMorphClass(), $recordType])))
+            ->whereColumn('candidate_id', $model->getQualifiedKeyName())
+            ->where('resolution', PrivacyReviewResolution::Retain->value));
+
+        if ($recordType !== PrivacyRequest::class && $schema->hasColumns($table, ['subject_type', 'subject_id'])) {
+            $requests = new PrivacyRequest;
+            $query->whereNotExists(static fn (QueryBuilder $open): QueryBuilder => $open
+                ->selectRaw('1')
+                ->from($requests->getTable())
+                ->whereColumn($requests->qualifyColumn('subject_type'), $model->qualifyColumn('subject_type'))
+                ->whereColumn($requests->qualifyColumn('subject_id'), $model->qualifyColumn('subject_id'))
+                ->whereIn($requests->qualifyColumn('status'), [
+                    PrivacyRequestStatus::Submitted->value,
+                    PrivacyRequestStatus::Verifying->value,
+                    PrivacyRequestStatus::Processing->value,
+                ]));
+        }
+
+        return $query;
+    }
+
+    /**
      * @param  class-string<Model>  $recordType
      */
     private function dateColumn(string $recordType): string
@@ -92,7 +146,7 @@ final class ApplyRetentionRuleAction
     private function applyAction(Builder $query, RetentionRule $rule): int
     {
         return match ($rule->action) {
-            RetentionAction::Delete => $query->delete(),
+            RetentionAction::Delete => $this->delete($query),
             RetentionAction::Anonymize => $this->anonymize($query, $rule),
             RetentionAction::Review => $this->markForReview($query, $rule),
         };
@@ -103,8 +157,8 @@ final class ApplyRetentionRuleAction
      */
     private function anonymize(Builder $query, RetentionRule $rule): int
     {
-        return match ($rule->record_type) {
-            ConsentRecord::class => $query->update([
+        $attributes = match ($rule->record_type) {
+            ConsentRecord::class => [
                 'subject_type' => null,
                 'subject_id' => null,
                 'source_type' => null,
@@ -113,15 +167,15 @@ final class ApplyRetentionRuleAction
                 'user_agent_hash' => null,
                 'evidence' => null,
                 'metadata' => null,
-            ]),
-            PolicyAcceptance::class => $query->update([
+            ],
+            PolicyAcceptance::class => [
                 'subject_type' => null,
                 'subject_id' => null,
                 'ip_hash' => null,
                 'user_agent_hash' => null,
                 'metadata' => null,
-            ]),
-            PrivacyRequest::class => $query->update([
+            ],
+            PrivacyRequest::class => [
                 'requester_type' => null,
                 'requester_id' => null,
                 'subject_type' => null,
@@ -129,7 +183,8 @@ final class ApplyRetentionRuleAction
                 'email_hash' => null,
                 'workflow_payload' => null,
                 'metadata' => null,
-            ]),
+                'verification_evidence' => null,
+            ],
             default => throw new LogicException(sprintf(
                 "Cannot anonymize retention rule record type [%s]: anonymization is only implemented for %s, %s and %s. Fix the rule's record_type or extend %s to support this model.",
                 $rule->record_type,
@@ -139,6 +194,34 @@ final class ApplyRetentionRuleAction
                 self::class,
             )),
         };
+
+        // Record by record, so model events and observers see the change.
+        $affectedRecords = 0;
+        $query->eachById(function (Model $record) use ($attributes, &$affectedRecords): void {
+            if ($record->forceFill($attributes)->save()) {
+                $affectedRecords++;
+            }
+        });
+
+        return $affectedRecords;
+    }
+
+    /**
+     * Deletes record by record, so model events, observers and soft deletes apply as they
+     * would anywhere else; a listener that cancels a delete keeps that record.
+     *
+     * @param  Builder<Model>  $query
+     */
+    private function delete(Builder $query): int
+    {
+        $affectedRecords = 0;
+        $query->eachById(function (Model $record) use (&$affectedRecords): void {
+            if ($record->delete() === true) {
+                $affectedRecords++;
+            }
+        });
+
+        return $affectedRecords;
     }
 
     /**

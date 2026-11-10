@@ -7,6 +7,7 @@ namespace Capell\PrivacyCenter\Actions;
 use Capell\PrivacyCenter\Exceptions\PrivacyManualReviewRequiredException;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
+use Capell\PrivacyCenter\Models\PrivacyExportDelivery;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Support\PrivacyIdentifier;
 use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
@@ -28,9 +29,15 @@ final class AnonymizePrivacySubjectAction
         $subjectType = PrivacyIdentifier::morphType($subject) ?? $subject::class;
         $subjectId = $subject->getKey();
 
+        $registry = app(PrivacySubjectEraserRegistry::class);
         // Detection must survive the exception that rolls back erasure. The
         // transactional readiness check below still runs before any writes.
-        app(PrivacySubjectEraserRegistry::class)->detectCandidates($subject);
+        $registry->detectCandidates($subject);
+        // Erasure held by another system starts only once nothing else holds the
+        // request, and holds it until that system confirms. Both run outside the
+        // erasure transaction so their records and queued work survive the hold.
+        $registry->assertReadyForExternalErasure($subject, $requestId);
+        $registry->prepareErasure($subject, $requestId);
 
         try {
             return DB::transaction(function () use ($subject, $subjectId, $subjectType, $requestId): int {
@@ -62,6 +69,14 @@ final class AnonymizePrivacySubjectAction
                         'metadata' => null,
                     ]);
 
+                // Erased data must not stay downloadable: withdraw the person's links first.
+                $requestIds = PrivacyRequest::query()
+                    ->where('subject_type', $subjectType)
+                    ->where('subject_id', $subjectId)
+                    ->pluck('id');
+                $withdrawn = PrivacyExportDelivery::query()->whereIn('privacy_request_id', $requestIds)->whereNull('revoked_at');
+                (clone $withdrawn)->update(['revoked_at' => now()]);
+
                 $affectedRecords += PrivacyRequest::query()
                     ->where('subject_type', $subjectType)
                     ->where('subject_id', $subjectId)
@@ -73,9 +88,14 @@ final class AnonymizePrivacySubjectAction
                         'email_hash' => null,
                         'workflow_payload' => null,
                         'metadata' => null,
+                        'verification_evidence' => null,
                     ]);
 
-                return $affectedRecords + app(PrivacySubjectEraserRegistry::class)->anonymize($subject, $requestId);
+                $affectedRecords += app(PrivacySubjectEraserRegistry::class)->anonymize($subject, $requestId);
+
+                PurgePrivacyExportDeliveriesAction::run(scope: PrivacyExportDelivery::query()->whereIn('privacy_request_id', $requestIds));
+
+                return $affectedRecords;
             });
         } catch (PrivacyManualReviewRequiredException $exception) {
             // A candidate may first appear during the transactional readiness

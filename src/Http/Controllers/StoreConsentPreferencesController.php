@@ -4,30 +4,48 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Http\Controllers;
 
-use Capell\PrivacyCenter\Actions\RecordConsentAction;
+use Capell\PrivacyCenter\Actions\ResolveConsentSiteIdAction;
+use Capell\PrivacyCenter\Actions\SaveConsentPreferencesAction;
 use Capell\PrivacyCenter\Data\ConsentPreferencesData;
 use Capell\PrivacyCenter\Enums\CookieCategory;
+use Capell\PrivacyCenter\Support\ConsentCookie;
+use Capell\PrivacyCenter\Support\GlobalPrivacyControl;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 final class StoreConsentPreferencesController
 {
-    public function __invoke(Request $request): RedirectResponse
+    public function __invoke(Request $request): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
-            'categories' => ['array'],
+            'categories' => ['array', 'max:' . count(CookieCategory::cases())],
             'categories.*' => [Rule::enum(CookieCategory::class)],
+            'surface' => ['nullable', Rule::in(['public_preferences', 'banner'])],
         ]);
 
-        $preferences = ConsentPreferencesData::from($validated);
+        $surface = is_string($validated['surface'] ?? null) ? $validated['surface'] : 'public_preferences';
 
-        foreach ($preferences->consentRecords() as $consentRecord) {
-            RecordConsentAction::run($consentRecord);
+        $state = SaveConsentPreferencesAction::run(
+            ConsentPreferencesData::from($validated),
+            ConsentCookie::decode($request->cookie(ConsentCookie::NAME)),
+            ResolveConsentSiteIdAction::run($request),
+            GlobalPrivacyControl::requested($request),
+            $surface,
+        );
+
+        $cookie = ConsentCookie::make($state);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'version' => $state->policyVersion ?? '',
+                'granted' => $state->grantedValues(),
+            ])->withCookie($cookie);
         }
 
         return to_route('capell-privacy-center.consent.show')
             ->with('capell_privacy_center_consent_saved', true)
-            ->cookie('capell_privacy_consent_saved', '1', 60 * 24 * 180, '/', null, null, false, false, 'Lax');
+            ->withCookie($cookie);
     }
 }

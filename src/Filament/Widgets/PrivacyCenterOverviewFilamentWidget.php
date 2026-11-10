@@ -9,6 +9,7 @@ use Capell\Admin\Filament\Concerns\GatedByRoleAndSettings;
 use Capell\PrivacyCenter\Actions\BuildPrivacyCenterOverviewStatsAction;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Support\Number;
 use Override;
 
 final class PrivacyCenterOverviewFilamentWidget extends StatsOverviewWidget implements CapellFilamentWidgetContract
@@ -34,10 +35,10 @@ final class PrivacyCenterOverviewFilamentWidget extends StatsOverviewWidget impl
         $stats = BuildPrivacyCenterOverviewStatsAction::run();
 
         return [
-            Stat::make(__('capell-privacy-center::privacy.admin.widgets.consent_records'), number_format($stats['consent_records'])),
-            Stat::make(__('capell-privacy-center::privacy.admin.widgets.granted_consents'), number_format($stats['granted_consents'])),
-            Stat::make(__('capell-privacy-center::privacy.admin.widgets.open_privacy_requests'), number_format($stats['open_privacy_requests'])),
-            Stat::make(__('capell-privacy-center::privacy.admin.widgets.active_retention_rules'), number_format($stats['active_retention_rules'])),
+            Stat::make(__('capell-privacy-center::privacy.admin.widgets.consent_records'), (string) Number::format($stats['consent_records'], precision: 0, locale: app()->getLocale())),
+            Stat::make(__('capell-privacy-center::privacy.admin.widgets.granted_consents'), (string) Number::format($stats['granted_consents'], precision: 0, locale: app()->getLocale())),
+            Stat::make(__('capell-privacy-center::privacy.admin.widgets.open_privacy_requests'), (string) Number::format($stats['open_privacy_requests'], precision: 0, locale: app()->getLocale())),
+            Stat::make(__('capell-privacy-center::privacy.admin.widgets.active_retention_rules'), (string) Number::format($stats['active_retention_rules'], precision: 0, locale: app()->getLocale())),
         ];
     }
 }

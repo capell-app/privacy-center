@@ -6,6 +6,7 @@ namespace Capell\PrivacyCenter\Policies;
 
 use Capell\Admin\Policies\Concerns\ResolvesShieldPermission;
 use Capell\Admin\Support\SiteScope;
+use Capell\PrivacyCenter\Support\PrivacyCenterSiteScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User;
 use Throwable;
@@ -24,7 +25,7 @@ abstract class AbstractPrivacyCenterResourcePolicy
     public function view(User $user, Model $record): bool
     {
         return $this->hasAnyPermission($user, ['view_any', 'view'])
-            && $this->canUseRecordSite($user, $record);
+            && PrivacyCenterSiteScope::actorCanUseSite($user, $this->recordSiteId($record), static::sharedRecordsReadableBySiteStaff());
     }
 
     public function create(User $user): bool
@@ -82,15 +83,21 @@ abstract class AbstractPrivacyCenterResourcePolicy
         return $this->hasPermission($user, 'reorder');
     }
 
+    /**
+     * Whether site staff may read records that have no site. Only shared configuration is;
+     * personal records without a site stay with global staff.
+     */
+    protected static function sharedRecordsReadableBySiteStaff(): bool
+    {
+        return false;
+    }
+
+    /**
+     * A record without a site applies to every site, so only global staff may change it.
+     */
     protected function canUseRecordSite(User $user, Model $record): bool
     {
-        $siteId = $this->recordSiteId($record);
-
-        if ($siteId === null || SiteScope::isGlobalActor($user)) {
-            return true;
-        }
-
-        return $user->getAssignedSiteIds()->contains($siteId);
+        return PrivacyCenterSiteScope::actorCanUseSite($user, $this->recordSiteId($record));
     }
 
     protected function recordSiteId(Model $record): ?int

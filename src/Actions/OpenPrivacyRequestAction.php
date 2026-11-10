@@ -46,13 +46,13 @@ final class OpenPrivacyRequestAction
         ]);
     }
 
+    /**
+     * A ULID cannot collide between two requests opened at the same moment, so the unique
+     * index never rejects a valid request and no check-then-insert race is needed.
+     */
     private function uniqueReference(): string
     {
-        do {
-            $reference = 'PR-' . now()->format('Ymd') . '-' . Str::upper(Str::random(8));
-        } while (PrivacyRequest::query()->where('reference', $reference)->exists());
-
-        return $reference;
+        return 'PR-' . Str::upper((string) Str::ulid());
     }
 
     private function defaultDueDays(): int

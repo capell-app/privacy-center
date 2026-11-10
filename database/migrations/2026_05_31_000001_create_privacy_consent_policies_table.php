@@ -2,24 +2,26 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Capell\PrivacyCenter\Enums\PolicyType;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        $tableName = config('capell-privacy-center.tables.consent_policies', 'privacy_consent_policies');
+        $tableName = TableName::resolve(Config::string('capell-privacy-center.tables.consent_policies', 'privacy_consent_policies'));
 
-        if (Schema::hasTable($tableName)) {
+        if (TableName::existsAndIsOwned(Config::string('capell-privacy-center.tables.consent_policies', 'privacy_consent_policies'), basename(__FILE__, '.php'))) {
             return;
         }
 
         Schema::create($tableName, function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('site_id')->nullable()->constrained('sites')->cascadeOnDelete();
+            $table->foreignId('site_id')->nullable()->constrained(TableName::resolve('sites'))->cascadeOnDelete();
             $table->string('type')->default(PolicyType::Privacy->value)->index();
             $table->string('key')->index();
             $table->string('version');
@@ -31,13 +33,13 @@ return new class extends Migration
             $table->json('metadata')->nullable();
             $table->timestamps();
 
-            $table->unique(['site_id', 'key', 'version'], 'privacy_policies_site_key_version_unique');
-            $table->index(['site_id', 'type', 'published_at'], 'privacy_policies_site_type_published_idx');
+            $table->unique(['site_id', 'key', 'version'], TableName::namedIndex(Config::string('capell-privacy-center.tables.consent_policies', 'privacy_consent_policies'), 'privacy_policies_site_key_version_unique'));
+            $table->index(['site_id', 'type', 'published_at'], TableName::namedIndex(Config::string('capell-privacy-center.tables.consent_policies', 'privacy_consent_policies'), 'privacy_policies_site_type_published_idx'));
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists(config('capell-privacy-center.tables.consent_policies', 'privacy_consent_policies'));
+        Schema::dropIfExists(TableName::resolve(Config::string('capell-privacy-center.tables.consent_policies', 'privacy_consent_policies')));
     }
 };

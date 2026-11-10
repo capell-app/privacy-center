@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Models;
 
+use Capell\Core\Support\TableName;
 use Capell\PrivacyCenter\Enums\ConsentDecision;
 use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Support\PrivacyCenterOverviewStatsCache;
@@ -24,6 +25,7 @@ use Override;
  * @property string|null $source_type
  * @property int|null $source_id
  * @property string|null $policy_version
+ * @property string|null $consent_id
  * @property CookieCategory $category
  * @property ConsentDecision $decision
  * @property string|null $jurisdiction
@@ -52,6 +54,7 @@ class ConsentRecord extends Model
         'source_id',
         'policy_id',
         'policy_version',
+        'consent_id',
         'category',
         'decision',
         'jurisdiction',
@@ -69,7 +72,7 @@ class ConsentRecord extends Model
     {
         $tableName = config('capell-privacy-center.tables.consent_records');
 
-        return is_string($tableName) ? $tableName : 'privacy_consent_records';
+        return TableName::resolve(is_string($tableName) ? $tableName : 'privacy_consent_records');
     }
 
     /**

@@ -2,7 +2,7 @@
     "manifest-version": 3,
     "name": "capell-app/privacy-center",
     "slug": "privacy-center",
-    "displayName": "Privacy Center",
+    "displayName": "Privacy Centre",
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
@@ -15,7 +15,11 @@
     "namespace": "Capell\\PrivacyCenter",
     "surfaces": ["admin", "console", "frontend"],
     "dependencies": {
-        "requires": ["capell-app/admin", "capell-app/core"],
+        "requires": [
+            "capell-app/admin",
+            "capell-app/core",
+            "capell-app/frontend"
+        ],
         "supports": [
             "capell-app/access-gate",
             "capell-app/contacts",
@@ -25,7 +29,9 @@
         "conflicts": []
     },
     "providers": {
-        "metadata": [],
+        "metadata": [
+            "Capell\\PrivacyCenter\\Providers\\MigrationMetadataServiceProvider"
+        ],
         "install": [],
         "runtime": [
             "Capell\\PrivacyCenter\\Providers\\PrivacyCenterServiceProvider"
@@ -71,6 +77,7 @@
                 "Capell\\PrivacyCenter\\Models\\ConsentPolicy",
                 "Capell\\PrivacyCenter\\Models\\ConsentRecord",
                 "Capell\\PrivacyCenter\\Models\\PolicyAcceptance",
+                "Capell\\PrivacyCenter\\Models\\PrivacyExportDelivery",
                 "Capell\\PrivacyCenter\\Models\\PrivacyRequest",
                 "Capell\\PrivacyCenter\\Models\\PrivacyReviewCandidate",
                 "Capell\\PrivacyCenter\\Models\\PrivacyReviewDelivery",
@@ -84,11 +91,29 @@
             "frequency": "daily"
         },
         {
+            "type": "scheduled-job",
+            "class": "Capell\\PrivacyCenter\\Manifest\\PrivacyExportPurgeScheduleContribution",
+            "command": "privacy:purge-export-deliveries",
+            "frequency": "hourly"
+        },
+        {
+            "type": "render-hook",
+            "class": "Capell\\PrivacyCenter\\Manifest\\PrivacyCenterRenderHookContribution",
+            "hookClasses": [
+                "Capell\\PrivacyCenter\\Support\\RenderHooks\\ConsentRuntimeRenderHook",
+                "Capell\\PrivacyCenter\\Support\\RenderHooks\\ConsentBannerRenderHook"
+            ],
+            "keys": ["consent-runtime", "consent-banner"],
+            "cacheSafe": true
+        },
+        {
             "type": "route",
             "class": "Capell\\PrivacyCenter\\Manifest\\PrivacyCenterRoutesContribution",
             "routes": [
                 "capell-privacy-center.consent.show",
-                "capell-privacy-center.consent.store"
+                "capell-privacy-center.consent.store",
+                "capell-privacy-center.consent.runtime-script",
+                "capell-privacy-center.exports.download"
             ]
         },
         {
@@ -96,12 +121,14 @@
             "class": "Capell\\PrivacyCenter\\Manifest\\PrivacyCenterConsoleCommandsContribution",
             "commands": [
                 "privacy:apply-retention",
+                "privacy:purge-export-deliveries",
                 "privacy:review-candidates",
                 "privacy:review-resolve"
             ],
             "commandClasses": [
                 "Capell\\PrivacyCenter\\Console\\Commands\\ApplyRetentionRulesCommand",
                 "Capell\\PrivacyCenter\\Console\\Commands\\ListPrivacyReviewCandidatesCommand",
+                "Capell\\PrivacyCenter\\Console\\Commands\\PurgePrivacyExportDeliveriesCommand",
                 "Capell\\PrivacyCenter\\Console\\Commands\\ResolvePrivacyReviewCandidateCommand"
             ]
         },
@@ -123,7 +150,10 @@
                 "2026_10_04_000002_remove_implicit_timestamp_updates_from_privacy_center_privacy_policy_acceptances",
                 "2026_10_04_000003_remove_implicit_timestamp_updates_from_privacy_center_privacy_requests",
                 "2026_10_21_000001_create_privacy_review_candidates_table",
-                "2026_10_21_000002_create_privacy_review_deliveries_table"
+                "2026_10_21_000002_create_privacy_review_deliveries_table",
+                "2026_11_01_000001_add_verification_audit_to_privacy_requests_table",
+                "2026_11_04_000001_add_consent_id_to_privacy_consent_records_table",
+                "2026_11_04_000002_create_privacy_export_deliveries_table"
             ]
         }
     ],
@@ -137,7 +167,8 @@
             "privacy_retention_rules",
             "privacy_requests",
             "privacy_review_candidates",
-            "privacy_review_deliveries"
+            "privacy_review_deliveries",
+            "privacy_export_deliveries"
         ]
     },
     "commands": {
@@ -146,6 +177,7 @@
         "demo": null,
         "doctor": null,
         "retention": "privacy:apply-retention",
+        "purgeExportDeliveries": "privacy:purge-export-deliveries",
         "reviewCandidates": "privacy:review-candidates",
         "reviewResolve": "privacy:review-resolve"
     },
@@ -156,6 +188,7 @@
         "applyRetentionRules": "Capell\\PrivacyCenter\\Actions\\ApplyRetentionRulesAction",
         "anonymizePrivacySubject": "Capell\\PrivacyCenter\\Actions\\AnonymizePrivacySubjectAction",
         "buildPrivacyExport": "Capell\\PrivacyCenter\\Actions\\BuildPrivacyExportAction",
+        "createPrivacyExportDelivery": "Capell\\PrivacyCenter\\Actions\\CreatePrivacyExportDeliveryAction",
         "createRetentionRule": "Capell\\PrivacyCenter\\Actions\\CreateRetentionRuleAction",
         "markPrivacyRequestFulfilled": "Capell\\PrivacyCenter\\Actions\\MarkPrivacyRequestFulfilledAction",
         "openPrivacyRequest": "Capell\\PrivacyCenter\\Actions\\OpenPrivacyRequestAction",
@@ -199,19 +232,35 @@
         "riskTier": "sensitive",
         "publicSurface": {
             "routeNames": [
-                "capell-privacy-center.consent.show",
-                "capell-privacy-center.consent.store"
+                "GET /privacy/consent (capell-privacy-center.consent.show)",
+                "GET /privacy/consent-runtime.js (capell-privacy-center.consent.runtime-script)",
+                "GET /privacy/exports/{token} (capell-privacy-center.exports.download)",
+                "POST /privacy/consent (capell-privacy-center.consent.store)"
             ],
             "auth": "public",
             "csrfExemptRoutes": [],
-            "signedRoutes": [],
+            "signedRoutes": [
+                "GET /privacy/exports/{token} (capell-privacy-center.exports.download)"
+            ],
             "tokenizedRoutes": [],
             "webhookRoutes": [],
-            "throttledRoutes": ["capell-privacy-center.consent.store"]
+            "throttledRoutes": [
+                "GET /privacy/consent-runtime.js (capell-privacy-center.consent.runtime-script)",
+                "GET /privacy/exports/{token} (capell-privacy-center.exports.download)",
+                "POST /privacy/consent (capell-privacy-center.consent.store)"
+            ]
         },
         "sensitiveData": {
             "encryptedFields": [],
-            "hashedTokenFields": [],
+            "hashedTokenFields": [
+                "privacy_consent_policies.content_hash",
+                "privacy_consent_records.ip_hash",
+                "privacy_consent_records.user_agent_hash",
+                "privacy_export_deliveries.last_download_ip_hash",
+                "privacy_policy_acceptances.ip_hash",
+                "privacy_policy_acceptances.user_agent_hash",
+                "privacy_requests.email_hash"
+            ],
             "redactedOutputClasses": [],
             "plaintextJustifications": []
         },
@@ -281,7 +330,7 @@
     "healthChecks": [
         {
             "key": "privacy-center.package-health",
-            "label": "Privacy Center package models, migrations, and service provider are discoverable.",
+            "label": "Privacy Centre package models, migrations, and service provider are discoverable.",
             "class": "Capell\\PrivacyCenter\\Health\\PrivacyCenterHealthCheck",
             "severity": "critical",
             "surface": "admin"
@@ -295,20 +344,36 @@
     },
     "marketplace": {
         "summary": "The compliance backbone for Capell: one auditable ledger for cookie consent, policy acceptances, retention rules, and GDPR/CCPA subject requests, with Actions your other packages plug straight into.",
+        "problem": "Our operators need a record of consent and a way to work through privacy requests.",
+        "outcome": "Our operators have consent evidence and an admin workflow for privacy requests.",
+        "faq": [
+            {
+                "question": "Can visitors submit privacy requests through a public form?",
+                "answer": "Public privacy-request intake is not included; requests can be opened through admin workflows or an action."
+            },
+            {
+                "question": "How can visitors change cookie preferences?",
+                "answer": "Visitors can update their preferences through the public consent centre."
+            },
+            {
+                "question": "Who can review held privacy requests?",
+                "answer": "Operators with request view and update permission can inspect held subjects and record independently verified outcomes."
+            }
+        ],
         "screenshots": [
             {
                 "path": "docs/screenshots/privacy-requests-index.png",
-                "alt": "Privacy Center request queue showing a submitted data-subject access request.",
+                "alt": "Privacy Centre request queue showing a submitted data-subject access request.",
                 "caption": "Triage access, export, rectification, and deletion requests from a single compliance queue."
             },
             {
                 "path": "docs/screenshots/privacy-request-edit-actions.png",
-                "alt": "Privacy Center request edit screen with verification and rejection workflow actions.",
+                "alt": "Privacy Centre request edit screen with verification and rejection workflow actions.",
                 "caption": "Verify, fulfil, or reject data-subject requests with audited workflow payload and metadata."
             },
             {
                 "path": "docs/screenshots/retention-rules-index.png",
-                "alt": "Privacy Center retention rules table showing an active marketing consent ledger rule.",
+                "alt": "Privacy Centre retention rules table showing an active marketing consent ledger rule.",
                 "caption": "Review active data retention rules, retention windows, and minimisation actions in Capell admin."
             }
         ],

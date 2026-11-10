@@ -440,6 +440,8 @@ it('anonymizes expired policy acceptances and privacy requests, not just consent
         email: 'anonymize-coverage@example.test',
         submittedAt: $now->copy()->subDays(400),
     ));
+    // Retention leaves a request that is still being handled alone, so this one is already answered.
+    $request->forceFill(['status' => PrivacyRequestStatus::Fulfilled])->save();
 
     CreateRetentionRuleAction::run(new RetentionRuleData(
         dataDomain: 'policy-acceptances',
@@ -508,6 +510,8 @@ it('marks expired privacy records for retention review without deleting them', f
         email: 'review@example.test',
         submittedAt: $now->copy()->subDays(60),
     ));
+    // Retention reviews answered requests only; one still being handled is held back.
+    $request->forceFill(['status' => PrivacyRequestStatus::Fulfilled])->save();
 
     CreateRetentionRuleAction::run(new RetentionRuleData(
         dataDomain: 'privacy-requests',

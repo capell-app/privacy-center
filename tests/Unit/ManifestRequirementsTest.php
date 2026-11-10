@@ -20,6 +20,7 @@ use Capell\PrivacyCenter\Actions\RecordPolicyAcceptanceAction;
 use Capell\PrivacyCenter\Actions\RegisterConsentPolicyAction;
 use Capell\PrivacyCenter\Console\Commands\ApplyRetentionRulesCommand;
 use Capell\PrivacyCenter\Console\Commands\ListPrivacyReviewCandidatesCommand;
+use Capell\PrivacyCenter\Console\Commands\PurgePrivacyExportDeliveriesCommand;
 use Capell\PrivacyCenter\Console\Commands\ResolvePrivacyReviewCandidateCommand;
 use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\ConsentPolicyResource;
@@ -43,6 +44,7 @@ use Capell\PrivacyCenter\Manifest\RetentionRuleResourceContribution;
 use Capell\PrivacyCenter\Models\ConsentPolicy;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
+use Capell\PrivacyCenter\Models\PrivacyExportDelivery;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Models\PrivacyReviewCandidate;
 use Capell\PrivacyCenter\Models\PrivacyReviewDelivery;
@@ -116,6 +118,7 @@ it('declares privacy center manifest ownership and cache safety', function (): v
                 ConsentPolicy::class,
                 ConsentRecord::class,
                 PolicyAcceptance::class,
+                PrivacyExportDelivery::class,
                 PrivacyRequest::class,
                 PrivacyReviewCandidate::class,
                 PrivacyReviewDelivery::class,
@@ -134,15 +137,18 @@ it('declares privacy center manifest ownership and cache safety', function (): v
             'routes' => [
                 'capell-privacy-center.consent.show',
                 'capell-privacy-center.consent.store',
+                'capell-privacy-center.consent.runtime-script',
+                'capell-privacy-center.exports.download',
             ],
         ])
         ->and(data_get($manifest, 'contributes'))->toContain([
             'type' => 'console-command',
             'class' => PrivacyCenterConsoleCommandsContribution::class,
-            'commands' => ['privacy:apply-retention', 'privacy:review-candidates', 'privacy:review-resolve'],
+            'commands' => ['privacy:apply-retention', 'privacy:purge-export-deliveries', 'privacy:review-candidates', 'privacy:review-resolve'],
             'commandClasses' => [
                 ApplyRetentionRulesCommand::class,
                 ListPrivacyReviewCandidatesCommand::class,
+                PurgePrivacyExportDeliveriesCommand::class,
                 ResolvePrivacyReviewCandidateCommand::class,
             ],
         ])
@@ -199,7 +205,7 @@ it('documents shipped privacy center surfaces without overclaiming deferred work
     $changelog = (string) file_get_contents($packagePath . '/CHANGELOG.md');
 
     expect($readme)
-        ->toContain('Privacy Center currently ships admin and console surfaces')
+        ->toContain('Privacy Centre currently ships admin and console surfaces')
         ->toContain('public cookie consent preference center')
         ->toContain('does not ship a public DSAR intake form')
         ->toContain('BuildPrivacyExportAction')

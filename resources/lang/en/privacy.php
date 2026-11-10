@@ -18,6 +18,32 @@ return [
         'expired' => 'Expired',
     ],
 
+    'health' => [
+        'hash_secret' => [
+            'failed' => 'No identity hash secret is available, so consent evidence cannot be hashed with a non-guessable salt.',
+            'label' => 'Privacy Centre: identity protection secret configured',
+            'passed' => 'An identity hash secret is configured for consent evidence hashing.',
+            'remediation' => 'Set capell-privacy-center.hash_secret (CAPELL_PRIVACY_CENTER_HASH_SECRET) or app.key so request evidence can be hashed.',
+        ],
+        'morph_aliases' => [
+            'failed' => 'Unregistered morph aliases: :aliases.',
+            'label' => 'Privacy Centre: saved records recognised',
+            'passed' => 'Consent policy, consent record, policy acceptance, privacy request, review candidate and retention rule models are registered in the morph map.',
+            'remediation' => 'Ensure PrivacyCenterServiceProvider registers the Privacy Centre morph map.',
+        ],
+        'service_provider' => [
+            'failed' => 'The Privacy Centre service provider is not loaded by the application.',
+            'label' => 'Privacy Centre: package services registered',
+            'passed' => 'The Privacy Centre service provider is loaded by the application.',
+            'remediation' => 'Ensure Composer package discovery includes PrivacyCenterServiceProvider and refresh the application package manifest.',
+        ],
+        'storage_tables' => [
+            'failed' => 'Missing tables: :tables.',
+            'label' => 'Privacy Centre: database tables present',
+            'passed' => 'All consent, policy acceptance, retention rule, privacy request and review candidate tables are present.',
+            'remediation' => 'Run the Capell migrations to create the Privacy Centre storage tables.',
+        ],
+    ],
     'policy_types' => [
         'privacy' => 'Privacy policy',
         'cookie' => 'Cookie policy',
@@ -34,6 +60,14 @@ return [
         'cancelled' => 'Cancelled',
     ],
 
+    'verification_methods' => [
+        'account_session' => 'Signed-in account',
+        'email_confirmation' => 'Email confirmation',
+        'identity_document' => 'Identity document check',
+        'authorised_agent' => 'Authorised agent with proof of authority',
+        'other' => 'Other documented check',
+    ],
+
     'privacy_request_types' => [
         'access' => 'Access',
         'export' => 'Export',
@@ -45,7 +79,7 @@ return [
 
     'retention_actions' => [
         'delete' => 'Delete',
-        'anonymize' => 'Anonymize',
+        'anonymize' => 'Anonymise',
         'review' => 'Review',
     ],
 
@@ -68,14 +102,23 @@ return [
             'delivery_recorded' => 'Delivery recorded for candidate :id and request :request.',
         ],
         'apply_retention' => [
-            'summary' => 'Applied :rules privacy retention rule(s), matched :matched record(s), and affected :affected record(s).',
+            'summary' => 'Privacy retention rules applied: :rules. Records matched: :matched. Records affected: :affected.',
+        ],
+        'purge_export_deliveries' => [
+            'summary' => 'Deleted :count expired, used or revoked privacy export file(s).',
         ],
     ],
 
     'public' => [
+        'export_download' => [
+            'unavailable' => 'This download link has expired, has been used the maximum number of times or has been withdrawn. Ask the site owner to send you a new link.',
+        ],
         'banner' => [
-            'copy' => 'Choose which optional cookies this site can use.',
-            'manage' => 'Manage privacy preferences',
+            'label' => 'Cookie choices',
+            'copy' => 'This site uses essential cookies to work. With your permission it also uses optional cookies for analytics, marketing and embedded content. You can change your choice at any time.',
+            'accept' => 'Accept optional cookies',
+            'reject' => 'Use essential cookies only',
+            'manage' => 'Choose by category',
         ],
         'categories' => [
             'essential' => 'Required for security and core site functionality.',
@@ -86,6 +129,8 @@ return [
         ],
         'preferences' => [
             'intro' => 'Essential cookies are always on. You can grant or deny optional categories at any time.',
+            'policy_changed' => 'Our cookie policy has changed since you last chose, so please choose again.',
+            'global_privacy_control' => 'Your browser sends a Global Privacy Control signal, so marketing cookies stay off. Turn the signal off in your browser to change this.',
             'save' => 'Save preferences',
             'saved' => 'Your privacy preferences have been saved.',
             'title' => 'Privacy preferences',
@@ -93,7 +138,7 @@ return [
     ],
 
     'admin' => [
-        'navigation_group' => 'Privacy center',
+        'navigation_group' => 'Privacy centre',
         'resources' => [
             'consent_policies' => 'Consent policies',
             'consent_records' => 'Consent records',
@@ -101,13 +146,30 @@ return [
             'privacy_requests' => 'Privacy requests',
             'retention_rules' => 'Retention rules',
         ],
+        'export_deliveries' => [
+            'title' => 'Download links',
+            'created_at' => 'Created',
+            'expires_at' => 'Expires',
+            'downloads' => 'Downloads',
+            'first_downloaded_at' => 'First downloaded',
+            'last_downloaded_at' => 'Last downloaded',
+            'state' => 'Link',
+            'states' => [
+                'active' => 'Works',
+                'expired' => 'Expired or used',
+                'withdrawn' => 'Withdrawn',
+            ],
+        ],
         'fulfilment' => [
             'delete' => ':type request :reference: run configured subject anonymisation and erasure now, then record fulfilment. This affects the linked subject and records handled by enabled privacy contributors, including their configured retention safeguards. This cannot be undone here. Unresolved review holds prevent completion; external providers and backups still need their approved review process.',
-            'delivery' => ':type request :reference: record fulfilment after preparing and delivering the response through your approved process. This action does not send a response or download to the requester. Required review and delivery evidence must be complete.',
+            'delivery' => ':type request :reference: record fulfilment once every review item is resolved. Then use Create download link to send the person their data. This action sends nothing itself.',
+            'export_link' => 'Prepare the person\'s data as an encrypted file and create a link to send them. The link expires and works a limited number of times. Any earlier link for this request stops working.',
             'completion' => ':type request :reference: record completion of the work performed through your approved process. This action does not automatically carry out or deliver the requested response.',
         ],
         'actions' => [
             'erase_and_fulfil' => 'Erase subject data and fulfil',
+            'create_export_link' => 'Create download link',
+            'revoke_export_link' => 'Withdraw link',
             'record_fulfilment' => 'Record fulfilment',
             'mark_fulfilled' => 'Mark fulfilled',
             'mark_verified' => 'Mark verified',
@@ -155,6 +217,8 @@ return [
             'title' => 'Title',
             'type' => 'Type',
             'verified_at' => 'Verified',
+            'verification_evidence' => 'Verification evidence',
+            'verification_method' => 'Verification method',
             'version' => 'Version',
             'workflow_payload' => 'Workflow payload',
         ],
@@ -170,7 +234,11 @@ return [
             'privacy_request_verified' => 'Privacy request marked verified.',
             'retention_dry_run' => 'Retention dry run complete.',
             'retention_run' => 'Retention rule applied.',
-            'retention_result' => 'Matched :matched record(s); affected :affected record(s).',
+            'export_link_created' => 'Download link ready to send',
+            'export_link_body' => 'Send this link to the person. It works :downloads time(s) and expires on :expires. Creating a new link withdraws earlier ones. :url',
+            'export_link_failed' => 'No download link was created',
+            'export_delivery_revoked' => 'Download link withdrawn and its file deleted.',
+            'retention_result' => 'Matched :matched record(s); affected :affected record(s). Kept :held record(s) that are on hold, retained by a reviewer or still needed for an open request.',
         ],
         'layout_widgets' => [
             'active_retention_rules' => 'Active retention rules',

@@ -12,7 +12,7 @@ final class SeedPrivacyCenterScreenshotFixtureCommand extends Command
 {
     protected $signature = 'capell:privacy-center-screenshot-fixture {--force : Confirm an intentional disposable screenshot seed}';
 
-    protected $description = 'Seed Privacy Center record state for an explicit disposable screenshot run';
+    protected $description = 'Seed Privacy Centre record state for an explicit disposable screenshot run';
 
     public function handle(): int
     {
@@ -30,7 +30,7 @@ final class SeedPrivacyCenterScreenshotFixtureCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info('Privacy Center screenshot fixture initialized.');
+        $this->info('Privacy Centre screenshot fixture initialised.');
 
         return self::SUCCESS;
     }

@@ -12,6 +12,7 @@ use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\Pages\EditConsentPol
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\Pages\ListConsentPolicies;
 use Capell\PrivacyCenter\Models\ConsentPolicy;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
+use Capell\PrivacyCenter\Support\PrivacyCenterSiteScope;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
@@ -21,6 +22,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Override;
 
 final class ConsentPolicyResource extends Resource
@@ -31,11 +34,24 @@ final class ConsentPolicyResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'title';
 
+    /**
+     * @return Builder<Model>
+     */
+    #[Override]
+    public static function getEloquentQuery(): Builder
+    {
+        return PrivacyCenterSiteScope::apply(parent::getEloquentQuery(), includeShared: true);
+    }
+
     #[Override]
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('site_id')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.site_id'))->label(__('capell-privacy-center::privacy.admin.fields.site_id'))->numeric(),
+            // Site staff can file a record only under a site they are assigned to; a record for
+            // every site is left to global staff.
+            Select::make('site_id')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.site_id'))->label(__('capell-privacy-center::privacy.admin.fields.site_id'))
+                ->options(static fn (): array => PrivacyCenterSiteScope::siteOptions())
+                ->required(static fn (): bool => ! PrivacyCenterSiteScope::actorIsGlobal()),
             TextInput::make('key')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.key'))->label(__('capell-privacy-center::privacy.admin.fields.key'))->required()->maxLength(120),
             TextInput::make('version')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.version'))->label(__('capell-privacy-center::privacy.admin.fields.version'))->required()->maxLength(120),
             TextInput::make('title')->label(__('capell-privacy-center::privacy.admin.fields.title'))->required()->maxLength(255),

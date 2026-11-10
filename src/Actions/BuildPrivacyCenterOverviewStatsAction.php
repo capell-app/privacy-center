@@ -10,6 +10,7 @@ use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Support\PrivacyCenterOverviewStatsCache;
+use Capell\PrivacyCenter\Support\PrivacyCenterSiteScope;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -24,16 +25,16 @@ final class BuildPrivacyCenterOverviewStatsAction
     public function handle(): array
     {
         return PrivacyCenterOverviewStatsCache::remember(fn (): array => [
-            'consent_records' => ConsentRecord::query()->count(),
-            'granted_consents' => ConsentRecord::query()->where('decision', ConsentDecision::Granted->value)->count(),
-            'open_privacy_requests' => PrivacyRequest::query()
+            'consent_records' => PrivacyCenterSiteScope::apply(ConsentRecord::query())->count(),
+            'granted_consents' => PrivacyCenterSiteScope::apply(ConsentRecord::query())->where('decision', ConsentDecision::Granted->value)->count(),
+            'open_privacy_requests' => PrivacyCenterSiteScope::apply(PrivacyRequest::query())
                 ->whereIn('status', [
                     PrivacyRequestStatus::Submitted->value,
                     PrivacyRequestStatus::Verifying->value,
                     PrivacyRequestStatus::Processing->value,
                 ])
                 ->count(),
-            'active_retention_rules' => RetentionRule::query()->where('is_active', true)->count(),
-        ]);
+            'active_retention_rules' => PrivacyCenterSiteScope::apply(RetentionRule::query(), includeShared: true)->where('is_active', true)->count(),
+        ], PrivacyCenterSiteScope::cacheKey());
     }
 }

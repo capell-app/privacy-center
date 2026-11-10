@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Models;
 
+use Capell\Core\Support\TableName;
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Override;
@@ -27,6 +30,9 @@ use Override;
  */
 final class PrivacyReviewDelivery extends Model
 {
+    /** @use HasFactory<Factory<static>> */
+    use HasFactory;
+
     public $timestamps = false;
 
     #[Override]
@@ -34,7 +40,7 @@ final class PrivacyReviewDelivery extends Model
     {
         $table = config('capell-privacy-center.tables.review_deliveries');
 
-        return is_string($table) ? $table : 'privacy_review_deliveries';
+        return TableName::resolve(is_string($table) ? $table : 'privacy_review_deliveries');
     }
 
     /** @return MorphTo<Model, $this> */
@@ -44,7 +50,7 @@ final class PrivacyReviewDelivery extends Model
     }
 
     /** @param Builder<PrivacyReviewDelivery> $query */
-    public function scopeForRequest(Builder $query, PrivacyRequest $request): void
+    protected function scopeForRequest(Builder $query, PrivacyRequest $request): void
     {
         if ($request->status !== PrivacyRequestStatus::Processing) {
             $query->whereRaw('1 = 0');

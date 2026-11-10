@@ -55,7 +55,7 @@ final class PrivacyIdentifier
         }
 
         throw new RuntimeException(
-            'Privacy Center cannot hash consent evidence: set capell-privacy-center.hash_secret '
+            'Privacy Centre cannot hash consent evidence: set capell-privacy-center.hash_secret '
             . '(CAPELL_PRIVACY_CENTER_HASH_SECRET) or app.key. Refusing to use a guessable salt.',
         );
     }

@@ -13,7 +13,7 @@ final class ApplyRetentionRulesCommand extends Command
 {
     protected $signature = 'privacy:apply-retention {--json : Output the retention execution summary as JSON}';
 
-    protected $description = 'Apply active Privacy Center retention rules.';
+    protected $description = 'Apply active Privacy Centre retention rules.';
 
     public function handle(): int
     {

@@ -1,12 +1,12 @@
-# Using Privacy Center
+# Using Privacy Centre
 
 This guide is for staff who handle privacy requests and owners setting the policy. Every step uses the labels you see on screen. Follow your organisation's legal process alongside these steps.
 
-## Using Privacy Center (editor how-to)
+## Using Privacy Centre (editor how-to)
 
 ### How to handle a data request
 
-1. Go to **Privacy center > Privacy requests**.
+1. Go to **Privacy centre > Privacy requests**.
 2. Open the request, check its type, due date, and workflow details, then verify who is asking with **Mark verified**.
 3. The request moves to processing. Complete the required operational work and retain any evidence in the request's workflow details.
 4. For a verified **Delete** request with a resolvable subject, **Erase subject data and fulfil** runs the configured subject anonymisation and erasure immediately; its confirmation explains the contributor, retention and manual-review scope. For an access or export request, prepare and deliver the export through your approved process before using **Record fulfilment**. This records completion and does not send a response or download to the requester.
@@ -40,11 +40,11 @@ This guide is for staff who handle privacy requests and owners setting the polic
 
 ### How to manage cookie settings
 
-1. Open **Privacy center > Consent policies**.
+1. Open **Privacy centre > Consent policies**.
 2. Create or edit the policy record with a key, version, title, and **Cookie policy** type, then set its effective and published dates as appropriate.
 3. The public preference centre records visitors' choices for the built-in cookie categories. Category definitions and banner behaviour are application configuration, not an admin settings form.
 
-## Rolling out Privacy Center (for owners)
+## Rolling out Privacy Centre (for owners)
 
 ### Turn on first
 
@@ -65,7 +65,7 @@ This guide is for staff who handle privacy requests and owners setting the polic
 
 | Role                    | First useful screen                          |
 | ----------------------- | -------------------------------------------- |
-| Privacy / support staff | **Privacy center > Privacy requests**        |
+| Privacy / support staff | **Privacy centre > Privacy requests**        |
 | Site owner              | **Consent policies** and **Retention rules** |
 
 ## Troubleshooting for editors

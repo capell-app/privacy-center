@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Models;
 
+use Capell\Core\Support\TableName;
 use Capell\PrivacyCenter\Enums\RetentionAction;
 use Capell\PrivacyCenter\Support\PrivacyCenterOverviewStatsCache;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -47,7 +48,7 @@ class RetentionRule extends Model
     {
         $tableName = config('capell-privacy-center.tables.retention_rules');
 
-        return is_string($tableName) ? $tableName : 'privacy_retention_rules';
+        return TableName::resolve(is_string($tableName) ? $tableName : 'privacy_retention_rules');
     }
 
     #[Override]

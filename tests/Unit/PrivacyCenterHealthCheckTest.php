@@ -64,3 +64,36 @@ it('confirms the package service provider is loaded', function (): void {
     expect($check->isServiceProviderLoaded())->toBeTrue()
         ->and($check->serviceProviderCheck()->passed)->toBeTrue();
 });
+
+it('reports passing checks in translated operator copy', function (): void {
+    $check = new PrivacyCenterHealthCheck;
+    $key = static fn (string $name): string => (string) __('capell-privacy-center::privacy.health.' . $name);
+
+    expect($check->storageTablesCheck())
+        ->label->toBe($key('storage_tables.label'))
+        ->message->toBe($key('storage_tables.passed'))
+        ->remediation->toBeNull()
+        ->and($check->modelMorphAliasCheck())
+        ->label->toBe($key('morph_aliases.label'))
+        ->message->toBe($key('morph_aliases.passed'))
+        ->and($check->identityHashSecretCheck())
+        ->label->toBe($key('hash_secret.label'))
+        ->message->toBe($key('hash_secret.passed'))
+        ->and($check->serviceProviderCheck())
+        ->label->toBe($key('service_provider.label'))
+        ->message->toBe($key('service_provider.passed'));
+});
+
+it('reports failing checks in translated operator copy', function (): void {
+    Schema::drop('privacy_consent_records');
+    Config::set('capell-privacy-center.hash_secret');
+    Config::set('app.key');
+    $check = new PrivacyCenterHealthCheck;
+
+    expect($check->storageTablesCheck())
+        ->message->toBe((string) __('capell-privacy-center::privacy.health.storage_tables.failed', ['tables' => 'privacy_consent_records']))
+        ->remediation->toBe((string) __('capell-privacy-center::privacy.health.storage_tables.remediation'))
+        ->and($check->identityHashSecretCheck())
+        ->message->toBe((string) __('capell-privacy-center::privacy.health.hash_secret.failed'))
+        ->remediation->toBe((string) __('capell-privacy-center::privacy.health.hash_secret.remediation'));
+});

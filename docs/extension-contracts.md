@@ -93,6 +93,22 @@ function runBuildPrivacyExport(\Illuminate\Database\Eloquent\Model $subject, str
 }
 ```
 
+## Action `createPrivacyExportDelivery`
+
+<!-- example: action createPrivacyExportDelivery -->
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace App\CapellExamples\PrivacyCenter;
+
+function runCreatePrivacyExportDelivery(\Capell\PrivacyCenter\Models\PrivacyRequest $privacyRequest, ?\Illuminate\Database\Eloquent\Model $createdBy = null): \Capell\PrivacyCenter\Data\PrivacyExportDeliveryLinkData
+{
+    return \Capell\PrivacyCenter\Actions\CreatePrivacyExportDeliveryAction::run($privacyRequest, $createdBy);
+}
+```
+
 ## Action `createRetentionRule`
 
 <!-- example: action createRetentionRule -->
@@ -191,7 +207,7 @@ function runRegisterConsentPolicy(\Capell\PrivacyCenter\Data\ConsentPolicyData $
 
 ## Durable manual review
 
-`PrivacySubjectEraserRegistry::register($key, $eraser, $requiresReview = null, $honoursRetainedScopes = false)` accepts a review callback returning `bool|iterable<PrivacyReviewCandidateData>`. Existing registrations without a callback behave as before. A boolean `true` becomes an `unscoped` candidate; structured callbacks return the registered contributor key, candidate morph type, positive integer ID, reason (`email_match` or `foreign_descendant`) and optional site ID. Do not write `PrivacyReviewCandidate` directly. Registration uses `RegisterPrivacyReviewCandidatesAction` and preserves resolutions during re-detection.
+`PrivacySubjectEraserRegistry::register($key, $eraser, $requiresReview = null, $honoursRetainedScopes = false, $prepareErasure = null)` accepts a review callback returning `bool|iterable<PrivacyReviewCandidateData>`. Existing registrations without a callback behave as before. A boolean `true` becomes an `unscoped` candidate; structured callbacks return the registered contributor key, candidate morph type, positive integer ID, reason (`email_match`, `foreign_descendant`, or `external_copy` for a copy held by another system) and optional site ID. Do not write `PrivacyReviewCandidate` directly. Registration uses `RegisterPrivacyReviewCandidatesAction` and preserves resolutions during re-detection.
 
 `assertReady($subject, $operation = 'delete', $requestId = null)` and `unresolvedCandidates($subject, $operation = 'delete', $requestId = null)` detect all contributors, then consult every candidate unresolved for that operation, including candidates no longer reported or whose contributor is no longer registered. `assertReady` throws `PrivacyManualReviewRequiredException` before any eraser runs. Detection is persisted before the anonymisation transaction so a review hold survives rollback; readiness is checked again inside that transaction before privacy rows or package erasers change. Candidates first detected inside the transaction are carried with the review exception and registered again after rollback, without depending on re-detection. Callers wrapping the entire workflow in another transaction must not roll back candidate registration when handling a hold.
 
@@ -201,6 +217,8 @@ Durable candidate resolutions are single and final: `linked`, `unrelated` and `e
 
 Delivery is separate evidence in `privacy_review_deliveries`, not a candidate resolution. `RecordPrivacyReviewDeliveryAction::run($candidate, $request, $resolver, $caseReference)` requires an active Processing Access/Export request with the same stored subject tuple, a persisted resolver and the same restricted case-reference token. It refuses a second unconsumed delivery for the same candidate and complete live request scope under its existing lock and logs identifiers only. There is no portable nullable unique index enforcing that rule; writes must use the Action. Deleting a candidate cascades its deliveries. Evidence stores the request's unique public `reference`, subject tuple and operation. Readiness loads the live request and grants credit only for an active Processing request with matching identity, subject and operation and an unconsumed delivery. Incompatible historical rows remain in the audit and do not block fresh delivery for the current scope. Fulfilment sets `consumed_at` in the same transaction as completion, preserving the audit while preventing reuse. Any model status transition out of Processing also sets `consumed_at` on every remaining unconsumed delivery for that request, in the same transaction as the status update. Here `consumed_at` means the evidence is no longer available, including when handling ends through rejection or cancellation. Recording delivery on an inactive request is refused. Fulfilment requires Processing (a completed Fulfilled retry is idempotent); a cancelled status save throws and rolls back consumption. Reopening through `MarkPrivacyRequestVerifiedAction` or a direct model update to Processing needs fresh delivery. A delivery clears only its recorded Access or Export operation for that request, never Delete or a later request. A retained candidate can receive delivery evidence without replacing retention; a delivered candidate can later be linked or recorded as erased without changing its delivery evidence. Existing two/three-argument registrations and readiness calls remain valid.
 
+A contributor whose data is also held by another system, such as a mailing provider, registers `prepareErasure`, a callback returning `iterable<PrivacyReviewCandidateData>`. Each returned candidate uses the `external_copy` reason. `AnonymizePrivacySubjectAction` calls `prepareErasure($subject, $requestId)` only for an erasure, after `assertReadyForExternalErasure` finds no other hold, and before the anonymisation transaction; outstanding external copies do not block their own preparation, so a fulfilment retry re-queues an erasure that ran out of retries. The callback starts that system's erasure (for example by queueing a job) and returns each external copy not yet confirmed. Every returned candidate is registered, and any without a durable resolution throws `PrivacyManualReviewRequiredException`, so `MarkPrivacyRequestFulfilledAction` holds the request for review instead of fulfilling it while the other system still holds the person's data. Nothing local is erased during the hold. Resolve a candidate as `erased` once the other system confirms deletion; the contributor may record that resolution itself with the confirming record as resolver. Another contributor's key is refused.
+
 Missing subject relations are consulted through `unresolvedCandidatesForSubject($subjectType, $subjectId, $operation = 'delete', $requestId = null)`; fulfilment remains under manual review when the subject cannot resolve. `MarkPrivacyRequestFulfilledAction` passes the request's operation and ID to export/readiness, and its Delete path passes the request ID to `AnonymizePrivacySubjectAction::run($subject, $requestId = null)` and registry erasure. Delivery never bypasses any eraser or exporter's independent safety checks.
 
 Historical `resolution = delivered` rows did not store a request ID. The migration therefore leaves their original audit in place and creates no inferred delivery rows. These legacy dispositions are never durable releases, give no delivery credit to any request, and remain visible in `privacy:review-candidates --unresolved`. The enum case remains solely to read those stored rows; the resolver refuses new `delivered` dispositions. Record fresh request-bound delivery after verifying the actual handling; do not infer the original request from timestamps or a subject's later requests. The operator procedure is in [the admin guide](admin-guide.md#resolve-a-held-subject-request).
@@ -209,7 +227,7 @@ Retention is opt-in: register with the stable named argument `honoursRetainedSco
 
 Erasers implementing retention consult `resolvedCandidates($subject, $contributor, PrivacyReviewResolution::Retain)` and exclude exactly those candidate scopes. Resolution is an audited decision, not an eraser: the contributor remains responsible for scoped ownership/link/delivery/retention behaviour. No contributor may treat all records matching a mailbox as owned merely because a candidate was resolved.
 
-Registry-only optional consumers without an installed Privacy Center or review table retain their legacy review callback behaviour. Installed Privacy Center never falls back when its required table is missing: diagnostics and readiness fail until migrations run.
+Registry-only optional consumers without an installed Privacy Centre or review table retain their legacy review callback behaviour. Installed Privacy Centre never falls back when its required table is missing: diagnostics and readiness fail until migrations run.
 
 ### Lifecycle writes bypassing the model
 

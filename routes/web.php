@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Capell\PrivacyCenter\Http\Controllers\DownloadPrivacyExportController;
 use Capell\PrivacyCenter\Http\Controllers\ShowConsentPreferencesController;
+use Capell\PrivacyCenter\Http\Controllers\ShowConsentRuntimeScriptController;
 use Capell\PrivacyCenter\Http\Controllers\StoreConsentPreferencesController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,3 +17,14 @@ Route::prefix('privacy/consent')
             ->middleware('throttle:capell-privacy-center-consent')
             ->name('store');
     });
+
+// The signed link is the only credential: it expires, allows a few downloads and is logged.
+Route::get('privacy/exports/{token}', DownloadPrivacyExportController::class)
+    ->middleware(['web', 'signed', 'throttle:capell-privacy-center-export-download'])
+    ->where('token', '[0-9a-z]{26}')
+    ->name('capell-privacy-center.exports.download');
+
+// No session or cookies, so a CDN or browser can cache it; the URL carries the script's content hash.
+Route::get('privacy/consent-runtime.js', ShowConsentRuntimeScriptController::class)
+    ->middleware('throttle:capell-privacy-center-runtime-script')
+    ->name('capell-privacy-center.consent.runtime-script');

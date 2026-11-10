@@ -15,5 +15,7 @@ final class RetentionExecutionResultData extends Data
         public readonly RetentionAction $action,
         public readonly int $matchedRecords,
         public readonly int $affectedRecords,
+        // Expired records kept because they are on hold, retained or still needed.
+        public readonly int $heldRecords = 0,
     ) {}
 }

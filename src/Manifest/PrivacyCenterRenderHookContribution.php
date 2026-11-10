@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Capell\PrivacyCenter\Manifest;
+
+use Capell\Core\Contracts\Extensions\ExtensionContribution;
+use Capell\Core\Contracts\Extensions\RegistersExtensionRenderHook;
+
+final class PrivacyCenterRenderHookContribution implements ExtensionContribution, RegistersExtensionRenderHook
+{
+    public static function compatibleCapellApiVersion(): string
+    {
+        return '^1.0';
+    }
+}

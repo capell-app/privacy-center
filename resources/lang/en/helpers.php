@@ -47,6 +47,8 @@ return [
     'PrivacyRequestResource' => [
         'email_hash' => 'Review the fingerprint used to match the requester email without storing it here in plain text.',
         'due_at' => 'Set the deadline used to identify overdue requests.',
+        'verification_method' => 'Choose how you confirmed the requester is the data subject or acts for them.',
+        'verification_evidence' => 'Describe the check you performed so the decision can be audited later. Do not paste copies of identity documents.',
         'workflow_payload' => 'Store request processing details; existing export and manual review details are also kept here.',
         'metadata' => 'Store additional details as named values for this request.',
         'reason' => 'Record why the request is being rejected.',

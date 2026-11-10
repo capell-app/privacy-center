@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Models;
 
+use Capell\Core\Support\TableName;
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Enums\PrivacyRequestType;
+use Capell\PrivacyCenter\Enums\PrivacyVerificationMethod;
 use Capell\PrivacyCenter\Support\PrivacyCenterOverviewStatsCache;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Override;
 
@@ -29,6 +32,10 @@ use Override;
  * @property CarbonImmutable $submitted_at
  * @property CarbonImmutable|null $due_at
  * @property CarbonImmutable|null $verified_at
+ * @property string|null $verified_by_type
+ * @property int|null $verified_by_id
+ * @property PrivacyVerificationMethod|null $verification_method
+ * @property string|null $verification_evidence
  * @property CarbonImmutable|null $fulfilled_at
  * @property CarbonImmutable|null $rejected_at
  * @property string|null $rejection_reason
@@ -57,6 +64,10 @@ class PrivacyRequest extends Model
         'submitted_at',
         'due_at',
         'verified_at',
+        'verified_by_type',
+        'verified_by_id',
+        'verification_method',
+        'verification_evidence',
         'fulfilled_at',
         'rejected_at',
         'rejection_reason',
@@ -69,7 +80,7 @@ class PrivacyRequest extends Model
     {
         $tableName = config('capell-privacy-center.tables.privacy_requests');
 
-        return is_string($tableName) ? $tableName : 'privacy_requests';
+        return TableName::resolve(is_string($tableName) ? $tableName : 'privacy_requests');
     }
 
     /**
@@ -78,6 +89,14 @@ class PrivacyRequest extends Model
     public function requester(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /**
+     * @return HasMany<PrivacyExportDelivery, $this>
+     */
+    public function exportDeliveries(): HasMany
+    {
+        return $this->hasMany(PrivacyExportDelivery::class);
     }
 
     /**
@@ -129,6 +148,7 @@ class PrivacyRequest extends Model
             'submitted_at' => 'immutable_datetime',
             'due_at' => 'immutable_datetime',
             'verified_at' => 'immutable_datetime',
+            'verification_method' => PrivacyVerificationMethod::class,
             'fulfilled_at' => 'immutable_datetime',
             'rejected_at' => 'immutable_datetime',
             'workflow_payload' => 'array',

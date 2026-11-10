@@ -21,6 +21,7 @@ final class ConsentRecordData extends Data
         public ?int $siteId = null,
         public ?int $policyId = null,
         public ?string $policyVersion = null,
+        public ?string $consentId = null,
         public ?string $jurisdiction = null,
         public ?CarbonInterface $decidedAt = null,
         public ?CarbonInterface $expiresAt = null,

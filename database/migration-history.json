@@ -1,0 +1,77 @@
+{
+    "create_privacy_consent_policies_table": {
+        "names": [
+            "2026_05_31_000001_create_privacy_consent_policies_table"
+        ],
+        "sha256": [
+            "6423e3b0485ea881ba5adf9694ec42b08eae6632369564665daf9fb35b196775",
+            "a9bb728352155424f8160a9e62be92be38e1317711cf11740b0e517d80f55617"
+        ]
+    },
+    "create_privacy_consent_records_table": {
+        "names": [
+            "2026_05_31_000002_create_privacy_consent_records_table"
+        ],
+        "sha256": [
+            "04965a33eb503f0e09c3796c8e93096c54e9d4b34659ec5e2e7078ccac0b97be",
+            "2e2cdce945baf30b8bbf8238a27726c353cffa158b0d396eb89f2426dfb2bbe1",
+            "cf47b0d8509e9ff7405d2d2b410d709cb0edad075b52c1c3f03d986bbf573880"
+        ]
+    },
+    "create_privacy_export_deliveries_table": {
+        "names": [
+            "2026_11_04_000002_create_privacy_export_deliveries_table"
+        ],
+        "sha256": [
+            "3270e88b68ec61e5896f3c61a5931ba5bb14e092569672a8cb043fd39a77f7fe"
+        ]
+    },
+    "create_privacy_policy_acceptances_table": {
+        "names": [
+            "2026_05_31_000003_create_privacy_policy_acceptances_table"
+        ],
+        "sha256": [
+            "7c26e0bea85491bbee6194883def1c17fefc019d011127a62fc34687ac18a6e6",
+            "ad94bdf31fd4be2feaa381534c985e75c49ad56dfe53890039f94ee4a1a6be45",
+            "cbc51fc586b88738e62a34490479fe939899a8b52d165cb6d6c9b02b484a57d6"
+        ]
+    },
+    "create_privacy_requests_table": {
+        "names": [
+            "2026_05_31_000005_create_privacy_requests_table"
+        ],
+        "sha256": [
+            "2361ca7867e5c51960c512d27ff5f7a56b5c5bbf49d86de673b4b35f7801695b",
+            "b7f3b7ba92c02c3bbf8cbd475fe9ff2d9bbb12ebaeefaf07d71a6769c7848ec7",
+            "e325f6c5d25bbaa2dfb52d9b040341287abc78d9a41f39f68c91df970158e806"
+        ]
+    },
+    "create_privacy_retention_rules_table": {
+        "names": [
+            "2026_05_31_000004_create_privacy_retention_rules_table"
+        ],
+        "sha256": [
+            "a3de3e32671efa33e12e0035cf5f31bdd1e450fed9b7cfc4e3fc2525b0390459",
+            "ba0cc35deb0443e799c9082ad0255da2c989cf4ded72cf8d37e1ff862eea880b"
+        ]
+    },
+    "create_privacy_review_candidates_table": {
+        "names": [
+            "2026_10_21_000001_create_privacy_review_candidates_table"
+        ],
+        "sha256": [
+            "39f7689e3516b1360844e3dd51fa945a98bc20b3e997c9736401a795d61c546e",
+            "a0a28a748087b46f609101ecf79b431d7bc5f4596abf3d640a698815fa23d8ad"
+        ]
+    },
+    "create_privacy_review_deliveries_table": {
+        "names": [
+            "2026_10_21_000002_create_privacy_review_deliveries_table"
+        ],
+        "sha256": [
+            "5b569174b6884bd070c4a5fa9fb18efcdb16905e5c1b7dbbfe9f439ad5e49d52",
+            "868091db1ad61954c3a2cb614220b3dac76ed4d4cfa7b06c553aaf36c6630517",
+            "ac133c8d0f19f734505d03d80d85504137ae8e65e36149a75d22e3e4934203a7"
+        ]
+    }
+}

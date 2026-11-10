@@ -18,7 +18,7 @@ final class PrivacyReviewCandidateData extends Data
     ) {
         if ($contributor === '' || strlen($contributor) > 64
             || $candidateType === '' || strlen($candidateType) > 255
-            || ! in_array($reason, ['email_match', 'foreign_descendant', 'unscoped'], true)
+            || ! in_array($reason, ['email_match', 'foreign_descendant', 'external_copy', 'unscoped'], true)
             || ($candidateType === 'unscoped' ? ($candidateId !== 0 || $reason !== 'unscoped') : ($candidateId < 1 || $reason === 'unscoped'))) {
             throw new InvalidArgumentException('Invalid privacy review candidate scope.');
         }

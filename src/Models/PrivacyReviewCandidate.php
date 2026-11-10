@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Models;
 
+use Capell\Core\Support\TableName;
 use Capell\PrivacyCenter\Enums\PrivacyReviewResolution;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -31,12 +34,15 @@ use Override;
  */
 final class PrivacyReviewCandidate extends Model
 {
+    /** @use HasFactory<Factory<static>> */
+    use HasFactory;
+
     #[Override]
     public function getTable(): string
     {
         $table = config('capell-privacy-center.tables.review_candidates');
 
-        return is_string($table) ? $table : 'privacy_review_candidates';
+        return TableName::resolve(is_string($table) ? $table : 'privacy_review_candidates');
     }
 
     public function hasDurableResolution(): bool
