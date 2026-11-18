@@ -38,7 +38,8 @@ final class MarkPrivacyRequestFulfilledAction
             $registry->detectCandidates($live->subject);
         }
 
-        DB::transaction(function () use ($privacyRequest, $workflowPayload, $fulfilledAt, $registry, $live): PrivacyRequest {
+        /** @var array{0: PrivacyRequest, 1: bool} $outcome */
+        $outcome = DB::transaction(function () use ($privacyRequest, $workflowPayload, $fulfilledAt, $registry, $live): array {
             // Lock candidates before the request, as delivery recording does, so
             // readiness, consumption and completion share one transaction.
             $registry->candidatesForSubject($live->subject_type, $live->subject_id)
@@ -51,11 +52,22 @@ final class MarkPrivacyRequestFulfilledAction
             }
 
             if ($locked->status === PrivacyRequestStatus::Fulfilled) {
-                return $locked;
+                return [$locked, false];
             }
 
-            return $this->fulfil($locked, $workflowPayload, $fulfilledAt);
+            // Judged under the lock and before erasure, which clears the request's metadata with
+            // the subject's, so only the call that fulfils a public request emails its requester.
+            $public = NotifyPrivacyRequesterOfCompletionAction::isPublicRequest($locked);
+            $result = $this->fulfil($locked, $workflowPayload, $fulfilledAt);
+
+            return [$result, $public && $result->status === PrivacyRequestStatus::Fulfilled];
         });
+
+        [$result, $notifyRequester] = $outcome;
+
+        if ($notifyRequester) {
+            NotifyPrivacyRequesterOfCompletionAction::run($result);
+        }
 
         return $privacyRequest->refresh();
     }
@@ -68,9 +80,17 @@ final class MarkPrivacyRequestFulfilledAction
         }
 
         $subject = $privacyRequest->subject;
+        $needsSubject = in_array($privacyRequest->type, [PrivacyRequestType::Delete, PrivacyRequestType::Access, PrivacyRequestType::Export], true);
+        if ($needsSubject && $privacyRequest->subject_type === null) {
+            // A request that arrived with only an email address, such as one from the public
+            // form, waits for staff to link the account it concerns.
+            return $this->holdForReview($privacyRequest, subjectLink: true);
+        }
+
         if ($privacyRequest->type === PrivacyRequestType::Delete) {
             if ($subject === null) {
-                throw new LogicException('A delete privacy request cannot be fulfilled without a resolvable subject.');
+                // The linked subject no longer resolves, so nothing can be erased for it here.
+                return $this->holdForReview($privacyRequest);
             }
 
             try {
@@ -104,7 +124,7 @@ final class MarkPrivacyRequestFulfilledAction
         if ($workflowPayload === []) {
             $workflowPayload = $privacyRequest->workflow_payload ?? [];
         }
-        unset($workflowPayload['requires_manual_review'], $workflowPayload['review_contributor']);
+        unset($workflowPayload['requires_manual_review'], $workflowPayload['review_contributor'], $workflowPayload['requires_subject_link']);
         if (($workflowPayload['erasure_completed'] ?? null) === false) {
             unset($workflowPayload['erasure_completed']);
         }
@@ -137,16 +157,23 @@ final class MarkPrivacyRequestFulfilledAction
         return $privacyRequest->refresh();
     }
 
-    private function holdForReview(PrivacyRequest $privacyRequest, ?string $contributor = null): PrivacyRequest
+    private function holdForReview(PrivacyRequest $privacyRequest, ?string $contributor = null, bool $subjectLink = false): PrivacyRequest
     {
+        $workflowPayload = array_replace($privacyRequest->workflow_payload ?? [], [
+            'requires_manual_review' => true,
+            'erasure_completed' => false,
+            'review_contributor' => $contributor,
+        ]);
+        if ($subjectLink) {
+            $workflowPayload['requires_subject_link'] = true;
+        } else {
+            unset($workflowPayload['requires_subject_link']);
+        }
+
         $privacyRequest->forceFill([
             'status' => PrivacyRequestStatus::Processing,
             'fulfilled_at' => null,
-            'workflow_payload' => array_replace($privacyRequest->workflow_payload ?? [], [
-                'requires_manual_review' => true,
-                'erasure_completed' => false,
-                'review_contributor' => $contributor,
-            ]),
+            'workflow_payload' => $workflowPayload,
         ])->save();
 
         return $privacyRequest->refresh();

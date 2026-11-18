@@ -45,8 +45,11 @@ return [
         'is_active' => 'Include this rule when the retention process runs.',
     ],
     'PrivacyRequestResource' => [
+        'requester_email' => 'Reply to this address about the request and send any download link to it. It is stored encrypted and removed automatically once the request has been closed for the configured period.',
+        'linked_account' => 'Only accounts whose email matches the requester\'s address are listed.',
         'email_hash' => 'Review the fingerprint used to match the requester email without storing it here in plain text.',
         'due_at' => 'Set the deadline used to identify overdue requests.',
+        'due_at_verifying' => 'The deadline starts when the requester confirms the request, so there is nothing to set yet.',
         'verification_method' => 'Choose how you confirmed the requester is the data subject or acts for them.',
         'verification_evidence' => 'Describe the check you performed so the decision can be audited later. Do not paste copies of identity documents.',
         'workflow_payload' => 'Store request processing details; existing export and manual review details are also kept here.',

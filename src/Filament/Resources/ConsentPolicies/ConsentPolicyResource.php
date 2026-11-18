@@ -7,6 +7,7 @@ namespace Capell\PrivacyCenter\Filament\Resources\ConsentPolicies;
 use BackedEnum;
 use Capell\Core\Facades\CapellCore;
 use Capell\PrivacyCenter\Enums\PolicyType;
+use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\Pages\CreateConsentPolicy;
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\Pages\EditConsentPolicy;
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\Pages\ListConsentPolicies;
@@ -28,7 +29,9 @@ use Override;
 
 final class ConsentPolicyResource extends Resource
 {
-    protected static ?string $slug = 'privacy-center/consent-policies';
+    protected static ?string $cluster = PrivacyCenterCluster::class;
+
+    protected static ?string $slug = 'consent-policies';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
@@ -81,12 +84,6 @@ final class ConsentPolicyResource extends Resource
     public static function getModel(): string
     {
         return ConsentPolicy::class;
-    }
-
-    #[Override]
-    public static function getNavigationGroup(): ?string
-    {
-        return __('capell-privacy-center::privacy.admin.navigation_group');
     }
 
     #[Override]

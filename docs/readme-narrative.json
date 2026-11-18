@@ -1,22 +1,4 @@
 {
-    "whatThisPluginAdds": {
-        "text": "Privacy Centre adds consent policies and records, policy acceptances, privacy requests, subject export and erasure, and configurable retention rules.",
-        "evidence": [
-            "src/Actions/RecordConsentAction.php",
-            "src/Actions/OpenPrivacyRequestAction.php",
-            "src/Actions/BuildPrivacyExportAction.php",
-            "src/Actions/ApplyRetentionRulesAction.php"
-        ]
-    },
-    "surfaceOutcome": {
-        "text": "Visitors can update cookie preferences through the public consent centre. Admins manage policies, requests, consent evidence, and retention rules; public privacy-request intake is not included.",
-        "evidence": [
-            "routes/web.php",
-            "tests/Feature/PublicConsentPreferenceCenterTest.php",
-            "tests/Unit/PrivacyCenterAdminSurfaceTest.php",
-            "docs/overview.admin.md"
-        ]
-    },
     "whyItMatters": {
         "developers": {
             "text": "Exporter and eraser registries let packages contribute subject data, while Actions own consent, verification, fulfilment, anonymisation and retention, and manual-review holds persist in `privacy_review_candidates` even when a contributor no longer reports a mailbox match. Operators with request view and update permission inspect held subjects through **Review privacy holds** on the request edit screen, or with `privacy:review-candidates` and the dry-run-by-default `privacy:review-resolve` on the console, then record independently verified outcomes through the existing audited actions; see the [review resolution procedure](docs/review-resolution.md#resolve-a-held-subject-request) and [contributor contract](docs/extension-contracts.md#durable-manual-review). Resolution records a case reference and operator identity; it does not itself link, deliver or erase contributor data.",
@@ -27,14 +9,6 @@
                 "tests/Feature/PrivacyCenterFoundationTest.php",
                 "src/Actions/ResolvePrivacyReviewCandidateAction.php",
                 "src/Console/Commands/ListPrivacyReviewCandidatesCommand.php"
-            ]
-        },
-        "teams": {
-            "text": "Operators can keep consent evidence and work privacy requests through a defined admin process instead of tracking them in separate spreadsheets.",
-            "evidence": [
-                "src/Actions/MarkPrivacyRequestVerifiedAction.php",
-                "src/Actions/MarkPrivacyRequestFulfilledAction.php",
-                "src/Actions/RejectPrivacyRequestAction.php"
             ]
         }
     }

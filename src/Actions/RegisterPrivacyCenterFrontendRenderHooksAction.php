@@ -6,9 +6,12 @@ namespace Capell\PrivacyCenter\Actions;
 
 use Capell\Frontend\Enums\RenderHookLocation;
 use Capell\Frontend\Support\Render\FrontendHookRegistrar;
+use Capell\Frontend\Support\Routing\FrontendRouteMiddlewareRegistry;
+use Capell\PrivacyCenter\Http\Middleware\PrimeConsentPolicyVersion;
 use Capell\PrivacyCenter\Support\RenderHooks\ConsentBannerRenderHook;
 use Capell\PrivacyCenter\Support\RenderHooks\ConsentRuntimeRenderHook;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Routing\Router;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -19,6 +22,9 @@ final class RegisterPrivacyCenterFrontendRenderHooksAction
 
     public function handle(Application $app, string $owner): void
     {
+        // Consent decisions made while a page renders need it too, whether or not the runtime is on.
+        $this->primePolicyVersionBeforeRendering($app);
+
         if (! class_exists(FrontendHookRegistrar::class) || ! $app->bound(FrontendHookRegistrar::class)) {
             return;
         }
@@ -46,5 +52,24 @@ final class RegisterPrivacyCenterFrontendRenderHooksAction
             key: 'consent-banner',
             cacheSafe: true,
         );
+    }
+
+    // The consent runtime and consent decisions need the cookie policy version, and public Blade may not query.
+    // Last in the group, after frontend.resolve, so the request's site is known when the version is looked up.
+    private function primePolicyVersionBeforeRendering(Application $app): void
+    {
+        if (! class_exists(FrontendRouteMiddlewareRegistry::class) || ! $app->bound(FrontendRouteMiddlewareRegistry::class)) {
+            return;
+        }
+
+        $middleware = $app->make(FrontendRouteMiddlewareRegistry::class);
+
+        if (in_array(PrimeConsentPolicyVersion::class, $middleware->all(), true)) {
+            return;
+        }
+
+        $middleware->append([PrimeConsentPolicyVersion::class]);
+        // Late installation can activate after Core has materialised this group.
+        $app->make(Router::class)->middlewareGroup('capell-frontend', $middleware->all());
     }
 }

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Providers;
 
+use Capell\Admin\Contracts\Extenders\SiteSchemaExtender;
 use Capell\Admin\Data\AdminSurfaceContributionData;
 use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Support\CapellAdminManager;
 use Capell\Core\Support\Packages\RegistersInstalledRuntime;
 use Capell\PrivacyCenter\Enums\ResourceEnum;
+use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
+use Capell\PrivacyCenter\Filament\Extenders\PrivacyCenterSiteSchemaExtender;
 use Capell\PrivacyCenter\Models\ConsentPolicy;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
@@ -45,7 +48,10 @@ final class AdminServiceProvider extends ServiceProvider
         Gate::policy(PrivacyRequest::class, PrivacyRequestPolicy::class);
         Gate::policy(RetentionRule::class, RetentionRulePolicy::class);
 
+        $this->app->tag([PrivacyCenterSiteSchemaExtender::class], SiteSchemaExtender::TAG);
+
         foreach (ResourceEnum::cases() as $resource) {
+            CapellAdmin::contributeToAdminSurface(AdminSurfaceContributionData::page(PrivacyCenterCluster::class));
             CapellAdmin::contributeToAdminSurface(AdminSurfaceContributionData::resource(
                 class: $resource->value,
                 group: $resource->name,

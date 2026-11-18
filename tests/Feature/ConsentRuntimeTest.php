@@ -164,18 +164,24 @@ it('shows the current choice ticked on the preference centre', function (): void
         ->and(preg_match('/value="analytics"\s+checked/', (string) $html))->toBe(0);
 });
 
-it('keeps marketing refused for a browser that sends Global Privacy Control', function (): void {
-    $response = saveConsentRuntimeChoice($this, ['analytics', 'marketing'], headers: ['Sec-GPC' => '1']);
+it('keeps analytics and marketing refused for a browser that sends an opt-out signal', function (string $header, string $evidence): void {
+    $response = saveConsentRuntimeChoice($this, ['analytics', 'marketing', 'functional'], headers: [$header => '1']);
 
-    expect(consentRuntimeCookie($response)['c'])->toBe(['analytics'])
+    expect(consentRuntimeCookie($response)['c'])->toBe(['functional'])
         ->and(ConsentRecord::query()->where('category', CookieCategory::Marketing)->sole()->decision)->toBe(ConsentDecision::Denied)
-        ->and(ConsentRecord::query()->first()?->evidence)->toMatchArray(['global_privacy_control' => true]);
+        ->and(ConsentRecord::query()->where('category', CookieCategory::Analytics)->sole()->decision)->toBe(ConsentDecision::Denied)
+        ->and(ConsentRecord::query()->first()?->evidence)->toMatchArray([$evidence => true]);
 
-    $html = (string) $this->withHeaders(['Sec-GPC' => '1'])->get(route('capell-privacy-center.consent.show'))->getContent();
+    $html = (string) $this->withHeaders([$header => '1'])->get(route('capell-privacy-center.consent.show'))->getContent();
 
-    expect($html)->toContain(__('capell-privacy-center::privacy.public.preferences.global_privacy_control'))
-        ->and(preg_match('/value="marketing"\s+disabled/', $html))->toBe(1);
-});
+    expect($html)->toContain(e(__('capell-privacy-center::privacy.public.preferences.opt_out_signal', ['categories' => 'Analytics, Marketing'])))
+        ->and(preg_match('/value="marketing"\s+disabled/', $html))->toBe(1)
+        ->and(preg_match('/value="analytics"\s+disabled/', $html))->toBe(1)
+        ->and(preg_match('/value="functional"\s+disabled/', $html))->toBe(0);
+})->with([
+    'Global Privacy Control' => ['Sec-GPC', 'global_privacy_control'],
+    'Do Not Track' => ['DNT', 'do_not_track'],
+]);
 
 it('answers the banner with JSON and the consent cookie', function (): void {
     $response = $this->postJson(route('capell-privacy-center.consent.store'), ['categories' => ['preferences'], 'surface' => 'banner']);
@@ -215,11 +221,12 @@ it('renders a cache-safe runtime with the current policy version and a hidden ba
 
     $runtime = (new ConsentRuntimeRenderHook)->render($context);
     preg_match('#<script type="application/json" id="capell-privacy-consent-config">(.*?)</script>#s', $runtime, $config);
-    /** @var array{version: string, purposes: array<string, string>, endpoint: string} $decoded */
+    /** @var array{version: string, purposes: array<string, string>, optOutCategories: list<string>, endpoint: string} $decoded */
     $decoded = json_decode($config[1] ?? '', true, flags: JSON_THROW_ON_ERROR);
 
     expect($decoded['version'])->toBe('2026-11</script><script>alert(1)</script>')
         ->and($decoded['purposes'])->toBe(['youtube' => 'marketing', 'openstreetmap' => 'functional'])
+        ->and($decoded['optOutCategories'])->toBe(['analytics', 'marketing'])
         ->and($decoded['endpoint'])->toBe('/privacy/consent')
         ->and($runtime)->not->toContain('<script>alert(1)')
         ->and($runtime)->toContain('<script src="/privacy/consent-runtime.js?v=')

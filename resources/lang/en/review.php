@@ -25,4 +25,26 @@ return [
     'delivery_audit' => 'Delivery #:id · :request · :operator · :case · :at · consumed: :consumed',
     'deliveries' => 'Delivery audit for this request',
     'unresolved' => 'Unresolved',
+    'reasons' => [
+        'email_match' => [
+            'label' => 'Matched by email address only',
+            'hint' => 'This record shares the subject\'s email address but is not linked to them, so it is held from export and deletion. Confirm who owns it from independent evidence, then record it as unrelated or link it through ownership verification.',
+        ],
+        'foreign_descendant' => [
+            'label' => 'Linked to someone else\'s data',
+            'hint' => 'Deleting or exporting this record would also affect data that belongs to another person, so it is held. Check what is shared, then record a retain decision with its case basis or complete a separate erasure and record it as erased.',
+        ],
+        'external_copy' => [
+            'label' => 'Copy held in another system',
+            'hint' => 'A copy of this data is held outside Capell, such as by a mailing provider, so deletion is not complete until that system confirms it. Check the erasure in that system, then record it as erased.',
+        ],
+        'unscoped' => [
+            'label' => 'Contributor cannot say which records are affected',
+            'hint' => 'This package reports that it holds data for the subject but cannot identify the records, so every operation is held. Check the package\'s data directly, then record it as unrelated or erased.',
+        ],
+        'unknown' => [
+            'label' => 'Needs review',
+            'hint' => 'The contributing package gave a reason this screen does not recognise, so the record stays held. Ask the person who manages the package what it means before recording a decision.',
+        ],
+    ],
 ];

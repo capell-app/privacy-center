@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Support;
 
+use Capell\Core\Contracts\Privacy\PreparesPrivacyErasure;
+use Capell\Core\Contracts\Privacy\ReviewsPrivacyErasure;
+use Capell\Core\Data\Privacy\PrivacyReviewCandidateData as CorePrivacyReviewCandidateData;
+use Capell\Core\Enums\PrivacyErasureMode;
 use Capell\Core\Facades\CapellCore;
+use Capell\Core\Support\Privacy\PrivacySubjectRegistry;
 use Capell\PrivacyCenter\Actions\RegisterPrivacyReviewCandidatesAction;
 use Capell\PrivacyCenter\Data\PrivacyReviewCandidateData;
 use Capell\PrivacyCenter\Enums\PrivacyReviewResolution;
@@ -16,6 +21,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
+use RuntimeException;
 
 final class PrivacySubjectEraserRegistry
 {
@@ -74,8 +80,16 @@ final class PrivacySubjectEraserRegistry
     {
         $outstanding = [];
 
-        foreach ($this->erasurePreparations as $key => $prepare) {
-            foreach ($prepare($subject) as $candidate) {
+        $prepared = [];
+
+        foreach ($this->legacyOnly($this->erasurePreparations, PreparesPrivacyErasure::class) as $key => $prepare) {
+            $prepared[$key] = $prepare($subject);
+        }
+
+        $prepared += self::groupFromCore($this->coreRegistry()->prepareErasure(PrivacySubjectFactory::forModel($subject)));
+
+        foreach ($prepared as $key => $candidates) {
+            foreach ($candidates as $candidate) {
                 if (! $candidate instanceof PrivacyReviewCandidateData || $candidate->contributor !== $key) {
                     throw new InvalidArgumentException('Privacy erasure contributor scope does not match its registry key.');
                 }
@@ -116,8 +130,33 @@ final class PrivacySubjectEraserRegistry
         $this->assertReady($subject, 'delete', $requestId);
         $affectedRecords = 0;
 
-        foreach ($this->erasers as $eraser) {
+        foreach ($this->legacyOnly($this->erasers) as $eraser) {
             $affectedRecords += max(0, $eraser($subject));
+        }
+
+        $result = $this->coreRegistry()->erase(PrivacySubjectFactory::forModel($subject), PrivacyErasureMode::Delete);
+
+        // A package that failed has not erased the person's data: the request must not be reported fulfilled.
+        // Erasers are safe to repeat, so the whole erasure runs again once the failure is fixed.
+        if ($result->failures !== []) {
+            // An eraser that refuses records still awaiting a reviewer throws the manual-review exception, which Core
+            // records only by class. Any such refusal parks the whole request for review, even beside a genuine
+            // failure: the request is not fulfilled either way, a reviewer must act before it can be, and erasers are
+            // safe to repeat, so the genuine failure is retried when the request runs again after review.
+            foreach ($result->failures as $failure) {
+                if ($failure->exceptionClass !== null && is_a($failure->exceptionClass, PrivacyManualReviewRequiredException::class, true)) {
+                    throw new PrivacyManualReviewRequiredException($failure->contributor);
+                }
+            }
+
+            throw new RuntimeException(sprintf(
+                'Privacy erasure did not finish for: %s.',
+                implode(', ', array_map(static fn ($failure): string => $failure->contributor, $result->failures)),
+            ));
+        }
+
+        foreach ($result->receipts as $receipt) {
+            $affectedRecords += max(0, $receipt->affectedRecords);
         }
 
         return $affectedRecords;
@@ -164,13 +203,24 @@ final class PrivacySubjectEraserRegistry
 
     public function honoursRetainedScopes(string $contributor): bool
     {
+        if (($this->coreRegistry()->erasers()[$contributor] ?? null) instanceof ReviewsPrivacyErasure) {
+            return $this->coreRegistry()->honoursRetainedScopes($contributor);
+        }
+
         return $this->retainedScopes[$contributor] ?? false;
     }
 
     public function detectCandidates(Model $subject): void
     {
-        foreach ($this->reviewChecks as $key => $requiresReview) {
-            $detected = $requiresReview($subject);
+        $detections = [];
+
+        foreach ($this->legacyOnly($this->reviewChecks, ReviewsPrivacyErasure::class) as $key => $requiresReview) {
+            $detections[$key] = $requiresReview($subject);
+        }
+
+        $detections += self::groupFromCore($this->coreRegistry()->reviewCandidates(PrivacySubjectFactory::forModel($subject)));
+
+        foreach ($detections as $key => $detected) {
             $candidates = is_bool($detected)
                 ? ($detected ? [new PrivacyReviewCandidateData($key, 'unscoped', 0, 'unscoped')] : [])
                 : $detected;
@@ -206,6 +256,29 @@ final class PrivacySubjectEraserRegistry
             ->whereNotNull('resolved_at')->where('resolution', $resolution->value)->orderBy('id')->get();
     }
 
+    /**
+     * How reviewers resolved one contributor's candidates of one type for the subject.
+     *
+     * @return array<int, string> resolution value keyed by candidate id
+     */
+    public function resolutionsFor(Model $subject, string $contributor, string $candidateType): array
+    {
+        if (! $this->usesDurableStorage()) {
+            return [];
+        }
+
+        $resolutions = [];
+
+        foreach ($this->candidates($subject)->where('contributor', $contributor)->where('candidate_type', $candidateType)
+            ->whereNotNull('resolved_at')->orderBy('id')->get() as $candidate) {
+            if ($candidate->resolution instanceof PrivacyReviewResolution) {
+                $resolutions[(int) $candidate->candidate_id] = $candidate->resolution->value;
+            }
+        }
+
+        return $resolutions;
+    }
+
     /** @return Builder<PrivacyReviewCandidate> */
     public function candidates(Model $subject): Builder
     {
@@ -225,7 +298,8 @@ final class PrivacySubjectEraserRegistry
      */
     public function registeredKeys(): array
     {
-        return array_keys($this->erasers);
+        // Registration order first, then packages registered only with Core.
+        return array_values(array_unique([...array_keys($this->erasers), ...array_keys($this->coreRegistry()->erasers())]));
     }
 
     /** @return list<string> */
@@ -240,6 +314,35 @@ final class PrivacySubjectEraserRegistry
     private static function candidateKey(string $contributor, string $candidateType, int $candidateId): string
     {
         return $contributor . '|' . $candidateType . '|' . $candidateId;
+    }
+
+    /**
+     * Core candidates as Privacy Center candidates, grouped by contributor. Core keys never overlap the legacy
+     * callbacks they are joined with: legacyOnly() drops a review check or preparation whose Core eraser implements the matching interface, and a Core eraser without it reports none.
+     *
+     * @param  list<CorePrivacyReviewCandidateData>  $candidates
+     * @return array<string, list<PrivacyReviewCandidateData>>
+     */
+    private static function groupFromCore(array $candidates): array
+    {
+        $grouped = [];
+
+        foreach ($candidates as $candidate) {
+            $grouped[$candidate->contributor][] = self::fromCore($candidate);
+        }
+
+        return $grouped;
+    }
+
+    private static function fromCore(CorePrivacyReviewCandidateData $candidate): PrivacyReviewCandidateData
+    {
+        return new PrivacyReviewCandidateData(
+            $candidate->contributor,
+            $candidate->candidateType,
+            $candidate->candidateId,
+            $candidate->reason,
+            $candidate->siteId,
+        );
     }
 
     /** @param Collection<int, PrivacyReviewCandidate> $candidates */
@@ -302,5 +405,31 @@ final class PrivacySubjectEraserRegistry
     {
         return CapellCore::isPackageInstalled('capell-app/privacy-center')
             || Schema::hasTable((new PrivacyReviewCandidate)->getTable());
+    }
+
+    /**
+     * Callbacks Core does not replace. A contributor's eraser registered with Core replaces its legacy eraser, so it
+     * never runs twice. Its legacy review check or erasure preparation is replaced only when the Core eraser
+     * implements the matching interface, so a package part-way through moving to Core keeps its holds.
+     *
+     * @template TCallback
+     *
+     * @param  array<string, TCallback>  $callbacks
+     * @param  class-string|null  $capability  the Core interface that replaces this kind of callback
+     * @return array<string, TCallback>
+     */
+    private function legacyOnly(array $callbacks, ?string $capability = null): array
+    {
+        $replaced = array_filter(
+            $this->coreRegistry()->erasers(),
+            static fn (object $eraser): bool => $capability === null || $eraser instanceof $capability,
+        );
+
+        return array_diff_key($callbacks, $replaced);
+    }
+
+    private function coreRegistry(): PrivacySubjectRegistry
+    {
+        return app(PrivacySubjectRegistry::class);
     }
 }

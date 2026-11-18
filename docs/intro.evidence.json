@@ -1,0 +1,129 @@
+[
+    {
+        "claim": "The cookie banner offers Accept optional cookies, Use essential cookies only and Choose by category.",
+        "evidence": [
+            "resources/lang/en/privacy.php",
+            "resources/views/consent/banner.blade.php"
+        ]
+    },
+    {
+        "claim": "Each choice is saved by category with the policy version the visitor saw.",
+        "evidence": [
+            "src/Actions/SaveConsentPreferencesAction.php",
+            "src/Actions/RecordConsentAction.php",
+            "src/Actions/ResolveCurrentCookiePolicyAction.php"
+        ]
+    },
+    {
+        "claim": "A new policy version asks everyone again.",
+        "evidence": ["resources/js/consent-runtime.js"]
+    },
+    {
+        "claim": "The YouTube and map widgets wait for a yes, as does any script you mark as needing consent (the widgets' own checks live in the widget-youtube and widget-location-map packages, which ask this package's runtime).",
+        "evidence": [
+            "resources/js/consent-runtime.js",
+            "config/capell-privacy-center.php"
+        ]
+    },
+    {
+        "claim": "Analytics you haven't marked still load after a no, because only marked scripts and frames are held back.",
+        "evidence": ["resources/js/consent-runtime.js"]
+    },
+    {
+        "claim": "A form on your site lets visitors ask to see, correct or delete their data, and staff see the requests in a queue.",
+        "evidence": [
+            "routes/web.php",
+            "src/Http/Controllers/PrivacyRequestIntakeController.php",
+            "resources/views/requests/intake.blade.php",
+            "src/Filament/Resources/PrivacyRequests/PrivacyRequestResource.php"
+        ]
+    },
+    {
+        "claim": "Once the visitor confirms by email, a request gets a due date, 30 days by default.",
+        "evidence": [
+            "src/Actions/SubmitPublicPrivacyRequestAction.php",
+            "src/Actions/VerifyPublicPrivacyRequestAction.php",
+            "src/Actions/MarkPrivacyRequestVerifiedAction.php",
+            "src/Support/PrivacyRequestDeadline.php",
+            "config/capell-privacy-center.php"
+        ]
+    },
+    {
+        "claim": "An Overdue filter shows late requests.",
+        "evidence": [
+            "src/Filament/Resources/PrivacyRequests/PrivacyRequestResource.php",
+            "src/Models/PrivacyRequest.php"
+        ]
+    },
+    {
+        "claim": "Staff can't add a request that arrived by email or phone: the queue has no create page.",
+        "evidence": [
+            "src/Filament/Resources/PrivacyRequests/PrivacyRequestResource.php"
+        ]
+    },
+    {
+        "claim": "The form stays off until it is switched on in server settings and for the site.",
+        "evidence": [
+            "config/capell-privacy-center.php",
+            "routes/web.php",
+            "src/Support/PrivacyRequestIntake.php",
+            "src/Filament/Extenders/PrivacyCenterSiteSchemaExtender.php"
+        ]
+    },
+    {
+        "claim": "Exports and deletions, including Contacts and Newsletter records, run only once a request has a linked account. A form request is held until staff use Link account, which offers only accounts whose email matches the requester's address, or close it as having no matching person when no account uses the address (Contacts and Newsletter register their records from their own packages)",
+        "evidence": [
+            "src/Actions/MarkPrivacyRequestFulfilledAction.php",
+            "src/Actions/LinkPrivacyRequestSubjectAction.php",
+            "src/Actions/ClosePrivacyRequestWithoutMatchAction.php",
+            "src/Filament/Resources/PrivacyRequests/PrivacyRequestResource.php",
+            "src/Support/PrivacySubjectEraserRegistry.php",
+            "src/Support/PrivacySubjectExporterRegistry.php"
+        ]
+    },
+    {
+        "claim": "Once a day named alert contacts get a note of requests newly past due, if the scheduler is running.",
+        "evidence": [
+            "capell.json",
+            "src/Manifest/PrivacyOverdueAlertScheduleContribution.php",
+            "src/Actions/NotifyOverduePrivacyRequestsAction.php",
+            "src/Notifications/PrivacyRequestsOverdueNotification.php",
+            "src/Support/PrivacyOverdueRecipients.php",
+            "config/capell-privacy-center.php"
+        ]
+    },
+    {
+        "claim": "The banner doesn't list the cookies your site sets.",
+        "evidence": [
+            "resources/views/consent/banner.blade.php",
+            "resources/lang/en/privacy.php"
+        ]
+    },
+    {
+        "claim": "Requester addresses are kept encrypted, and the daily retention command removes them 30 days after a request is fulfilled or rejected by default (sooner for cancelled or unconfirmed requests)",
+        "evidence": [
+            "src/Models/PrivacyRequest.php",
+            "database/migrations/2026_11_12_000002_add_requester_email_to_privacy_requests_table.php",
+            "src/Actions/ClearPrivacyRequestContactsAction.php",
+            "src/Console/Commands/ApplyRetentionRulesCommand.php",
+            "config/capell-privacy-center.php"
+        ]
+    },
+    {
+        "claim": "Retention rules delete or anonymise old consent and request records each day.",
+        "evidence": [
+            "capell.json",
+            "src/Manifest/PrivacyRetentionScheduleContribution.php",
+            "src/Enums/RetentionAction.php",
+            "src/Actions/ApplyRetentionRuleAction.php",
+            "src/Filament/Resources/RetentionRules/RetentionRuleResource.php"
+        ]
+    },
+    {
+        "claim": "A trial run shows how many records a rule would affect.",
+        "evidence": [
+            "src/Filament/Resources/RetentionRules/RetentionRuleResource.php",
+            "resources/lang/en/privacy.php"
+        ]
+    }
+]

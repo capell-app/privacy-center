@@ -61,9 +61,29 @@ final class ConsentCookie
             'c' => $state->grantedValues(),
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 
-        $days = config('capell-privacy-center.consent.cookie_lifetime_days', 180);
+        // Built directly: the cookie() helper falls back to session.domain, which would share consent across subdomains.
+        return new Cookie(self::NAME, $value, time() + ConsentSignalCookies::lifetimeMinutes() * 60, '/', null, self::secure(), false, false, Cookie::SAMESITE_LAX);
+    }
 
-        // Not HttpOnly: the public runtime reads it to decide what may load on cached pages.
-        return cookie(self::NAME, $value, 60 * 24 * (is_int($days) && $days > 0 ? $days : 180), '/', null, null, false, false, Cookie::SAMESITE_LAX);
+    /**
+     * Expires a copy of the cookie scoped to the configured session domain, left by
+     * earlier versions that set it domain-wide. Null when no session domain is configured.
+     */
+    public static function expireDomainWide(): ?Cookie
+    {
+        $domain = ConsentSignalCookies::sessionDomain();
+
+        if ($domain === null) {
+            return null;
+        }
+
+        return new Cookie(self::NAME, '', 1, '/', $domain, self::secure(), false, false, Cookie::SAMESITE_LAX);
+    }
+
+    private static function secure(): ?bool
+    {
+        $secure = config('session.secure');
+
+        return is_bool($secure) ? $secure : null;
     }
 }

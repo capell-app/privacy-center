@@ -8,6 +8,7 @@ use BackedEnum;
 use Capell\Core\Facades\CapellCore;
 use Capell\PrivacyCenter\Enums\ConsentDecision;
 use Capell\PrivacyCenter\Enums\CookieCategory;
+use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
 use Capell\PrivacyCenter\Filament\Resources\ConsentRecords\Pages\ListConsentRecords;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
@@ -28,7 +29,9 @@ use Override;
 
 final class ConsentRecordResource extends Resource
 {
-    protected static ?string $slug = 'privacy-center/consent-records';
+    protected static ?string $cluster = PrivacyCenterCluster::class;
+
+    protected static ?string $slug = 'consent-records';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCheckCircle;
 
@@ -88,12 +91,6 @@ final class ConsentRecordResource extends Resource
     public static function getModel(): string
     {
         return ConsentRecord::class;
-    }
-
-    #[Override]
-    public static function getNavigationGroup(): ?string
-    {
-        return __('capell-privacy-center::privacy.admin.navigation_group');
     }
 
     #[Override]

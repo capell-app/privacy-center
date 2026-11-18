@@ -7,7 +7,9 @@
             <h3>
                 #{{ $item->id }} · {{ $item->contributor }} · {{ $item->candidateType }}:{{ $item->candidateId }}
             </h3>
-            <p>{{ $item->reason }}</p>
+            @php($reasonKey = in_array($item->reason, ['email_match', 'foreign_descendant', 'external_copy', 'unscoped'], true) ? $item->reason : 'unknown')
+            <p><strong>{{ __('capell-privacy-center::review.reasons.' . $reasonKey . '.label') }}</strong></p>
+            <p>{{ __('capell-privacy-center::review.reasons.' . $reasonKey . '.hint') }}</p>
             <dl>
                 <dt>{{ __('capell-privacy-center::review.blocked') }}</dt>
                 <dd>

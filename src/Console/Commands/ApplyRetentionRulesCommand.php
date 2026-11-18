@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\PrivacyCenter\Console\Commands;
 
 use Capell\PrivacyCenter\Actions\ApplyRetentionRulesAction;
+use Capell\PrivacyCenter\Actions\ClearPrivacyRequestContactsAction;
 use Capell\PrivacyCenter\Data\RetentionExecutionResultData;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
@@ -18,6 +19,8 @@ final class ApplyRetentionRulesCommand extends Command
     public function handle(): int
     {
         $results = ApplyRetentionRulesAction::run();
+        // Built in, so requester addresses never outlive their need when no rule is configured.
+        $clearedContacts = ClearPrivacyRequestContactsAction::run();
 
         if ($this->option('json') === true) {
             $this->line(json_encode($this->rows($results), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
@@ -29,6 +32,9 @@ final class ApplyRetentionRulesCommand extends Command
             'rules' => $results->count(),
             'matched' => $results->sum(static fn (RetentionExecutionResultData $result): int => $result->matchedRecords),
             'affected' => $results->sum(static fn (RetentionExecutionResultData $result): int => $result->affectedRecords),
+        ]));
+        $this->components->info((string) __('capell-privacy-center::privacy.commands.apply_retention.contacts_cleared', [
+            'count' => $clearedContacts,
         ]));
 
         return self::SUCCESS;

@@ -4,7 +4,7 @@
     /** @var array<int, CookieCategory> $categories */
     /** @var array<int, CookieCategory> $granted */
     /** @var bool $policyChanged */
-    /** @var bool $globalPrivacyControl */
+    /** @var array<int, CookieCategory> $refusedBySignal */
 @endphp
 
 <section
@@ -20,8 +20,8 @@
         <p role="status">{{ __('capell-privacy-center::privacy.public.preferences.policy_changed') }}</p>
     @endif
 
-    @if ($globalPrivacyControl)
-        <p>{{ __('capell-privacy-center::privacy.public.preferences.global_privacy_control') }}</p>
+    @if ($refusedBySignal !== [])
+        <p>{{ __('capell-privacy-center::privacy.public.preferences.opt_out_signal', ['categories' => implode(', ', array_map(static fn (CookieCategory $category): string => $category->getLabel(), $refusedBySignal))]) }}</p>
     @endif
 
     <form
@@ -31,7 +31,7 @@
         @csrf
 
         @foreach ($categories as $category)
-            @php($blockedBySignal = $globalPrivacyControl && $category === CookieCategory::Marketing)
+            @php($blockedBySignal = in_array($category, $refusedBySignal, true))
             <label>
                 <input
                     type="checkbox"

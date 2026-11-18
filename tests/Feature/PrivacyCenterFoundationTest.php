@@ -208,11 +208,12 @@ it('refuses to mark an unlinked delete request fulfilled', function (): void {
         'submitted_at' => now(),
     ]);
 
-    expect(fn (): PrivacyRequest => MarkPrivacyRequestFulfilledAction::run($privacyRequest))
-        ->toThrow('A delete privacy request cannot be fulfilled without a resolvable subject.');
+    $result = MarkPrivacyRequestFulfilledAction::run($privacyRequest);
 
-    expect($privacyRequest->refresh()->status)->toBe(PrivacyRequestStatus::Processing)
-        ->and($privacyRequest->fulfilled_at)->toBeNull();
+    expect($result->status)->toBe(PrivacyRequestStatus::Processing)
+        ->and($result->fulfilled_at)->toBeNull()
+        ->and(data_get($result->workflow_payload, 'requires_subject_link'))->toBeTrue()
+        ->and(data_get($result->workflow_payload, 'erasure_completed'))->toBeFalse();
 });
 
 it('runs registered package erasers when anonymizing a privacy subject', function (): void {

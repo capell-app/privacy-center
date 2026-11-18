@@ -181,6 +181,7 @@ final class ApplyRetentionRuleAction
                 'subject_type' => null,
                 'subject_id' => null,
                 'email_hash' => null,
+                'requester_email' => null,
                 'workflow_payload' => null,
                 'metadata' => null,
                 'verification_evidence' => null,

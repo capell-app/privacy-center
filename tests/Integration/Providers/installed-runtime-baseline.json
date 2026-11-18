@@ -4,12 +4,12 @@
     "scenarios": {
         "default": {
             "source": {
-                "ref": "d0bb5c326a5d26c6a62fe3186626bf74b457961b",
-                "commit": "d0bb5c326a5d26c6a62fe3186626bf74b457961b",
+                "ref": "HEAD",
+                "commit": "bed0a35533692c884729078e1e2bd7abecea6580",
                 "providers": {
-                    "Providers/AdminServiceProvider.php": "5f28d82ae539a93db37d3c9fdcbe349f8fec076f553ab4518d2abeab62a90a3c",
+                    "Providers/AdminServiceProvider.php": "ff32d5bc83385436b96560810418231992571250e7180d1df5f52668d275515e",
                     "Providers/MigrationMetadataServiceProvider.php": "3d98b4f560a648f6fe29bc9797ababec9dae4c4c1582ea71735ec887f59e1a0a",
-                    "Providers/PrivacyCenterServiceProvider.php": "1cb7e1c9c80d386a5dd29190c0fde6c535e3a9baf85fbb691c44707767d2df98"
+                    "Providers/PrivacyCenterServiceProvider.php": "162565b58ff94ec91687f61c165fc721499a8196e6d44221d058ac415f6c303e"
                 },
                 "configure": null
             },
@@ -18,6 +18,18 @@
             ],
             "surfaces": {
                 "admin": [
+                    [
+                        "Capell\\Admin\\Data\\AdminSurfaceContributionData",
+                        {
+                            "class": "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
+                            "group": null,
+                            "key": "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
+                            "name": "default",
+                            "position": null,
+                            "tag": null,
+                            "type": "page"
+                        }
+                    ],
                     [
                         "Capell\\Admin\\Data\\AdminSurfaceContributionData",
                         {
@@ -80,6 +92,39 @@
                     ]
                 ],
                 "bindings": {
+                    "Capell\\Core\\Contracts\\Privacy\\ConsentDecisionProvider": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Capell\\Core\\Contracts\\Privacy\\ConsentDecisionProvider",
+                                "concrete": "Capell\\PrivacyCenter\\Support\\PrivacyCenterConsentDecisionProvider"
+                            }
+                        ],
+                        "shared": false
+                    },
+                    "Capell\\Core\\Contracts\\Privacy\\PrivacyReviewLedger": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Capell\\Core\\Contracts\\Privacy\\PrivacyReviewLedger",
+                                "concrete": "Capell\\PrivacyCenter\\Support\\PrivacyCenterReviewLedger"
+                            }
+                        ],
+                        "shared": false
+                    },
+                    "Capell\\Core\\Contracts\\Privacy\\PrivacyReviewResolutions": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Capell\\Core\\Contracts\\Privacy\\PrivacyReviewResolutions",
+                                "concrete": "Capell\\PrivacyCenter\\Support\\PrivacyCenterReviewResolutions"
+                            }
+                        ],
+                        "shared": false
+                    },
                     "Capell\\PrivacyCenter\\Support\\PrivacySubjectEraserRegistry": {
                         "concrete": [
                             "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
@@ -106,9 +151,11 @@
                 "commands": {
                     "capell:privacy-center-screenshot-fixture": "Capell\\PrivacyCenter\\Console\\Commands\\SeedPrivacyCenterScreenshotFixtureCommand",
                     "privacy:apply-retention": "Capell\\PrivacyCenter\\Console\\Commands\\ApplyRetentionRulesCommand",
+                    "privacy:notify-overdue": "Capell\\PrivacyCenter\\Console\\Commands\\NotifyOverduePrivacyRequestsCommand",
                     "privacy:purge-export-deliveries": "Capell\\PrivacyCenter\\Console\\Commands\\PurgePrivacyExportDeliveriesCommand",
                     "privacy:review-candidates": "Capell\\PrivacyCenter\\Console\\Commands\\ListPrivacyReviewCandidatesCommand",
-                    "privacy:review-resolve": "Capell\\PrivacyCenter\\Console\\Commands\\ResolvePrivacyReviewCandidateCommand"
+                    "privacy:review-resolve": "Capell\\PrivacyCenter\\Console\\Commands\\ResolvePrivacyReviewCandidateCommand",
+                    "privacy:scan-consent-scripts": "Capell\\PrivacyCenter\\Console\\Commands\\ScanConsentScriptsCommand"
                 },
                 "config-defaults": {
                     "capell-privacy-center.php": {
@@ -120,8 +167,22 @@
                         "exports.expires_after_hours": 168,
                         "exports.max_downloads": 3,
                         "hash_secret": "<secret>",
+                        "overdue_alerts.enabled": true,
+                        "overdue_alerts.recipients": [],
                         "overview_stats_cache_ttl_seconds": 300,
                         "privacy_request_due_days": 30,
+                        "request_contact_retention_days": 30,
+                        "request_intake.enabled": false,
+                        "request_intake.types": [
+                            "access",
+                            "delete",
+                            "rectify",
+                            "object"
+                        ],
+                        "request_intake.verification_expires_after_hours": 24,
+                        "request_subjects.email_column": "email",
+                        "request_subjects.model": null,
+                        "scanner.paths": "<path>",
                         "tables.consent_policies": "privacy_consent_policies",
                         "tables.consent_records": "privacy_consent_records",
                         "tables.export_deliveries": "privacy_export_deliveries",
@@ -145,8 +206,25 @@
                     "capell-privacy-center.exports.expires_after_hours",
                     "capell-privacy-center.exports.max_downloads",
                     "capell-privacy-center.hash_secret",
+                    "capell-privacy-center.overdue_alerts",
+                    "capell-privacy-center.overdue_alerts.enabled",
+                    "capell-privacy-center.overdue_alerts.recipients",
                     "capell-privacy-center.overview_stats_cache_ttl_seconds",
                     "capell-privacy-center.privacy_request_due_days",
+                    "capell-privacy-center.request_contact_retention_days",
+                    "capell-privacy-center.request_intake",
+                    "capell-privacy-center.request_intake.enabled",
+                    "capell-privacy-center.request_intake.types",
+                    "capell-privacy-center.request_intake.types.0",
+                    "capell-privacy-center.request_intake.types.1",
+                    "capell-privacy-center.request_intake.types.2",
+                    "capell-privacy-center.request_intake.types.3",
+                    "capell-privacy-center.request_intake.verification_expires_after_hours",
+                    "capell-privacy-center.request_subjects",
+                    "capell-privacy-center.request_subjects.email_column",
+                    "capell-privacy-center.request_subjects.model",
+                    "capell-privacy-center.scanner",
+                    "capell-privacy-center.scanner.paths",
                     "capell-privacy-center.tables",
                     "capell-privacy-center.tables.consent_policies",
                     "capell-privacy-center.tables.consent_records",
@@ -270,6 +348,24 @@
                         "Capell\\PrivacyCenter\\Health\\PrivacyCenterHealthCheck"
                     ]
                 ],
+                "middleware": {
+                    "groups": {
+                        "capell-frontend": [
+                            "Capell\\PrivacyCenter\\Http\\Middleware\\PrimeConsentPolicyVersion"
+                        ]
+                    }
+                },
+                "middleware-positions": {
+                    "groups": {
+                        "capell-frontend": [
+                            {
+                                "after": "frontend.anonymous_cacheable_render",
+                                "before": null,
+                                "entry": "Capell\\PrivacyCenter\\Http\\Middleware\\PrimeConsentPolicyVersion"
+                            }
+                        ]
+                    }
+                },
                 "models": {
                     "ConsentPolicy": "Capell\\PrivacyCenter\\Models\\ConsentPolicy",
                     "ConsentRecord": "Capell\\PrivacyCenter\\Models\\ConsentRecord",
@@ -395,6 +491,14 @@
                         "context"
                     ],
                     [
+                        "frontend-route-middleware",
+                        "frontend-middleware:Capell\\PrivacyCenter\\Http\\Middleware\\PrimeConsentPolicyVersion",
+                        "Capell\\PrivacyCenter\\Http\\Middleware\\PrimeConsentPolicyVersion",
+                        "Capell\\Frontend\\Support\\Routing\\FrontendRouteMiddlewareRegistry",
+                        "frontend",
+                        "context"
+                    ],
+                    [
                         "render-hook",
                         "consent-runtime",
                         "Capell\\PrivacyCenter\\Support\\RenderHooks\\ConsentRuntimeRenderHook",
@@ -424,12 +528,28 @@
                         "Capell\\PrivacyCenter\\Support\\RenderHooks\\ConsentBannerRenderHook",
                         "Capell\\Frontend\\Support\\Render\\FrontendHookRegistrar",
                         null,
+                        "context"
+                    ],
+                    [
+                        "admin-page",
+                        "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
+                        "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
                         "context"
                     ],
                     [
                         "admin-resource",
                         "resource:ConsentPolicy:default",
                         "Capell\\PrivacyCenter\\Filament\\Resources\\ConsentPolicies\\ConsentPolicyResource",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
+                    ],
+                    [
+                        "admin-page",
+                        "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
+                        "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
                         "Capell\\Admin\\Support\\CapellAdminManager",
                         "admin",
                         "context"
@@ -443,6 +563,14 @@
                         "context"
                     ],
                     [
+                        "admin-page",
+                        "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
+                        "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
+                    ],
+                    [
                         "admin-resource",
                         "resource:PolicyAcceptance:default",
                         "Capell\\PrivacyCenter\\Filament\\Resources\\PolicyAcceptances\\PolicyAcceptanceResource",
@@ -451,9 +579,25 @@
                         "context"
                     ],
                     [
+                        "admin-page",
+                        "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
+                        "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
+                    ],
+                    [
                         "admin-resource",
                         "resource:PrivacyRequest:default",
                         "Capell\\PrivacyCenter\\Filament\\Resources\\PrivacyRequests\\PrivacyRequestResource",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
+                    ],
+                    [
+                        "admin-page",
+                        "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
+                        "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
                         "Capell\\Admin\\Support\\CapellAdminManager",
                         "admin",
                         "context"
@@ -468,6 +612,13 @@
                     ]
                 ],
                 "receipts": {
+                    "admin-page": [
+                        [
+                            "admin-page",
+                            "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
+                            "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster"
+                        ]
+                    ],
                     "admin-resource": [
                         [
                             "admin-resource",
@@ -493,6 +644,13 @@
                             "admin-resource",
                             "resource:RetentionRule:default",
                             "Capell\\PrivacyCenter\\Filament\\Resources\\RetentionRules\\RetentionRuleResource"
+                        ]
+                    ],
+                    "frontend-route-middleware": [
+                        [
+                            "frontend-route-middleware",
+                            "frontend-middleware:Capell\\PrivacyCenter\\Http\\Middleware\\PrimeConsentPolicyVersion",
+                            "Capell\\PrivacyCenter\\Http\\Middleware\\PrimeConsentPolicyVersion"
                         ]
                     ],
                     "model": [
@@ -563,6 +721,20 @@
                 "registries": {
                     "Capell\\Admin\\Support\\AdminSurfaceContributionRegistry": {
                         "contributions": {
+                            "page": {
+                                "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster": [
+                                    "Capell\\Admin\\Data\\AdminSurfaceContributionData",
+                                    {
+                                        "class": "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
+                                        "group": null,
+                                        "key": "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
+                                        "name": "default",
+                                        "position": null,
+                                        "tag": null,
+                                        "type": "page"
+                                    }
+                                ]
+                            },
                             "resource": {
                                 "resource:ConsentPolicy:default": [
                                     "Capell\\Admin\\Data\\AdminSurfaceContributionData",
@@ -708,6 +880,11 @@
                                 ]
                             ]
                         }
+                    },
+                    "Capell\\Frontend\\Support\\Routing\\FrontendRouteMiddlewareRegistry": {
+                        "middleware": [
+                            "Capell\\PrivacyCenter\\Http\\Middleware\\PrimeConsentPolicyVersion"
+                        ]
                     }
                 },
                 "routes": [
@@ -735,6 +912,75 @@
                             "domain": null,
                             "prefix": "privacy/consent",
                             "where": []
+                        }
+                    ],
+                    [
+                        "capell-privacy-center.requests.show",
+                        "privacy/requests",
+                        ["GET", "HEAD"],
+                        ["web"],
+                        "Capell\\PrivacyCenter\\Http\\Controllers\\PrivacyRequestIntakeController@show",
+                        {
+                            "as": "capell-privacy-center.requests.show",
+                            "domain": null,
+                            "prefix": "privacy/requests",
+                            "where": []
+                        }
+                    ],
+                    [
+                        "capell-privacy-center.requests.store",
+                        "privacy/requests",
+                        ["POST"],
+                        [
+                            "web",
+                            "throttle:capell-privacy-center-request-intake"
+                        ],
+                        "Capell\\PrivacyCenter\\Http\\Controllers\\PrivacyRequestIntakeController@store",
+                        {
+                            "as": "capell-privacy-center.requests.store",
+                            "domain": null,
+                            "prefix": "privacy/requests",
+                            "where": []
+                        }
+                    ],
+                    [
+                        "capell-privacy-center.requests.verify",
+                        "privacy/requests/verify/{reference}/{token}",
+                        ["GET", "HEAD"],
+                        [
+                            "web",
+                            "signed",
+                            "throttle:capell-privacy-center-request-verify"
+                        ],
+                        "Capell\\PrivacyCenter\\Http\\Controllers\\PrivacyRequestVerificationController@show",
+                        {
+                            "as": "capell-privacy-center.requests.verify",
+                            "domain": null,
+                            "prefix": "privacy/requests",
+                            "where": {
+                                "reference": "PR-[0-9A-Z]{26}",
+                                "token": "[0-9A-Za-z]{64}"
+                            }
+                        }
+                    ],
+                    [
+                        "capell-privacy-center.requests.confirm",
+                        "privacy/requests/verify/{reference}/{token}",
+                        ["POST"],
+                        [
+                            "web",
+                            "signed",
+                            "throttle:capell-privacy-center-request-verify"
+                        ],
+                        "Capell\\PrivacyCenter\\Http\\Controllers\\PrivacyRequestVerificationController@confirm",
+                        {
+                            "as": "capell-privacy-center.requests.confirm",
+                            "domain": null,
+                            "prefix": "privacy/requests",
+                            "where": {
+                                "reference": "PR-[0-9A-Z]{26}",
+                                "token": "[0-9A-Za-z]{64}"
+                            }
                         }
                     ],
                     [
@@ -779,6 +1025,13 @@
                         null
                     ],
                     [
+                        "'<php>' 'artisan' privacy:notify-overdue",
+                        "0 0 * * *",
+                        null,
+                        true,
+                        null
+                    ],
+                    [
                         "'<php>' 'artisan' privacy:purge-export-deliveries",
                         "0 * * * *",
                         null,
@@ -786,12 +1039,44 @@
                         null
                     ]
                 ],
+                "tagged-consumers": {
+                    "capell.site_schema.extenders": [
+                        "Capell\\PrivacyCenter\\Filament\\Extenders\\PrivacyCenterSiteSchemaExtender"
+                    ]
+                },
+                "tags": {
+                    "capell.site_schema.extenders": [
+                        "Capell\\PrivacyCenter\\Filament\\Extenders\\PrivacyCenterSiteSchemaExtender"
+                    ]
+                },
                 "views": {
                     "capell-privacy-center": ["<package>/resources/views"]
                 }
             },
             "uninstalledSurfaces": {
                 "bindings": {
+                    "Capell\\Core\\Contracts\\Privacy\\PrivacyReviewLedger": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Capell\\Core\\Contracts\\Privacy\\PrivacyReviewLedger",
+                                "concrete": "Capell\\PrivacyCenter\\Support\\PrivacyCenterReviewLedger"
+                            }
+                        ],
+                        "shared": false
+                    },
+                    "Capell\\Core\\Contracts\\Privacy\\PrivacyReviewResolutions": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Capell\\Core\\Contracts\\Privacy\\PrivacyReviewResolutions",
+                                "concrete": "Capell\\PrivacyCenter\\Support\\PrivacyCenterReviewResolutions"
+                            }
+                        ],
+                        "shared": false
+                    },
                     "Capell\\PrivacyCenter\\Support\\PrivacySubjectEraserRegistry": {
                         "concrete": [
                             "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
@@ -818,9 +1103,11 @@
                 "commands": {
                     "capell:privacy-center-screenshot-fixture": "Capell\\PrivacyCenter\\Console\\Commands\\SeedPrivacyCenterScreenshotFixtureCommand",
                     "privacy:apply-retention": "Capell\\PrivacyCenter\\Console\\Commands\\ApplyRetentionRulesCommand",
+                    "privacy:notify-overdue": "Capell\\PrivacyCenter\\Console\\Commands\\NotifyOverduePrivacyRequestsCommand",
                     "privacy:purge-export-deliveries": "Capell\\PrivacyCenter\\Console\\Commands\\PurgePrivacyExportDeliveriesCommand",
                     "privacy:review-candidates": "Capell\\PrivacyCenter\\Console\\Commands\\ListPrivacyReviewCandidatesCommand",
-                    "privacy:review-resolve": "Capell\\PrivacyCenter\\Console\\Commands\\ResolvePrivacyReviewCandidateCommand"
+                    "privacy:review-resolve": "Capell\\PrivacyCenter\\Console\\Commands\\ResolvePrivacyReviewCandidateCommand",
+                    "privacy:scan-consent-scripts": "Capell\\PrivacyCenter\\Console\\Commands\\ScanConsentScriptsCommand"
                 },
                 "config-defaults": {
                     "capell-privacy-center.php": {
@@ -832,8 +1119,22 @@
                         "exports.expires_after_hours": 168,
                         "exports.max_downloads": 3,
                         "hash_secret": "<secret>",
+                        "overdue_alerts.enabled": true,
+                        "overdue_alerts.recipients": [],
                         "overview_stats_cache_ttl_seconds": 300,
                         "privacy_request_due_days": 30,
+                        "request_contact_retention_days": 30,
+                        "request_intake.enabled": false,
+                        "request_intake.types": [
+                            "access",
+                            "delete",
+                            "rectify",
+                            "object"
+                        ],
+                        "request_intake.verification_expires_after_hours": 24,
+                        "request_subjects.email_column": "email",
+                        "request_subjects.model": null,
+                        "scanner.paths": "<path>",
                         "tables.consent_policies": "privacy_consent_policies",
                         "tables.consent_records": "privacy_consent_records",
                         "tables.export_deliveries": "privacy_export_deliveries",
@@ -857,8 +1158,25 @@
                     "capell-privacy-center.exports.expires_after_hours",
                     "capell-privacy-center.exports.max_downloads",
                     "capell-privacy-center.hash_secret",
+                    "capell-privacy-center.overdue_alerts",
+                    "capell-privacy-center.overdue_alerts.enabled",
+                    "capell-privacy-center.overdue_alerts.recipients",
                     "capell-privacy-center.overview_stats_cache_ttl_seconds",
                     "capell-privacy-center.privacy_request_due_days",
+                    "capell-privacy-center.request_contact_retention_days",
+                    "capell-privacy-center.request_intake",
+                    "capell-privacy-center.request_intake.enabled",
+                    "capell-privacy-center.request_intake.types",
+                    "capell-privacy-center.request_intake.types.0",
+                    "capell-privacy-center.request_intake.types.1",
+                    "capell-privacy-center.request_intake.types.2",
+                    "capell-privacy-center.request_intake.types.3",
+                    "capell-privacy-center.request_intake.verification_expires_after_hours",
+                    "capell-privacy-center.request_subjects",
+                    "capell-privacy-center.request_subjects.email_column",
+                    "capell-privacy-center.request_subjects.model",
+                    "capell-privacy-center.scanner",
+                    "capell-privacy-center.scanner.paths",
                     "capell-privacy-center.tables",
                     "capell-privacy-center.tables.consent_policies",
                     "capell-privacy-center.tables.consent_records",

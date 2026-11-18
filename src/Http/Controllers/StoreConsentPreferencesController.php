@@ -9,7 +9,8 @@ use Capell\PrivacyCenter\Actions\SaveConsentPreferencesAction;
 use Capell\PrivacyCenter\Data\ConsentPreferencesData;
 use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Support\ConsentCookie;
-use Capell\PrivacyCenter\Support\GlobalPrivacyControl;
+use Capell\PrivacyCenter\Support\ConsentOptOutSignal;
+use Capell\PrivacyCenter\Support\ConsentSignalCookies;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,21 +32,23 @@ final class StoreConsentPreferencesController
             ConsentPreferencesData::from($validated),
             ConsentCookie::decode($request->cookie(ConsentCookie::NAME)),
             ResolveConsentSiteIdAction::run($request),
-            GlobalPrivacyControl::requested($request),
+            ConsentOptOutSignal::fromRequest($request),
             $surface,
         );
 
-        $cookie = ConsentCookie::make($state);
+        $cookies = array_filter([ConsentCookie::expireDomainWide(), ConsentCookie::make($state), ...ConsentSignalCookies::forState($state)]);
 
-        if ($request->expectsJson()) {
-            return response()->json([
+        $response = $request->expectsJson()
+            ? response()->json([
                 'version' => $state->policyVersion ?? '',
                 'granted' => $state->grantedValues(),
-            ])->withCookie($cookie);
+            ])
+            : to_route('capell-privacy-center.consent.show')->with('capell_privacy_center_consent_saved', true);
+
+        foreach ($cookies as $cookie) {
+            $response->withCookie($cookie);
         }
 
-        return to_route('capell-privacy-center.consent.show')
-            ->with('capell_privacy_center_consent_saved', true)
-            ->withCookie($cookie);
+        return $response;
     }
 }

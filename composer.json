@@ -1,13 +1,13 @@
 {
     "name": "capell-app/privacy-center",
-    "description": "The compliance backbone for Capell CMS: cookie consent, policy acceptances, retention rules, and GDPR/CCPA subject requests in one auditable ledger.",
+    "description": "Cookie banner, recorded consent choices and a data request queue with deadlines and daily overdue alerts for Capell sites.",
     "type": "library",
     "license": "proprietary",
     "homepage": "https://github.com/capell-app/privacy-center",
     "require": {
         "php": "^8.4",
         "capell-app/admin": "^1.0.66",
-        "capell-app/core": "^1.0.75",
+        "capell-app/core": "^1.0.78",
         "capell-app/frontend": "^1.0.72",
         "filament/filament": "^5.7.6",
         "filament/support": "^5.7.6",

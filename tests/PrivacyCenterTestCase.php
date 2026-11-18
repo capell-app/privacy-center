@@ -156,7 +156,9 @@ class PrivacyCenterTestCase extends OrchestraTestCase
         Schema::create('privacy_center_test_subjects', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
+            $table->string('email')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('privacy_center_test_consent_sources', function (Blueprint $table): void {

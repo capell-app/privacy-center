@@ -7,7 +7,10 @@ use Capell\PrivacyCenter\Enums\ConsentDecision;
 use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Tests\PrivacyCenterTestCase;
+use Illuminate\Contracts\Encryption\Encrypter;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpFoundation\Cookie;
 
 uses(PrivacyCenterTestCase::class);
 
@@ -83,4 +86,88 @@ it('builds consent records from a public preference payload', function (): void 
         ->and($decisions[CookieCategory::Analytics->value] ?? null)->toBe(ConsentDecision::Granted)
         ->and($decisions[CookieCategory::Preferences->value] ?? null)->toBe(ConsentDecision::Granted)
         ->and($decisions[CookieCategory::Marketing->value] ?? null)->toBe(ConsentDecision::Denied);
+});
+
+it('publishes a plain signal cookie for each granted category and withdraws the others', function (): void {
+    $response = $this->post(route('capell-privacy-center.consent.store'), [
+        'categories' => [CookieCategory::Analytics->value],
+    ]);
+
+    $cookies = collect($response->headers->getCookies())->keyBy(static fn (Cookie $cookie): string => $cookie->getName());
+    $analytics = $cookies->get('capell_consent_analytics');
+    $marketing = $cookies->get('capell_consent_marketing');
+
+    expect($analytics)->toBeInstanceOf(Cookie::class)
+        ->and($analytics?->getValue())->toBe('granted')
+        ->and($analytics?->isHttpOnly())->toBeFalse()
+        ->and($analytics?->getSameSite())->toBe(Cookie::SAMESITE_LAX)
+        ->and($marketing)->toBeInstanceOf(Cookie::class)
+        ->and($marketing?->isCleared())->toBeTrue()
+        ->and($cookies->has('capell_consent_essential'))->toBeFalse();
+});
+
+it('keeps the signal cookies host-only when a session domain is configured, and also withdraws any domain-wide copy', function (): void {
+    config()->set('session.domain', '.example.test');
+
+    $response = $this->post(route('capell-privacy-center.consent.store'), [
+        'categories' => [CookieCategory::Analytics->value],
+    ]);
+
+    $signals = collect($response->headers->getCookies())
+        ->filter(static fn (Cookie $cookie): bool => str_starts_with($cookie->getName(), 'capell_consent_'));
+    $hostOnly = $signals->filter(static fn (Cookie $cookie): bool => $cookie->getDomain() === null)->keyBy(static fn (Cookie $cookie): string => $cookie->getName());
+    $domainWide = $signals->filter(static fn (Cookie $cookie): bool => $cookie->getDomain() !== null);
+
+    expect($hostOnly->get('capell_consent_analytics')?->getValue())->toBe('granted')
+        ->and($hostOnly->get('capell_consent_marketing')?->isCleared())->toBeTrue()
+        ->and($domainWide->every(static fn (Cookie $cookie): bool => $cookie->isCleared() && $cookie->getDomain() === '.example.test'))->toBeTrue()
+        ->and($domainWide->map(static fn (Cookie $cookie): string => $cookie->getName())->sort()->values()->all())
+        ->toBe(['capell_consent_functional', 'capell_consent_marketing', 'capell_consent_preferences']);
+});
+
+it('keeps the consent cookie host-only when a session domain is configured, and expires any domain-wide copy', function (): void {
+    config()->set('session.domain', '.example.test');
+
+    $response = $this->post(route('capell-privacy-center.consent.store'), [
+        'categories' => [CookieCategory::Analytics->value],
+    ]);
+
+    $consent = collect($response->headers->getCookies())
+        ->filter(static fn (Cookie $cookie): bool => $cookie->getName() === 'capell_privacy_consent');
+    $current = $consent->first(static fn (Cookie $cookie): bool => ! $cookie->isCleared());
+    $domainWide = $consent->first(static fn (Cookie $cookie): bool => $cookie->getDomain() !== null);
+
+    expect($current?->getDomain())->toBeNull()
+        ->and($domainWide?->isCleared())->toBeTrue()
+        ->and($domainWide?->getDomain())->toBe('.example.test');
+});
+
+it('lets the consent cookie live for 180 days by default', function (): void {
+    expect(config('capell-privacy-center.consent.cookie_lifetime_days'))->toBe(180);
+
+    $response = $this->post(route('capell-privacy-center.consent.store'), [
+        'categories' => [CookieCategory::Analytics->value],
+    ]);
+
+    $consent = collect($response->headers->getCookies())
+        ->first(static fn (Cookie $cookie): bool => $cookie->getName() === 'capell_privacy_consent' && ! $cookie->isCleared());
+
+    expect($consent?->getExpiresTime())->toBeGreaterThan(time() + 179 * 86400)->toBeLessThan(time() + 181 * 86400);
+});
+
+it('withdraws the marketing signal under Global Privacy Control even when marketing was chosen', function (): void {
+    $response = $this->withHeader('Sec-GPC', '1')->post(route('capell-privacy-center.consent.store'), [
+        'categories' => [CookieCategory::Marketing->value],
+    ]);
+
+    $marketing = collect($response->headers->getCookies())->first(static fn (Cookie $cookie): bool => $cookie->getName() === 'capell_consent_marketing');
+
+    expect($marketing?->isCleared())->toBeTrue();
+});
+
+it('leaves the signal cookies unencrypted so cached pages and other packages can read them', function (): void {
+    $middleware = new EncryptCookies(app(Encrypter::class));
+
+    expect($middleware->isDisabled('capell_consent_analytics'))->toBeTrue()
+        ->and($middleware->isDisabled('capell_consent_marketing'))->toBeTrue();
 });

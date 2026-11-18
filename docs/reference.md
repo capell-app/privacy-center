@@ -6,10 +6,10 @@ Developer reference for `capell-app/privacy-center`. Start with the [README](../
 
 ## Package Details
 
-Privacy Centre is an **Available**, **Schema-owning** Capell package in the **Capell Security & Compliance** product group. It ships as `capell-app/privacy-center` and extends these surfaces: admin, console, frontend.
+Privacy Centre is an **Available** Capell package in the **Capell Security & Compliance** product group. It ships as `capell-app/privacy-center` and extends these surfaces: admin, console, frontend.
 
 - Status: Available
-- Tier: premium
+- Tier: paid
 - Bundle: security-compliance
 - Composer package: `capell-app/privacy-center`
 - Namespace: `Capell\PrivacyCenter`
@@ -42,6 +42,9 @@ Privacy Centre is an **Available**, **Schema-owning** Capell package in the **Ca
 - `packages/privacy-center/database/migrations/2026_11_01_000001_add_verification_audit_to_privacy_requests_table.php`
 - `packages/privacy-center/database/migrations/2026_11_04_000001_add_consent_id_to_privacy_consent_records_table.php`
 - `packages/privacy-center/database/migrations/2026_11_04_000002_create_privacy_export_deliveries_table.php`
+- `packages/privacy-center/database/migrations/2026_11_11_000001_rename_unprefixed_privacy_export_deliveries_table.php`
+- `packages/privacy-center/database/migrations/2026_11_12_000001_add_overdue_notified_at_to_privacy_requests_table.php`
+- `packages/privacy-center/database/migrations/2026_11_12_000002_add_requester_email_to_privacy_requests_table.php`
 
 ### Models
 
@@ -57,6 +60,8 @@ Privacy Centre is an **Available**, **Schema-owning** Capell package in the **Ca
 ### Filament classes
 
 - `ReviewPrivacyRequestAction`
+- `PrivacyCenterCluster`
+- `PrivacyCenterSiteSchemaExtender`
 - `ConsentPolicyResource`
 - `CreateConsentPolicy`
 - `EditConsentPolicy`
@@ -97,10 +102,15 @@ Privacy Centre is an **Available**, **Schema-owning** Capell package in the **Ca
 - `BuildPrivacyCenterOverviewStatsAction`
 - `BuildPrivacyExportAction`
 - `BuildPrivacyRequestReviewAction`
+- `ClearPrivacyRequestContactsAction`
+- `ClosePrivacyRequestWithoutMatchAction`
 - `CreatePrivacyExportDeliveryAction`
 - `CreateRetentionRuleAction`
+- `LinkPrivacyRequestSubjectAction`
 - `MarkPrivacyRequestFulfilledAction`
 - `MarkPrivacyRequestVerifiedAction`
+- `NotifyOverduePrivacyRequestsAction`
+- `NotifyPrivacyRequesterOfCompletionAction`
 - `OpenPrivacyRequestAction`
 - `PurgePrivacyExportDeliveriesAction`
 - `RecordConsentAction`
@@ -112,17 +122,24 @@ Privacy Centre is an **Available**, **Schema-owning** Capell package in the **Ca
 - `RejectPrivacyRequestAction`
 - `ResolveConsentSiteIdAction`
 - `ResolveCurrentCookiePolicyAction`
+- `ResolveCurrentCookiePolicyVersionAction`
 - `ResolvePrivacyReviewCandidateAction`
 - `SaveConsentPreferencesAction`
+- `ScanConsentScriptsAction`
 - `SeedPrivacyCenterScreenshotFixtureAction`
 - `SubmitPrivacyRequestReviewAction`
+- `SubmitPublicPrivacyRequestAction`
+- `VerifyPublicPrivacyRequestAction`
 
 ### Data objects
 
 - `ConsentPolicyData`
 - `ConsentPreferencesData`
 - `ConsentRecordData`
+- `ConsentScriptFindingData`
+- `ConsentScriptInventoryData`
 - `ConsentStateData`
+- `OverduePrivacyRequestAlertResultData`
 - `PolicyAcceptanceData`
 - `PrivacyExportData`
 - `PrivacyExportDeliveryLinkData`
@@ -130,15 +147,18 @@ Privacy Centre is an **Available**, **Schema-owning** Capell package in the **Ca
 - `PrivacyReviewCandidateData`
 - `PrivacyReviewDecisionData`
 - `PrivacyReviewItemData`
+- `PublicPrivacyRequestData`
 - `RetentionExecutionResultData`
 - `RetentionRuleData`
 
 ### Command signatures
 
 - `privacy:apply-retention`
+- `privacy:notify-overdue`
 - `privacy:purge-export-deliveries`
 - `privacy:review-candidates`
 - `privacy:review-resolve`
+- `privacy:scan-consent-scripts`
 
 ### Manifest action API
 
@@ -154,22 +174,28 @@ Privacy Centre is an **Available**, **Schema-owning** Capell package in the **Ca
 - `recordConsent: Capell\PrivacyCenter\Actions\RecordConsentAction`
 - `recordPolicyAcceptance: Capell\PrivacyCenter\Actions\RecordPolicyAcceptanceAction`
 - `registerConsentPolicy: Capell\PrivacyCenter\Actions\RegisterConsentPolicyAction`
+- `submitPublicPrivacyRequest: Capell\PrivacyCenter\Actions\SubmitPublicPrivacyRequestAction`
+- `verifyPublicPrivacyRequest: Capell\PrivacyCenter\Actions\VerifyPublicPrivacyRequestAction`
 
 ### Scheduled commands
 
 - `privacy:apply-retention (daily; package registered)`
+- `privacy:notify-overdue (daily; package registered)`
 - `privacy:purge-export-deliveries (hourly; package registered)`
 
 ### Console command classes
 
 - `ApplyRetentionRulesCommand`
 - `ListPrivacyReviewCandidatesCommand`
+- `NotifyOverduePrivacyRequestsCommand`
 - `PurgePrivacyExportDeliveriesCommand`
 - `ResolvePrivacyReviewCandidateCommand`
+- `ScanConsentScriptsCommand`
 - `SeedPrivacyCenterScreenshotFixtureCommand`
 
 ### Manifest contributions
 
+- `admin-page: Capell\PrivacyCenter\Manifest\PrivacyCenterClusterContribution`
 - `admin-resource: Capell\PrivacyCenter\Manifest\ConsentPolicyResourceContribution`
 - `admin-resource: Capell\PrivacyCenter\Manifest\ConsentRecordResourceContribution`
 - `admin-resource: Capell\PrivacyCenter\Manifest\PolicyAcceptanceResourceContribution`
@@ -183,7 +209,9 @@ Privacy Centre is an **Available**, **Schema-owning** Capell package in the **Ca
 - `render-hook: Capell\PrivacyCenter\Manifest\PrivacyCenterRenderHookContribution`
 - `route: Capell\PrivacyCenter\Manifest\PrivacyCenterRoutesContribution`
 - `scheduled-job: Capell\PrivacyCenter\Manifest\PrivacyExportPurgeScheduleContribution`
+- `scheduled-job: Capell\PrivacyCenter\Manifest\PrivacyOverdueAlertScheduleContribution`
 - `scheduled-job: Capell\PrivacyCenter\Manifest\PrivacyRetentionScheduleContribution`
+- `schema-extender: Capell\PrivacyCenter\Manifest\PrivacyCenterSiteSchemaExtenderContribution`
 
 ### Health checks
 
@@ -194,6 +222,8 @@ Privacy Centre is an **Available**, **Schema-owning** Capell package in the **Ca
 - `packages/privacy-center/resources/views/consent/banner.blade.php`
 - `packages/privacy-center/resources/views/consent/preferences.blade.php`
 - `packages/privacy-center/resources/views/filament/review-candidates.blade.php`
+- `packages/privacy-center/resources/views/requests/intake.blade.php`
+- `packages/privacy-center/resources/views/requests/verify.blade.php`
 
 ### Cache tags
 
@@ -205,7 +235,7 @@ Privacy Centre is an **Available**, **Schema-owning** Capell package in the **Ca
 - Required tables: `privacy_consent_policies`, `privacy_consent_records`, `privacy_policy_acceptances`, `privacy_retention_rules`, `privacy_requests`, `privacy_review_candidates`, `privacy_review_deliveries`, `privacy_export_deliveries`.
 - Models: `ConsentPolicy`, `ConsentRecord`, `PolicyAcceptance`, `PrivacyExportDelivery`, `PrivacyRequest`, `PrivacyReviewCandidate`, `PrivacyReviewDelivery`, `RetentionRule`.
 - Core record references in migrations: `sites via site_id`.
-- Migration files: `2026_05_31_000001_create_privacy_consent_policies_table.php`, `2026_05_31_000002_create_privacy_consent_records_table.php`, `2026_05_31_000003_create_privacy_policy_acceptances_table.php`, `2026_05_31_000004_create_privacy_retention_rules_table.php`, `2026_05_31_000005_create_privacy_requests_table.php`, `2026_10_04_000001_remove_implicit_timestamp_updates_from_privacy_center_privacy_consent_records.php`, `2026_10_04_000002_remove_implicit_timestamp_updates_from_privacy_center_privacy_policy_acceptances.php`, `2026_10_04_000003_remove_implicit_timestamp_updates_from_privacy_center_privacy_requests.php`, `2026_10_21_000001_create_privacy_review_candidates_table.php`, `2026_10_21_000002_create_privacy_review_deliveries_table.php`, `2026_11_01_000001_add_verification_audit_to_privacy_requests_table.php`, `2026_11_04_000001_add_consent_id_to_privacy_consent_records_table.php`, `2026_11_04_000002_create_privacy_export_deliveries_table.php`.
+- Migration files: `2026_05_31_000001_create_privacy_consent_policies_table.php`, `2026_05_31_000002_create_privacy_consent_records_table.php`, `2026_05_31_000003_create_privacy_policy_acceptances_table.php`, `2026_05_31_000004_create_privacy_retention_rules_table.php`, `2026_05_31_000005_create_privacy_requests_table.php`, `2026_10_04_000001_remove_implicit_timestamp_updates_from_privacy_center_privacy_consent_records.php`, `2026_10_04_000002_remove_implicit_timestamp_updates_from_privacy_center_privacy_policy_acceptances.php`, `2026_10_04_000003_remove_implicit_timestamp_updates_from_privacy_center_privacy_requests.php`, `2026_10_21_000001_create_privacy_review_candidates_table.php`, `2026_10_21_000002_create_privacy_review_deliveries_table.php`, `2026_11_01_000001_add_verification_audit_to_privacy_requests_table.php`, `2026_11_04_000001_add_consent_id_to_privacy_consent_records_table.php`, `2026_11_04_000002_create_privacy_export_deliveries_table.php`, `2026_11_11_000001_rename_unprefixed_privacy_export_deliveries_table.php`, `2026_11_12_000001_add_overdue_notified_at_to_privacy_requests_table.php`, `2026_11_12_000002_add_requester_email_to_privacy_requests_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: migrations declare cascade-on-delete relationships and null-on-delete relationships; retention is scheduled through `privacy:apply-retention` (daily; registered by the package provider) and `privacy:purge-export-deliveries` (hourly; registered by the package provider).
 

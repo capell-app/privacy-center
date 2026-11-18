@@ -205,6 +205,38 @@ function runRegisterConsentPolicy(\Capell\PrivacyCenter\Data\ConsentPolicyData $
 }
 ```
 
+## Action `submitPublicPrivacyRequest`
+
+<!-- example: action submitPublicPrivacyRequest -->
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace App\CapellExamples\PrivacyCenter;
+
+function runSubmitPublicPrivacyRequest(\Capell\PrivacyCenter\Data\PublicPrivacyRequestData $data): void
+{
+    \Capell\PrivacyCenter\Actions\SubmitPublicPrivacyRequestAction::run($data);
+}
+```
+
+## Action `verifyPublicPrivacyRequest`
+
+<!-- example: action verifyPublicPrivacyRequest -->
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace App\CapellExamples\PrivacyCenter;
+
+function runVerifyPublicPrivacyRequest(string $reference, string $token, int $siteId, ?string $ip = null): ?\Capell\PrivacyCenter\Models\PrivacyRequest
+{
+    return \Capell\PrivacyCenter\Actions\VerifyPublicPrivacyRequestAction::run($reference, $token, $siteId, $ip);
+}
+```
+
 ## Durable manual review
 
 `PrivacySubjectEraserRegistry::register($key, $eraser, $requiresReview = null, $honoursRetainedScopes = false, $prepareErasure = null)` accepts a review callback returning `bool|iterable<PrivacyReviewCandidateData>`. Existing registrations without a callback behave as before. A boolean `true` becomes an `unscoped` candidate; structured callbacks return the registered contributor key, candidate morph type, positive integer ID, reason (`email_match`, `foreign_descendant`, or `external_copy` for a copy held by another system) and optional site ID. Do not write `PrivacyReviewCandidate` directly. Registration uses `RegisterPrivacyReviewCandidatesAction` and preserves resolutions during re-detection.

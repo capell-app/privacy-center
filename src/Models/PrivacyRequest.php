@@ -10,6 +10,7 @@ use Capell\PrivacyCenter\Enums\PrivacyRequestType;
 use Capell\PrivacyCenter\Enums\PrivacyVerificationMethod;
 use Capell\PrivacyCenter\Support\PrivacyCenterOverviewStatsCache;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -29,8 +30,10 @@ use Override;
  * @property PrivacyRequestType $type
  * @property PrivacyRequestStatus $status
  * @property string|null $email_hash
+ * @property string|null $requester_email
  * @property CarbonImmutable $submitted_at
  * @property CarbonImmutable|null $due_at
+ * @property CarbonImmutable|null $overdue_notified_at
  * @property CarbonImmutable|null $verified_at
  * @property string|null $verified_by_type
  * @property int|null $verified_by_id
@@ -61,8 +64,10 @@ class PrivacyRequest extends Model
         'type',
         'status',
         'email_hash',
+        'requester_email',
         'submitted_at',
         'due_at',
+        'overdue_notified_at',
         'verified_at',
         'verified_by_type',
         'verified_by_id',
@@ -100,11 +105,31 @@ class PrivacyRequest extends Model
     }
 
     /**
+     * Requests whose deadline has passed and which are still being handled. This is the one
+     * definition of "overdue" used by the admin filter and the overdue alert.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeOverdue(Builder $query, ?CarbonInterface $now = null): void
+    {
+        $query
+            ->whereNotNull('due_at')
+            ->where('due_at', '<', $now ?? now())
+            // The clock has not started until the requester is verified, whatever due_at holds.
+            ->whereNotIn('status', [
+                PrivacyRequestStatus::Fulfilled->value,
+                PrivacyRequestStatus::Rejected->value,
+                PrivacyRequestStatus::Cancelled->value,
+                PrivacyRequestStatus::Verifying->value,
+            ]);
+    }
+
+    /**
      * @return MorphTo<Model, $this>
      */
     public function subject(): MorphTo
     {
-        return $this->morphTo();
+        return $this->morphTo()->withTrashed();
     }
 
     #[Override]
@@ -147,12 +172,16 @@ class PrivacyRequest extends Model
             'status' => PrivacyRequestStatus::class,
             'submitted_at' => 'immutable_datetime',
             'due_at' => 'immutable_datetime',
+            'overdue_notified_at' => 'immutable_datetime',
             'verified_at' => 'immutable_datetime',
             'verification_method' => PrivacyVerificationMethod::class,
             'fulfilled_at' => 'immutable_datetime',
             'rejected_at' => 'immutable_datetime',
             'workflow_payload' => 'array',
             'metadata' => 'array',
+            // The address the request is answered at; ClearPrivacyRequestContactsAction removes it
+            // once the request has closed or its confirmation link expired.
+            'requester_email' => 'encrypted',
         ];
     }
 

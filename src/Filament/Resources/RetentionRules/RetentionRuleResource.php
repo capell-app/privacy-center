@@ -9,6 +9,7 @@ use Capell\Core\Facades\CapellCore;
 use Capell\PrivacyCenter\Actions\ApplyRetentionRuleAction;
 use Capell\PrivacyCenter\Data\RetentionExecutionResultData;
 use Capell\PrivacyCenter\Enums\RetentionAction;
+use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
 use Capell\PrivacyCenter\Filament\Resources\RetentionRules\Pages\CreateRetentionRule;
 use Capell\PrivacyCenter\Filament\Resources\RetentionRules\Pages\EditRetentionRule;
 use Capell\PrivacyCenter\Filament\Resources\RetentionRules\Pages\ListRetentionRules;
@@ -37,7 +38,9 @@ use Override;
 
 final class RetentionRuleResource extends Resource
 {
-    protected static ?string $slug = 'privacy-center/retention-rules';
+    protected static ?string $cluster = PrivacyCenterCluster::class;
+
+    protected static ?string $slug = 'retention-rules';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
 
@@ -90,12 +93,6 @@ final class RetentionRuleResource extends Resource
     public static function getModel(): string
     {
         return RetentionRule::class;
-    }
-
-    #[Override]
-    public static function getNavigationGroup(): string
-    {
-        return __('capell-privacy-center::privacy.admin.navigation_group');
     }
 
     #[Override]

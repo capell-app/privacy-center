@@ -10,6 +10,7 @@ use Capell\PrivacyCenter\Data\ConsentStateData;
 use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Models\ConsentPolicy;
 use Capell\PrivacyCenter\Models\ConsentRecord;
+use Capell\PrivacyCenter\Support\ConsentOptOutSignal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -20,7 +21,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
  * site, the cookie policy version shown and the visitor's consent ID. Saving the same
  * choice again under the same version adds no rows.
  *
- * @method static ConsentStateData run(ConsentPreferencesData $preferences, ?ConsentStateData $previous, ?int $siteId, bool $globalPrivacyControl = false, string $surface = 'public_preferences')
+ * @method static ConsentStateData run(ConsentPreferencesData $preferences, ?ConsentStateData $previous, ?int $siteId, ?ConsentOptOutSignal $optOutSignal = null, string $surface = 'public_preferences')
  */
 final class SaveConsentPreferencesAction
 {
@@ -31,17 +32,18 @@ final class SaveConsentPreferencesAction
         ConsentPreferencesData $preferences,
         ?ConsentStateData $previous,
         ?int $siteId,
-        bool $globalPrivacyControl = false,
+        ?ConsentOptOutSignal $optOutSignal = null,
         string $surface = 'public_preferences',
     ): ConsentStateData {
+        $optOutSignal ??= ConsentOptOutSignal::none();
         $policy = ResolveCurrentCookiePolicyAction::run($siteId);
 
-        // Global Privacy Control is the visitor's standing refusal of sale and sharing,
-        // so marketing stays denied whatever the form says.
-        if ($globalPrivacyControl) {
+        // Global Privacy Control and Do Not Track are the visitor's standing refusal of
+        // tracking, so the opt-out categories stay denied whatever the form says.
+        if ($optOutSignal->present()) {
             $preferences = new ConsentPreferencesData(array_values(array_filter(
                 $preferences->grantedCategories,
-                static fn (CookieCategory $category): bool => $category !== CookieCategory::Marketing,
+                static fn (CookieCategory $category): bool => ! $optOutSignal->refuses($category),
             )));
         }
 
@@ -58,7 +60,7 @@ final class SaveConsentPreferencesAction
             return $state;
         }
 
-        DB::transaction(function () use ($preferences, $state, $siteId, $policy, $globalPrivacyControl, $surface): void {
+        DB::transaction(function () use ($preferences, $state, $siteId, $policy, $optOutSignal, $surface): void {
             foreach ($preferences->consentRecords() as $record) {
                 RecordConsentAction::run(new ConsentRecordData(
                     category: $record->category,
@@ -69,7 +71,8 @@ final class SaveConsentPreferencesAction
                     consentId: $state->consentId,
                     evidence: array_filter([
                         'surface' => $surface,
-                        'global_privacy_control' => $globalPrivacyControl ?: null,
+                        'global_privacy_control' => $optOutSignal->globalPrivacyControl ?: null,
+                        'do_not_track' => $optOutSignal->doNotTrack ?: null,
                     ], static fn (mixed $value): bool => $value !== null),
                 ));
             }

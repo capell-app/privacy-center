@@ -20,8 +20,10 @@ use Capell\PrivacyCenter\Actions\RecordPolicyAcceptanceAction;
 use Capell\PrivacyCenter\Actions\RegisterConsentPolicyAction;
 use Capell\PrivacyCenter\Console\Commands\ApplyRetentionRulesCommand;
 use Capell\PrivacyCenter\Console\Commands\ListPrivacyReviewCandidatesCommand;
+use Capell\PrivacyCenter\Console\Commands\NotifyOverduePrivacyRequestsCommand;
 use Capell\PrivacyCenter\Console\Commands\PurgePrivacyExportDeliveriesCommand;
 use Capell\PrivacyCenter\Console\Commands\ResolvePrivacyReviewCandidateCommand;
+use Capell\PrivacyCenter\Console\Commands\ScanConsentScriptsCommand;
 use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\ConsentPolicyResource;
 use Capell\PrivacyCenter\Filament\Resources\ConsentRecords\ConsentRecordResource;
@@ -71,16 +73,7 @@ it('declares privacy center manifest ownership and cache safety', function (): v
         ->and(data_get($manifest, 'commands.reviewResolve'))->toBe('privacy:review-resolve')
         ->and(data_get($manifest, 'commands.retention'))->toBe('privacy:apply-retention')
         ->and(data_get($manifest, 'surfaces'))->toContain('frontend')
-        ->and(data_get($manifest, 'capabilities'))->toContain('privacy-center-cookie-categories')
-        ->and(data_get($manifest, 'capabilities'))->toContain(
-            'privacy-center-consent',
-            'privacy-center-retention',
-            'privacy-center-retention-execution',
-            'privacy-center-privacy-exports',
-            'privacy-center-delete-workflows',
-            'privacy-center-policy-acceptance',
-            'privacy-center-subject-requests',
-        )
+        ->and(data_get($manifest, 'capabilities'))->toBe(['insights-privacy-center-mirror', 'frontend-surface', 'render-hook'])
         ->and(data_get($manifest, 'contributes'))->toContain([
             'type' => 'admin-resource',
             'class' => ConsentPolicyResourceContribution::class,
@@ -139,17 +132,23 @@ it('declares privacy center manifest ownership and cache safety', function (): v
                 'capell-privacy-center.consent.store',
                 'capell-privacy-center.consent.runtime-script',
                 'capell-privacy-center.exports.download',
+                'capell-privacy-center.requests.show',
+                'capell-privacy-center.requests.store',
+                'capell-privacy-center.requests.verify',
+                'capell-privacy-center.requests.confirm',
             ],
         ])
         ->and(data_get($manifest, 'contributes'))->toContain([
             'type' => 'console-command',
             'class' => PrivacyCenterConsoleCommandsContribution::class,
-            'commands' => ['privacy:apply-retention', 'privacy:purge-export-deliveries', 'privacy:review-candidates', 'privacy:review-resolve'],
+            'commands' => ['privacy:apply-retention', 'privacy:notify-overdue', 'privacy:purge-export-deliveries', 'privacy:review-candidates', 'privacy:review-resolve', 'privacy:scan-consent-scripts'],
             'commandClasses' => [
                 ApplyRetentionRulesCommand::class,
                 ListPrivacyReviewCandidatesCommand::class,
+                NotifyOverduePrivacyRequestsCommand::class,
                 PurgePrivacyExportDeliveriesCommand::class,
                 ResolvePrivacyReviewCandidateCommand::class,
+                ScanConsentScriptsCommand::class,
             ],
         ])
         ->and(data_get($manifest, 'contributes'))->toContain([
@@ -207,7 +206,8 @@ it('documents shipped privacy center surfaces without overclaiming deferred work
     expect($readme)
         ->toContain('Privacy Centre currently ships admin and console surfaces')
         ->toContain('public cookie consent preference center')
-        ->toContain('does not ship a public DSAR intake form')
+        ->toContain('an optional public privacy-request form that is off by default')
+        ->toContain('CAPELL_PRIVACY_CENTER_REQUEST_INTAKE=true')
         ->toContain('BuildPrivacyExportAction')
         ->toContain('AnonymizePrivacySubjectAction')
         ->toContain('CAPELL_PRIVACY_CENTER_HASH_SECRET')

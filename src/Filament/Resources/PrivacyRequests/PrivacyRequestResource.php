@@ -6,20 +6,25 @@ namespace Capell\PrivacyCenter\Filament\Resources\PrivacyRequests;
 
 use BackedEnum;
 use Capell\Core\Facades\CapellCore;
+use Capell\PrivacyCenter\Actions\ClosePrivacyRequestWithoutMatchAction;
 use Capell\PrivacyCenter\Actions\CreatePrivacyExportDeliveryAction;
+use Capell\PrivacyCenter\Actions\LinkPrivacyRequestSubjectAction;
 use Capell\PrivacyCenter\Actions\MarkPrivacyRequestFulfilledAction;
 use Capell\PrivacyCenter\Actions\MarkPrivacyRequestVerifiedAction;
+use Capell\PrivacyCenter\Actions\NotifyPrivacyRequesterOfCompletionAction;
 use Capell\PrivacyCenter\Actions\RejectPrivacyRequestAction;
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Enums\PrivacyRequestType;
 use Capell\PrivacyCenter\Enums\PrivacyVerificationMethod;
 use Capell\PrivacyCenter\Filament\Actions\ReviewPrivacyRequestAction;
+use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
 use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\Pages\EditPrivacyRequest;
 use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\Pages\ListPrivacyRequests;
 use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\RelationManagers\ExportDeliveriesRelationManager;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
 use Capell\PrivacyCenter\Support\PrivacyCenterSiteScope;
+use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\KeyValue;
@@ -37,12 +42,15 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use InvalidArgumentException;
 use LogicException;
 use Override;
 
 final class PrivacyRequestResource extends Resource
 {
-    protected static ?string $slug = 'privacy-center/privacy-requests';
+    protected static ?string $cluster = PrivacyCenterCluster::class;
+
+    protected static ?string $slug = 'privacy-requests';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInboxStack;
 
@@ -64,9 +72,18 @@ final class PrivacyRequestResource extends Resource
             TextInput::make('reference')->label(__('capell-privacy-center::privacy.admin.fields.reference'))->disabled(),
             Select::make('type')->label(__('capell-privacy-center::privacy.admin.fields.request_type'))->options(self::typeOptions())->disabled(),
             Select::make('status')->label(__('capell-privacy-center::privacy.admin.fields.status'))->options(self::statusOptions())->disabled(),
+            TextInput::make('requester_email')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.requester_email'))->label(__('capell-privacy-center::privacy.admin.fields.requester_email'))->disabled(),
             TextInput::make('email_hash')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.email_hash'))->label(__('capell-privacy-center::privacy.admin.fields.email_hash'))->disabled(),
             DateTimePicker::make('submitted_at')->label(__('capell-privacy-center::privacy.admin.fields.submitted_at'))->disabled(),
-            DateTimePicker::make('due_at')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.due_at'))->label(__('capell-privacy-center::privacy.admin.fields.due_at')),
+            DateTimePicker::make('due_at')->helperText(static fn (?PrivacyRequest $record): string => (string) ($record?->status === PrivacyRequestStatus::Verifying
+                ? __('capell-privacy-center::helpers.PrivacyRequestResource.due_at_verifying')
+                : __('capell-privacy-center::helpers.PrivacyRequestResource.due_at')))->label(__('capell-privacy-center::privacy.admin.fields.due_at'))
+                // The deadline starts when the requester is confirmed, so there is nothing to edit before then.
+                ->disabled(static fn (?PrivacyRequest $record): bool => $record?->status === PrivacyRequestStatus::Verifying)
+                // A deadline stored by an earlier release must not show while the request is unverified.
+                ->afterStateHydrated(static function (DateTimePicker $component, ?PrivacyRequest $record, mixed $state): void {
+                    $component->state($record?->status === PrivacyRequestStatus::Verifying ? null : $state);
+                }),
             DateTimePicker::make('verified_at')->label(__('capell-privacy-center::privacy.admin.fields.verified_at'))->disabled(),
             Select::make('verification_method')->label(__('capell-privacy-center::privacy.admin.fields.verification_method'))->options(PrivacyVerificationMethod::class)->disabled(),
             Textarea::make('verification_evidence')->label(__('capell-privacy-center::privacy.admin.fields.verification_evidence'))->disabled()->columnSpanFull(),
@@ -87,7 +104,12 @@ final class PrivacyRequestResource extends Resource
                 TextColumn::make('type')->label(__('capell-privacy-center::privacy.admin.fields.request_type'))->badge()->sortable(),
                 TextColumn::make('status')->label(__('capell-privacy-center::privacy.admin.fields.status'))->badge()->sortable(),
                 TextColumn::make('submitted_at')->label(__('capell-privacy-center::privacy.admin.fields.submitted_at'))->dateTime()->sortable(),
-                TextColumn::make('due_at')->label(__('capell-privacy-center::privacy.admin.fields.due_at'))->dateTime()->sortable(),
+                TextColumn::make('due_at')->label(__('capell-privacy-center::privacy.admin.fields.due_at'))->dateTime()
+                // No running deadline before the requester is confirmed, whatever an older release stored.
+                    ->state(static fn (PrivacyRequest $record): ?CarbonInterface => $record->status === PrivacyRequestStatus::Verifying ? null : $record->due_at)
+                    ->sortable(query: static fn (Builder $query, string $direction): Builder => $query
+                        ->orderByRaw('case when status = ? then 1 else 0 end', [PrivacyRequestStatus::Verifying->value])
+                        ->orderBy('due_at', $direction === 'desc' ? 'desc' : 'asc')),
                 TextColumn::make('fulfilled_at')->label(__('capell-privacy-center::privacy.admin.fields.fulfilled_at'))->dateTime()->toggleable(),
             ])
             ->filters([
@@ -99,14 +121,10 @@ final class PrivacyRequestResource extends Resource
                     ->options(self::statusOptions()),
                 Filter::make('overdue')
                     ->label(__('capell-privacy-center::privacy.admin.fields.overdue'))
-                    ->query(fn (Builder $query): Builder => $query
-                        ->whereNotNull('due_at')
-                        ->where('due_at', '<', now())
-                        ->whereNotIn('status', [
-                            PrivacyRequestStatus::Fulfilled->value,
-                            PrivacyRequestStatus::Rejected->value,
-                            PrivacyRequestStatus::Cancelled->value,
-                        ])),
+                    ->query(static function (Builder $query): Builder {
+                        /** @var Builder<PrivacyRequest> $query */
+                        return $query->overdue();
+                    }),
             ]);
     }
 
@@ -114,12 +132,6 @@ final class PrivacyRequestResource extends Resource
     public static function getModel(): string
     {
         return PrivacyRequest::class;
-    }
-
-    #[Override]
-    public static function getNavigationGroup(): string
-    {
-        return __('capell-privacy-center::privacy.admin.navigation_group');
     }
 
     #[Override]
@@ -194,6 +206,18 @@ final class PrivacyRequestResource extends Resource
             ->requiresConfirmation()
             ->action(function (PrivacyRequest $record): void {
                 $result = MarkPrivacyRequestFulfilledAction::run($record);
+                if ($result->status !== PrivacyRequestStatus::Fulfilled && data_get($result->workflow_payload, 'requires_subject_link') === true) {
+                    Notification::make('privacy-request-subject-link-required')
+                        ->title(__('capell-privacy-center::privacy.admin.messages.privacy_request_subject_link_required'))
+                        ->body(__('capell-privacy-center::privacy.admin.messages.' . ($result->requester_email === null
+                            ? 'privacy_request_subject_link_unavailable_body'
+                            : 'privacy_request_subject_link_required_body')))
+                        ->warning()
+                        ->send();
+
+                    return;
+                }
+
                 if ($result->status !== PrivacyRequestStatus::Fulfilled) {
                     Notification::make('privacy-request-manual-review')
                         ->title(__('capell-privacy-center::privacy.admin.messages.privacy_request_manual_review'))
@@ -203,8 +227,84 @@ final class PrivacyRequestResource extends Resource
                     return;
                 }
 
-                Notification::make('privacy-request-fulfilled')
-                    ->title(__('capell-privacy-center::privacy.admin.messages.privacy_request_fulfilled'))
+                self::sendFulfilledNotification($result);
+            });
+    }
+
+    public static function closeWithoutMatchAction(): Action
+    {
+        return Action::make('close_without_match')
+            ->label(__('capell-privacy-center::privacy.admin.actions.close_without_match'))
+            ->modalHeading(__('capell-privacy-center::privacy.admin.actions.close_without_match'))
+            ->modalDescription(fn (PrivacyRequest $record): string => __('capell-privacy-center::privacy.admin.fulfilment.close_without_match', [
+                'reference' => $record->reference,
+                'type' => $record->type->getLabel(),
+            ]))
+            ->authorize('update')
+            ->icon('heroicon-o-user-minus')
+            ->visible(fn (PrivacyRequest $record): bool => ClosePrivacyRequestWithoutMatchAction::applies($record))
+            ->requiresConfirmation()
+            ->action(function (PrivacyRequest $record): void {
+                $actor = auth()->user();
+
+                try {
+                    $result = ClosePrivacyRequestWithoutMatchAction::run($record, $actor instanceof Model ? $actor : null);
+                } catch (LogicException) {
+                    Notification::make('privacy-request-close-without-match-failed')
+                        ->title(__('capell-privacy-center::privacy.admin.messages.privacy_request_close_without_match_failed'))
+                        ->body(__('capell-privacy-center::privacy.admin.messages.privacy_request_close_without_match_failed_body'))
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
+                self::sendFulfilledNotification($result, 'privacy_request_closed_without_match');
+            });
+    }
+
+    public static function linkSubjectAction(): Action
+    {
+        return Action::make('link_subject')
+            ->label(__('capell-privacy-center::privacy.admin.actions.link_subject'))
+            ->modalDescription(__('capell-privacy-center::privacy.admin.fulfilment.link_subject'))
+            ->authorize('update')
+            ->icon('heroicon-o-user-plus')
+            ->visible(fn (PrivacyRequest $record): bool => $record->subject_type === null
+                && $record->requester_email !== null
+                && in_array($record->type, [PrivacyRequestType::Delete, PrivacyRequestType::Access, PrivacyRequestType::Export], true)
+                && $record->status === PrivacyRequestStatus::Processing)
+            ->schema([
+                Select::make('subject_id')
+                    ->label(__('capell-privacy-center::privacy.admin.fields.linked_account'))
+                    ->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.linked_account'))
+                    ->options(fn (PrivacyRequest $record): array => LinkPrivacyRequestSubjectAction::make()->candidates($record)
+                        ->mapWithKeys(static fn (Model $account): array => [
+                            self::accountKey($account) => self::accountLabel($account),
+                        ])->all())
+                    ->required(),
+            ])
+            ->action(function (PrivacyRequest $record, array $data): void {
+                $actor = auth()->user();
+                $subjectId = $data['subject_id'] ?? null;
+
+                try {
+                    if (! is_int($subjectId) && ! is_string($subjectId)) {
+                        throw new InvalidArgumentException('Choose an account to link.');
+                    }
+
+                    LinkPrivacyRequestSubjectAction::run($record, $subjectId, $actor instanceof Model ? $actor : null);
+                } catch (InvalidArgumentException|LogicException) {
+                    Notification::make('privacy-request-subject-link-failed')
+                        ->title(__('capell-privacy-center::privacy.admin.messages.privacy_request_subject_link_failed'))
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
+                Notification::make('privacy-request-subject-linked')
+                    ->title(__('capell-privacy-center::privacy.admin.messages.privacy_request_subject_linked'))
                     ->success()
                     ->send();
             });
@@ -291,6 +391,8 @@ final class PrivacyRequestResource extends Resource
         return [
             ReviewPrivacyRequestAction::make(),
             self::markVerifiedAction(),
+            self::linkSubjectAction(),
+            self::closeWithoutMatchAction(),
             self::markFulfilledAction(),
             self::createExportLinkAction(),
             self::rejectAction(),
@@ -318,6 +420,49 @@ final class PrivacyRequestResource extends Resource
             'index' => ListPrivacyRequests::route('/'),
             'edit' => EditPrivacyRequest::route('/{record}/edit'),
         ];
+    }
+
+    /**
+     * Confirms the outcome to staff and, when the requester could not be emailed, says so, so the
+     * person still hears back.
+     */
+    private static function sendFulfilledNotification(PrivacyRequest $result, string $title = 'privacy_request_fulfilled'): void
+    {
+        $notification = Notification::make('privacy-request-fulfilled')
+            ->title(__('capell-privacy-center::privacy.admin.messages.' . $title));
+
+        if (NotifyPrivacyRequesterOfCompletionAction::failed($result)) {
+            $notification
+                ->body(__('capell-privacy-center::privacy.admin.messages.privacy_request_completion_email_failed'))
+                ->warning()
+                ->persistent()
+                ->send();
+
+            return;
+        }
+
+        $notification->success()->send();
+    }
+
+    private static function accountKey(Model $account): string
+    {
+        $key = $account->getKey();
+
+        return is_int($key) || is_string($key) ? (string) $key : '';
+    }
+
+    private static function accountLabel(Model $account): string
+    {
+        $name = $account->getAttribute('name');
+        $label = is_string($name) && trim($name) !== '' ? trim($name) : (string) __('capell-privacy-center::privacy.admin.fields.account');
+
+        $key = $account->getKey();
+        $label = is_int($key) || is_string($key) ? $label . ' (#' . $key . ')' : $label;
+
+        // A soft-deleted account still holds the person's data, so it is offered but marked.
+        return method_exists($account, 'trashed') && $account->trashed() === true
+            ? $label . ' ' . __('capell-privacy-center::privacy.admin.fields.deleted_account_suffix')
+            : $label;
     }
 
     /**

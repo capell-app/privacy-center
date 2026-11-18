@@ -6,7 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
-    "description": "Manage consent policies and records, policy acceptances, privacy requests, subject export and erasure, and retention rules. Visitors can update cookie preferences; privacy requests follow an admin workflow.",
+    "description": "A cookie banner whose choices are recorded by category and policy version, and a staff queue for data requests with due dates and overdue alerts.",
     "product": {
         "group": "Capell Security & Compliance",
         "tier": "premium",
@@ -71,6 +71,12 @@
             "widgetClass": "Capell\\PrivacyCenter\\Filament\\Widgets\\PrivacyCenterOverviewFilamentWidget"
         },
         {
+            "type": "schema-extender",
+            "class": "Capell\\PrivacyCenter\\Manifest\\PrivacyCenterSiteSchemaExtenderContribution",
+            "extenderClass": "Capell\\PrivacyCenter\\Filament\\Extenders\\PrivacyCenterSiteSchemaExtender",
+            "tag": "Site"
+        },
+        {
             "type": "model",
             "class": "Capell\\PrivacyCenter\\Manifest\\PrivacyCenterModelsContribution",
             "modelClasses": [
@@ -97,6 +103,12 @@
             "frequency": "hourly"
         },
         {
+            "type": "scheduled-job",
+            "class": "Capell\\PrivacyCenter\\Manifest\\PrivacyOverdueAlertScheduleContribution",
+            "command": "privacy:notify-overdue",
+            "frequency": "daily"
+        },
+        {
             "type": "render-hook",
             "class": "Capell\\PrivacyCenter\\Manifest\\PrivacyCenterRenderHookContribution",
             "hookClasses": [
@@ -113,7 +125,11 @@
                 "capell-privacy-center.consent.show",
                 "capell-privacy-center.consent.store",
                 "capell-privacy-center.consent.runtime-script",
-                "capell-privacy-center.exports.download"
+                "capell-privacy-center.exports.download",
+                "capell-privacy-center.requests.show",
+                "capell-privacy-center.requests.store",
+                "capell-privacy-center.requests.verify",
+                "capell-privacy-center.requests.confirm"
             ]
         },
         {
@@ -121,15 +137,19 @@
             "class": "Capell\\PrivacyCenter\\Manifest\\PrivacyCenterConsoleCommandsContribution",
             "commands": [
                 "privacy:apply-retention",
+                "privacy:notify-overdue",
                 "privacy:purge-export-deliveries",
                 "privacy:review-candidates",
-                "privacy:review-resolve"
+                "privacy:review-resolve",
+                "privacy:scan-consent-scripts"
             ],
             "commandClasses": [
                 "Capell\\PrivacyCenter\\Console\\Commands\\ApplyRetentionRulesCommand",
                 "Capell\\PrivacyCenter\\Console\\Commands\\ListPrivacyReviewCandidatesCommand",
+                "Capell\\PrivacyCenter\\Console\\Commands\\NotifyOverduePrivacyRequestsCommand",
                 "Capell\\PrivacyCenter\\Console\\Commands\\PurgePrivacyExportDeliveriesCommand",
-                "Capell\\PrivacyCenter\\Console\\Commands\\ResolvePrivacyReviewCandidateCommand"
+                "Capell\\PrivacyCenter\\Console\\Commands\\ResolvePrivacyReviewCandidateCommand",
+                "Capell\\PrivacyCenter\\Console\\Commands\\ScanConsentScriptsCommand"
             ]
         },
         {
@@ -153,8 +173,17 @@
                 "2026_10_21_000002_create_privacy_review_deliveries_table",
                 "2026_11_01_000001_add_verification_audit_to_privacy_requests_table",
                 "2026_11_04_000001_add_consent_id_to_privacy_consent_records_table",
-                "2026_11_04_000002_create_privacy_export_deliveries_table"
+                "2026_11_04_000002_create_privacy_export_deliveries_table",
+                "2026_11_11_000001_rename_unprefixed_privacy_export_deliveries_table",
+                "2026_11_12_000001_add_overdue_notified_at_to_privacy_requests_table",
+                "2026_11_12_000002_add_requester_email_to_privacy_requests_table"
             ]
+        },
+        {
+            "type": "admin-page",
+            "class": "Capell\\PrivacyCenter\\Manifest\\PrivacyCenterClusterContribution",
+            "pageClass": "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
+            "labelKey": "capell-privacy-center::cluster.label"
         }
     ],
     "database": {
@@ -194,7 +223,9 @@
         "openPrivacyRequest": "Capell\\PrivacyCenter\\Actions\\OpenPrivacyRequestAction",
         "recordConsent": "Capell\\PrivacyCenter\\Actions\\RecordConsentAction",
         "recordPolicyAcceptance": "Capell\\PrivacyCenter\\Actions\\RecordPolicyAcceptanceAction",
-        "registerConsentPolicy": "Capell\\PrivacyCenter\\Actions\\RegisterConsentPolicyAction"
+        "registerConsentPolicy": "Capell\\PrivacyCenter\\Actions\\RegisterConsentPolicyAction",
+        "submitPublicPrivacyRequest": "Capell\\PrivacyCenter\\Actions\\SubmitPublicPrivacyRequestAction",
+        "verifyPublicPrivacyRequest": "Capell\\PrivacyCenter\\Actions\\VerifyPublicPrivacyRequestAction"
     },
     "permissions": [
         "ViewAny:ConsentPolicy",
@@ -216,17 +247,9 @@
         "Delete:RetentionRule"
     ],
     "capabilities": [
-        "privacy-center",
-        "privacy-center-consent",
-        "privacy-center-cookie-categories",
-        "privacy-center-insights-consent-mirror",
-        "privacy-center-retention",
-        "privacy-center-retention-execution",
-        "privacy-center-retention-admin-run",
-        "privacy-center-privacy-exports",
-        "privacy-center-delete-workflows",
-        "privacy-center-policy-acceptance",
-        "privacy-center-subject-requests"
+        "insights-privacy-center-mirror",
+        "frontend-surface",
+        "render-hook"
     ],
     "security": {
         "riskTier": "sensitive",
@@ -235,23 +258,34 @@
                 "GET /privacy/consent (capell-privacy-center.consent.show)",
                 "GET /privacy/consent-runtime.js (capell-privacy-center.consent.runtime-script)",
                 "GET /privacy/exports/{token} (capell-privacy-center.exports.download)",
-                "POST /privacy/consent (capell-privacy-center.consent.store)"
+                "GET /privacy/requests (capell-privacy-center.requests.show)",
+                "GET /privacy/requests/verify/{reference}/{token} (capell-privacy-center.requests.verify)",
+                "POST /privacy/consent (capell-privacy-center.consent.store)",
+                "POST /privacy/requests (capell-privacy-center.requests.store)",
+                "POST /privacy/requests/verify/{reference}/{token} (capell-privacy-center.requests.confirm)"
             ],
             "auth": "public",
             "csrfExemptRoutes": [],
             "signedRoutes": [
-                "GET /privacy/exports/{token} (capell-privacy-center.exports.download)"
+                "GET /privacy/exports/{token} (capell-privacy-center.exports.download)",
+                "GET /privacy/requests/verify/{reference}/{token} (capell-privacy-center.requests.verify)",
+                "POST /privacy/requests/verify/{reference}/{token} (capell-privacy-center.requests.confirm)"
             ],
             "tokenizedRoutes": [],
             "webhookRoutes": [],
             "throttledRoutes": [
                 "GET /privacy/consent-runtime.js (capell-privacy-center.consent.runtime-script)",
                 "GET /privacy/exports/{token} (capell-privacy-center.exports.download)",
-                "POST /privacy/consent (capell-privacy-center.consent.store)"
+                "GET /privacy/requests/verify/{reference}/{token} (capell-privacy-center.requests.verify)",
+                "POST /privacy/consent (capell-privacy-center.consent.store)",
+                "POST /privacy/requests (capell-privacy-center.requests.store)",
+                "POST /privacy/requests/verify/{reference}/{token} (capell-privacy-center.requests.confirm)"
             ]
         },
         "sensitiveData": {
-            "encryptedFields": [],
+            "encryptedFields": [
+                "Capell\\PrivacyCenter\\Models\\PrivacyRequest::$requester_email"
+            ],
             "hashedTokenFields": [
                 "privacy_consent_policies.content_hash",
                 "privacy_consent_records.ip_hash",
@@ -343,43 +377,64 @@
         "privateDocsRequested": true
     },
     "marketplace": {
-        "summary": "The compliance backbone for Capell: one auditable ledger for cookie consent, policy acceptances, retention rules, and GDPR/CCPA subject requests, with Actions your other packages plug straight into.",
-        "problem": "Our operators need a record of consent and a way to work through privacy requests.",
-        "outcome": "Our operators have consent evidence and an admin workflow for privacy requests.",
+        "summary": "See what each visitor chose about cookies, and which data requests are due next.",
+        "description": "Record what each visitor chose on your cookie banner, along with the version of your cookie policy they saw. Requests from your site's form to see, correct or delete their data wait in a staff queue with deadlines, but staff can't add requests that arrived by email or phone. Retention rules you set delete or anonymise old consent and request records each day.",
+        "problem": "A visitor asked us to delete their data and I don't know when the 30 days end.",
+        "outcome": "Each confirmed request shows a status and a due date, and a daily note lists the ones newly past due.",
         "faq": [
             {
-                "question": "Can visitors submit privacy requests through a public form?",
-                "answer": "Public privacy-request intake is not included; requests can be opened through admin workflows or an action."
+                "question": "If a visitor refuses cookies, is everything blocked?",
+                "answer": "No. The YouTube and map widgets, and any script you mark as needing consent, wait for a yes. Analytics you haven't marked still load after a no."
             },
             {
-                "question": "How can visitors change cookie preferences?",
-                "answer": "Visitors can update their preferences through the public consent centre."
+                "question": "Does the banner list the cookies my site sets?",
+                "answer": "No. It offers three choices, Accept optional cookies, Use essential cookies only and Choose by category, but it does not list the cookies your site sets."
             },
             {
-                "question": "Who can review held privacy requests?",
-                "answer": "Operators with request view and update permission can inspect held subjects and record independently verified outcomes."
+                "question": "Is the privacy request form switched on by default?",
+                "answer": "No. It stays off until your developer switches it on in server settings and you switch it on for the site."
+            },
+            {
+                "question": "How long do we have to deal with a request?",
+                "answer": "Once the visitor confirms by email, a request gets a due date, 30 days by default, and an Overdue filter shows late ones. Your named alert contacts get a daily note of newly overdue requests if your server's scheduler is running."
+            },
+            {
+                "question": "Can staff add a request that came in by email or phone?",
+                "answer": "No. The queue holds requests made through the form, and staff can't add one that arrived by email or phone."
             }
         ],
         "screenshots": [
             {
                 "path": "docs/screenshots/privacy-requests-index.png",
-                "alt": "Privacy Centre request queue showing a submitted data-subject access request.",
-                "caption": "Triage access, export, rectification, and deletion requests from a single compliance queue."
+                "alt": "Privacy Requests list with one Access request, its status Submitted, the date submitted and a due date four weeks later.",
+                "caption": "Each request shows its type, status and due date in one queue."
             },
             {
                 "path": "docs/screenshots/privacy-request-edit-actions.png",
-                "alt": "Privacy Centre request edit screen with verification and rejection workflow actions.",
-                "caption": "Verify, fulfil, or reject data-subject requests with audited workflow payload and metadata."
+                "alt": "Edit screen for a privacy request with Mark verified and Reject buttons, a status, a due date and empty verified dates.",
+                "caption": "Staff open a request to mark it verified or reject it."
             },
             {
                 "path": "docs/screenshots/retention-rules-index.png",
-                "alt": "Privacy Centre retention rules table showing an active marketing consent ledger rule.",
-                "caption": "Review active data retention rules, retention windows, and minimisation actions in Capell admin."
+                "alt": "Retention Rules list of three active rules with a retention period in days and an action of Delete, Anonymize or Review.",
+                "caption": "Each rule sets how long records are kept, with a Dry run to preview and Run now to apply it."
             }
         ],
         "categories": ["admin", "compliance", "operations"]
     },
     "contributionTraceability": {
-        "deferredContributions": []
+        "deferredContributions": [],
+        "contributions": [
+            {
+                "type": "render-hook",
+                "key": "consent-banner",
+                "providerBucket": "runtime"
+            },
+            {
+                "type": "render-hook",
+                "key": "consent-runtime",
+                "providerBucket": "runtime"
+            }
+        ]
     }
 }

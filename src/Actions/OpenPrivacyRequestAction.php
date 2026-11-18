@@ -8,6 +8,7 @@ use Capell\PrivacyCenter\Data\PrivacyRequestData;
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Support\PrivacyIdentifier;
+use Capell\PrivacyCenter\Support\PrivacyRequestDeadline;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -27,7 +28,7 @@ final class OpenPrivacyRequestAction
         ?Model $subject = null,
     ): PrivacyRequest {
         $submittedAt = $requestData->submittedAt ?? now();
-        $dueAt = $requestData->dueAt ?? $submittedAt->copy()->addDays($this->defaultDueDays());
+        $dueAt = $requestData->dueAt ?? PrivacyRequestDeadline::from($submittedAt);
 
         return PrivacyRequest::query()->create([
             'site_id' => $requestData->siteId,
@@ -39,11 +40,19 @@ final class OpenPrivacyRequestAction
             'type' => $requestData->type,
             'status' => PrivacyRequestStatus::Submitted,
             'email_hash' => PrivacyIdentifier::hashNullable($requestData->email),
+            'requester_email' => $this->requesterEmail($requestData->email),
             'submitted_at' => $submittedAt,
             'due_at' => $dueAt,
             'workflow_payload' => $requestData->workflowPayload === [] ? null : $requestData->workflowPayload,
             'metadata' => $requestData->metadata === [] ? null : $requestData->metadata,
         ]);
+    }
+
+    private function requesterEmail(?string $email): ?string
+    {
+        $email = $email === null ? '' : trim($email);
+
+        return $email === '' ? null : $email;
     }
 
     /**
@@ -53,12 +62,5 @@ final class OpenPrivacyRequestAction
     private function uniqueReference(): string
     {
         return 'PR-' . Str::upper((string) Str::ulid());
-    }
-
-    private function defaultDueDays(): int
-    {
-        $dueDays = config('capell-privacy-center.privacy_request_due_days', 30);
-
-        return is_int($dueDays) && $dueDays > 0 ? $dueDays : 30;
     }
 }

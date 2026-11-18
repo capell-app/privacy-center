@@ -7,6 +7,7 @@ namespace Capell\PrivacyCenter\Filament\Resources\PolicyAcceptances;
 use BackedEnum;
 use Capell\Core\Facades\CapellCore;
 use Capell\PrivacyCenter\Enums\PolicyType;
+use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
 use Capell\PrivacyCenter\Filament\Resources\PolicyAcceptances\Pages\ListPolicyAcceptances;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
@@ -27,7 +28,9 @@ use Override;
 
 final class PolicyAcceptanceResource extends Resource
 {
-    protected static ?string $slug = 'privacy-center/policy-acceptances';
+    protected static ?string $cluster = PrivacyCenterCluster::class;
+
+    protected static ?string $slug = 'policy-acceptances';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentCheck;
 
@@ -81,12 +84,6 @@ final class PolicyAcceptanceResource extends Resource
     public static function getModel(): string
     {
         return PolicyAcceptance::class;
-    }
-
-    #[Override]
-    public static function getNavigationGroup(): ?string
-    {
-        return __('capell-privacy-center::privacy.admin.navigation_group');
     }
 
     #[Override]

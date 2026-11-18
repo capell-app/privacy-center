@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Models;
 
+use Capell\Core\Support\TableName;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -63,7 +64,7 @@ final class PrivacyExportDelivery extends Model
     {
         $table = config('capell-privacy-center.tables.export_deliveries');
 
-        return is_string($table) && $table !== '' ? $table : 'privacy_export_deliveries';
+        return TableName::resolve(is_string($table) && $table !== '' ? $table : 'privacy_export_deliveries');
     }
 
     /** @return BelongsTo<PrivacyRequest, $this> */

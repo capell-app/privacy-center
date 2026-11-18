@@ -11,6 +11,7 @@ use Capell\PrivacyCenter\Models\PrivacyExportDelivery;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Support\PrivacyIdentifier;
 use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -76,6 +77,14 @@ final class AnonymizePrivacySubjectAction
                     ->pluck('id');
                 $withdrawn = PrivacyExportDelivery::query()->whereIn('privacy_request_id', $requestIds)->whereNull('revoked_at');
                 (clone $withdrawn)->update(['revoked_at' => now()]);
+
+                // The request being fulfilled keeps the address so staff can confirm the erasure
+                // to the person; retention clears it with the rest of the closed request.
+                PrivacyRequest::query()
+                    ->where('subject_type', $subjectType)
+                    ->where('subject_id', $subjectId)
+                    ->when($requestId !== null, static fn (Builder $query): Builder => $query->whereKeyNot($requestId))
+                    ->update(['requester_email' => null]);
 
                 $affectedRecords += PrivacyRequest::query()
                     ->where('subject_type', $subjectType)

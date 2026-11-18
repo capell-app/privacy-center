@@ -7,6 +7,7 @@ namespace Capell\PrivacyCenter\Actions;
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Enums\PrivacyVerificationMethod;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
+use Capell\PrivacyCenter\Support\PrivacyRequestDeadline;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -25,10 +26,17 @@ final class MarkPrivacyRequestVerifiedAction
         ?string $evidence = null,
     ): PrivacyRequest {
         $evidence = $evidence === null ? null : trim($evidence);
+        $verifiedAt ??= now();
+
+        // A request confirmed from a public link has no deadline until now, and one still holding
+        // a deadline set at submission (opened before the clock started at verification) restarts
+        // it. Any other request keeps the deadline it was opened or edited with.
+        $startsClock = $privacyRequest->status === PrivacyRequestStatus::Verifying || $privacyRequest->due_at === null;
 
         $privacyRequest->forceFill([
             'status' => PrivacyRequestStatus::Processing,
-            'verified_at' => $verifiedAt ?? now(),
+            'due_at' => $startsClock ? PrivacyRequestDeadline::from($verifiedAt) : $privacyRequest->due_at,
+            'verified_at' => $verifiedAt,
             'verified_by_type' => $verifiedBy?->getMorphClass(),
             'verified_by_id' => $verifiedBy?->getKey(),
             'verification_method' => $method,

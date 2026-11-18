@@ -85,7 +85,10 @@ final class BuildPrivacyExportAction
                     'subject_type',
                     'subject_id',
                     'email_hash',
-                ]))
+                ]) + [
+                    // The person's own address, decrypted: it is their data, so it belongs in their copy.
+                    'requester_email' => $privacyRequest->requester_email,
+                ])
                 ->all()),
             packageData: $packageData,
         );

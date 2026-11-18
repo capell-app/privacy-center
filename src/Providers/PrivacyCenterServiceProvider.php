@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Providers;
 
+use Capell\Core\Contracts\Privacy\ConsentDecisionProvider;
+use Capell\Core\Contracts\Privacy\PrivacyReviewLedger;
+use Capell\Core\Contracts\Privacy\PrivacyReviewResolutions;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Packages\RouteGroupIsolation;
@@ -11,8 +14,10 @@ use Capell\Frontend\Contracts\FrontendOutputCacheInvalidator;
 use Capell\PrivacyCenter\Actions\RegisterPrivacyCenterFrontendRenderHooksAction;
 use Capell\PrivacyCenter\Console\Commands\ApplyRetentionRulesCommand;
 use Capell\PrivacyCenter\Console\Commands\ListPrivacyReviewCandidatesCommand;
+use Capell\PrivacyCenter\Console\Commands\NotifyOverduePrivacyRequestsCommand;
 use Capell\PrivacyCenter\Console\Commands\PurgePrivacyExportDeliveriesCommand;
 use Capell\PrivacyCenter\Console\Commands\ResolvePrivacyReviewCandidateCommand;
+use Capell\PrivacyCenter\Console\Commands\ScanConsentScriptsCommand;
 use Capell\PrivacyCenter\Console\Commands\SeedPrivacyCenterScreenshotFixtureCommand;
 use Capell\PrivacyCenter\Enums\PolicyType;
 use Capell\PrivacyCenter\Models\ConsentPolicy;
@@ -24,6 +29,11 @@ use Capell\PrivacyCenter\Models\PrivacyReviewCandidate;
 use Capell\PrivacyCenter\Models\PrivacyReviewDelivery;
 use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Support\ConsentCookie;
+use Capell\PrivacyCenter\Support\ConsentSignalCookies;
+use Capell\PrivacyCenter\Support\PrivacyCenterConsentDecisionProvider;
+use Capell\PrivacyCenter\Support\PrivacyCenterReviewLedger;
+use Capell\PrivacyCenter\Support\PrivacyCenterReviewResolutions;
+use Capell\PrivacyCenter\Support\PrivacyIdentifier;
 use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
 use Capell\PrivacyCenter\Support\PrivacySubjectExporterRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -38,6 +48,16 @@ use Spatie\LaravelPackageTools\Package;
 
 final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
 {
+    /**
+     * Core review contracts Privacy Center implements. Core binds defaults that record nothing; these replace them.
+     *
+     * @var array<class-string, class-string>
+     */
+    public const array REVIEW_CONTRACTS = [
+        PrivacyReviewResolutions::class => PrivacyCenterReviewResolutions::class,
+        PrivacyReviewLedger::class => PrivacyCenterReviewLedger::class,
+    ];
+
     public static string $name = 'capell-privacy-center';
 
     public static string $packageName = 'capell-app/privacy-center';
@@ -64,12 +84,17 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
                 '2026_11_01_000001_add_verification_audit_to_privacy_requests_table',
                 '2026_11_04_000001_add_consent_id_to_privacy_consent_records_table',
                 '2026_11_04_000002_create_privacy_export_deliveries_table',
+                '2026_11_11_000001_rename_unprefixed_privacy_export_deliveries_table',
+                '2026_11_12_000001_add_overdue_notified_at_to_privacy_requests_table',
+                '2026_11_12_000002_add_requester_email_to_privacy_requests_table',
             ])
             ->hasCommands([
                 ApplyRetentionRulesCommand::class,
                 ListPrivacyReviewCandidatesCommand::class,
+                NotifyOverduePrivacyRequestsCommand::class,
                 PurgePrivacyExportDeliveriesCommand::class,
                 ResolvePrivacyReviewCandidateCommand::class,
+                ScanConsentScriptsCommand::class,
                 SeedPrivacyCenterScreenshotFixtureCommand::class,
             ]);
     }
@@ -79,6 +104,9 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
     {
         $this->app->singleton(PrivacySubjectEraserRegistry::class);
         $this->app->singleton(PrivacySubjectExporterRegistry::class);
+        foreach (self::REVIEW_CONTRACTS as $contract => $implementation) {
+            $this->app->bind($contract, $implementation);
+        }
     }
 
     #[Override]
@@ -114,6 +142,10 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
                 ->daily()
                 ->withoutOverlapping()
                 ->onOneServer();
+            $schedule->command('privacy:notify-overdue')
+                ->daily()
+                ->withoutOverlapping()
+                ->onOneServer();
             $schedule->command('privacy:purge-export-deliveries')
                 ->hourly()
                 ->withoutOverlapping()
@@ -124,7 +156,11 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
     private function registerConsentRuntime(): self
     {
         // The runtime reads the visitor's choice on cached pages, so the cookie stays plain JSON.
-        EncryptCookies::except(ConsentCookie::NAME);
+        EncryptCookies::except([ConsentCookie::NAME, ...ConsentSignalCookies::names()]);
+
+        // Core's server-side consent decisions (such as its page-view counter's visitor marker)
+        // follow the visitor's Privacy Centre choice instead of the site defaults.
+        $this->app->bind(ConsentDecisionProvider::class, PrivacyCenterConsentDecisionProvider::class);
 
         RegisterPrivacyCenterFrontendRenderHooksAction::run($this->app, self::$packageName);
 
@@ -154,6 +190,20 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
 
         // A leaked link cannot be hammered: each address gets a handful of attempts.
         RateLimiter::for('capell-privacy-center-export-download', static fn (Request $request): Limit => Limit::perMinute(10)->by('privacy-export:' . $request->ip()));
+
+        // Requests are capped per address and per email, so the form cannot be used to flood a
+        // mailbox or the operator queue. The answer is the same whether or not the email is known.
+        RateLimiter::for('capell-privacy-center-request-intake', static function (Request $request): array {
+            $email = $request->input('email');
+
+            return [
+                Limit::perMinute(5)->by('privacy-intake-ip:' . $request->ip()),
+                Limit::perHour(20)->by('privacy-intake-ip-hourly:' . $request->ip()),
+                Limit::perHour(3)->by('privacy-intake-email:' . (is_string($email) ? (PrivacyIdentifier::hashNullable($email) ?? 'none') : 'none')),
+            ];
+        });
+
+        RateLimiter::for('capell-privacy-center-request-verify', static fn (Request $request): Limit => Limit::perMinute(10)->by('privacy-intake-verify:' . $request->ip()));
 
         return $this;
     }

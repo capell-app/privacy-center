@@ -8,7 +8,7 @@ use Capell\PrivacyCenter\Actions\ResolveConsentSiteIdAction;
 use Capell\PrivacyCenter\Actions\ResolveCurrentCookiePolicyAction;
 use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Support\ConsentCookie;
-use Capell\PrivacyCenter\Support\GlobalPrivacyControl;
+use Capell\PrivacyCenter\Support\ConsentOptOutSignal;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -25,7 +25,8 @@ final class ShowConsentPreferencesController
             // A choice made under an earlier policy version is shown unticked, so the visitor decides again.
             'granted' => $current ? $state->grantedCategories : [],
             'policyChanged' => $state !== null && ! $current,
-            'globalPrivacyControl' => GlobalPrivacyControl::requested($request),
+            // An opt-out signal refuses these categories, so the form shows them off and locked.
+            'refusedBySignal' => ConsentOptOutSignal::fromRequest($request)->refusedCategories(),
         ]);
     }
 }

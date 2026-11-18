@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -15,14 +17,16 @@ return new class extends Migration
             return;
         }
 
+        $baseName = Config::string('capell-privacy-center.tables.export_deliveries', 'privacy_export_deliveries');
         $requests = config('capell-privacy-center.tables.privacy_requests');
+        $requestsTable = TableName::resolve(is_string($requests) && $requests !== '' ? $requests : 'privacy_requests');
 
-        Schema::create($tableName, function (Blueprint $table) use ($requests): void {
+        Schema::create($tableName, function (Blueprint $table) use ($requestsTable, $baseName): void {
             $table->id();
             $table->ulid('token')->unique();
-            $table->foreignId('privacy_request_id')->constrained(is_string($requests) && $requests !== '' ? $requests : 'privacy_requests')->cascadeOnDelete();
-            $table->foreignId('site_id')->nullable()->constrained('sites')->cascadeOnDelete();
-            $table->nullableMorphs('created_by', 'privacy_export_deliveries_creator_idx');
+            $table->foreignId('privacy_request_id')->constrained($requestsTable)->cascadeOnDelete();
+            $table->foreignId('site_id')->nullable()->constrained(TableName::resolve('sites'))->cascadeOnDelete();
+            $table->nullableMorphs('created_by', TableName::namedIndex($baseName, 'privacy_export_deliveries_creator_idx'));
             $table->string('disk');
             $table->string('path');
             $table->dateTime('expires_at')->index();
@@ -46,6 +50,6 @@ return new class extends Migration
     {
         $configured = config('capell-privacy-center.tables.export_deliveries');
 
-        return is_string($configured) && $configured !== '' ? $configured : 'privacy_export_deliveries';
+        return TableName::resolve(is_string($configured) && $configured !== '' ? $configured : 'privacy_export_deliveries');
     }
 };
