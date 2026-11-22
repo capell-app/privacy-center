@@ -82,14 +82,15 @@ Workflow payloads, request metadata, rejection reasons, consent evidence, and po
 
 Treat **Retention rules** as destructive administrator tooling:
 
-- **Record type** must be a fully qualified Eloquent model class even though the form allows it to be blank. An active blank or invalid class fails the retention run.
+- **Record type** is required and offers only Consent Record, Policy Acceptance and Privacy Request, the types the retention actions implement. A rule stored with a blank or non-model class by other means fails the retention run.
 - A rule with a site ID adds a `site_id` filter; a blank site applies across all sites. **Data domain**, **Legal basis**, and **Metadata** are descriptive and do not narrow the query.
 - A retention period of zero is accepted and matches records dated up to the time of the run. Use an intentional positive period unless immediate whole-scope processing is genuinely required.
 - The cutoff uses `decided_at` for consent records, `accepted_at` for policy acceptances, `submitted_at` for privacy requests, and `created_at` for every other model.
-- **Delete** issues a bulk model-query delete. The package-owned privacy models are not soft-deletable, so this is irreversible for them. **Anonymize** clears the defined identity/evidence fields only for Consent Record, Policy Acceptance, and Privacy Request; for any other model it merely updates `updated_at` and does not anonymise its data. **Review** writes a `retention_review` entry into the record's metadata and fails when the target does not support that field.
+- Every action skips records on legal hold, records a reviewer chose to retain, privacy requests that are not fulfilled or rejected, and records of a subject whose own request is still open; the run reports these as held.
+- **Delete** deletes matching records one at a time, so model events, observers and soft deletes apply, and a listener that cancels a delete keeps that record. The package-owned privacy models are not soft-deletable, so this is irreversible for them. **Anonymize** clears the identity and evidence fields of Consent Record, Policy Acceptance and Privacy Request (including the requester email) record by record; a rule for any other model fails with an error instead of changing anything. **Review** writes a `retention_review` entry into the record's metadata and fails when the target does not support that field.
 - **Dry run** counts matching rows without changing them. **Run now** applies the selected rule even when it is inactive. Always dry-run against a current backup before enabling or running Delete.
 
-The custom **Dry run** and **Run now** table actions do not add separate update authorisation. A user who can list retention rules can trigger either action for any visible rule, including another site's rule, so `ViewAny:RetentionRule` is itself operationally sensitive.
+**Dry run** and **Run now** require update permission on the rule (`Update:RetentionRule`) and the rule's site: site staff can run only their own site's rules, and a rule with no site, which applies to every site, can be run only by global staff. Viewing rules alone does not allow either action.
 
 The package schedules `privacy:apply-retention` daily with overlap prevention and single-server locking. Only active rules are included in that scheduled command. Keep Laravel's scheduler running; one invalid rule or execution exception stops the command before later rules run. There is no immediate per-rule retry, so the next daily run is the next automatic attempt.
 

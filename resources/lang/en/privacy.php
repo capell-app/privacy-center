@@ -233,6 +233,12 @@ return [
             'privacy_requests' => 'Privacy requests',
             'retention_rules' => 'Retention rules',
         ],
+        'widgets' => [
+            'consent_records' => 'Consent records',
+            'granted_consents' => 'Granted consents',
+            'open_privacy_requests' => 'Open privacy requests',
+            'active_retention_rules' => 'Active retention rules',
+        ],
         'export_deliveries' => [
             'title' => 'Download links',
             'created_at' => 'Created',

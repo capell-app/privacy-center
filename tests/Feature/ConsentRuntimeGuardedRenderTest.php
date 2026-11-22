@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Capell\Core\Contracts\Privacy\ConsentDecisionProvider;
+use Capell\Core\Data\Rendering\RenderHookContext;
 use Capell\Core\Enums\ConsentDecision;
 use Capell\Frontend\Data\FrontendRenderContextData;
-use Capell\Frontend\Data\RenderHookContext;
 use Capell\Frontend\Support\Render\PublicViewQueryGuard;
 use Capell\Frontend\Support\Routing\FrontendRouteMiddlewareRegistry;
 use Capell\PrivacyCenter\Actions\RegisterConsentPolicyAction;

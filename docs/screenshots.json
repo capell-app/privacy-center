@@ -1,7 +1,8 @@
 {
     "package": "privacy-center",
     "composerName": "capell-app/privacy-center",
-    "generatedFor": "deployment-screenshot-runner",
+    "generatedFor": "shared-capell-screenshot-runner",
+    "provenancePolicy": "runner-only-v1",
     "requiresInstalledPackage": true,
     "outputDirectory": "packages/privacy-center/docs/screenshots",
     "entries": [

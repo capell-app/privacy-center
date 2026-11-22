@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Data\Rendering\RenderHookContext;
 use Capell\Frontend\Contracts\FrontendOutputCacheInvalidator;
-use Capell\Frontend\Data\RenderHookContext;
 use Capell\PrivacyCenter\Actions\RegisterConsentPolicyAction;
 use Capell\PrivacyCenter\Actions\ResolveConsentSiteIdAction;
 use Capell\PrivacyCenter\Data\ConsentPolicyData;

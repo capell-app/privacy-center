@@ -14,6 +14,7 @@ use Capell\PrivacyCenter\Providers\AdminServiceProvider as PrivacyCenterAdminSer
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
 use Capell\PrivacyCenter\Tests\Fixtures\PrivacyCenterTestSubject;
 use Capell\Tests\Support\Concerns\IsolatesTestbenchPaths;
+use Capell\Tests\Support\Concerns\RecordsInstalledPackageLifecycles;
 use Filament\FilamentServiceProvider;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -36,6 +37,7 @@ require_once __DIR__ . '/autoload.php';
 class PrivacyCenterTestCase extends OrchestraTestCase
 {
     use IsolatesTestbenchPaths;
+    use RecordsInstalledPackageLifecycles;
     use RefreshDatabase;
 
     /** @var array<string, class-string<Model>>|null */
