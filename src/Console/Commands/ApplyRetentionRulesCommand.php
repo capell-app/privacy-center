@@ -21,11 +21,12 @@ final class ApplyRetentionRulesCommand extends Command
         $results = ApplyRetentionRulesAction::run();
         // Built in, so requester addresses never outlive their need when no rule is configured.
         $clearedContacts = ClearPrivacyRequestContactsAction::run();
+        $failed = $results->filter(static fn (RetentionExecutionResultData $result): bool => $result->failure !== null);
 
         if ($this->option('json') === true) {
             $this->line(json_encode($this->rows($results), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
 
-            return self::SUCCESS;
+            return $failed->isEmpty() ? self::SUCCESS : self::FAILURE;
         }
 
         $this->components->info((string) __('capell-privacy-center::privacy.commands.apply_retention.summary', [
@@ -37,12 +38,19 @@ final class ApplyRetentionRulesCommand extends Command
             'count' => $clearedContacts,
         ]));
 
-        return self::SUCCESS;
+        foreach ($failed as $result) {
+            $this->components->error((string) __('capell-privacy-center::privacy.commands.apply_retention.rule_failed', [
+                'rule' => $result->ruleId,
+                'reason' => $result->failure,
+            ]));
+        }
+
+        return $failed->isEmpty() ? self::SUCCESS : self::FAILURE;
     }
 
     /**
      * @param  Collection<int, RetentionExecutionResultData>  $results
-     * @return list<array{rule_id: int, record_type: string, action: string, matched_records: int, affected_records: int}>
+     * @return list<array{rule_id: int, record_type: string, action: string, matched_records: int, affected_records: int, failure: string|null}>
      */
     private function rows(Collection $results): array
     {
@@ -53,6 +61,7 @@ final class ApplyRetentionRulesCommand extends Command
                 'action' => $result->action->value,
                 'matched_records' => $result->matchedRecords,
                 'affected_records' => $result->affectedRecords,
+                'failure' => $result->failure,
             ])
             ->values()
             ->all());

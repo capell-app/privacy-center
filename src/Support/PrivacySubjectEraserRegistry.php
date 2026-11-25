@@ -19,12 +19,16 @@ use Capell\PrivacyCenter\Models\PrivacyReviewCandidate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use RuntimeException;
 
 final class PrivacySubjectEraserRegistry
 {
+    /** Request metadata keys naming records an erasure deliberately kept: `retained.<package>.<reason>`. */
+    public const string RETAINED_METADATA_PREFIX = 'retained.';
+
     /** The review reason for a copy of the subject's data held by another system. */
     public const string EXTERNAL_COPY = 'external_copy';
 
@@ -155,9 +159,16 @@ final class PrivacySubjectEraserRegistry
             ));
         }
 
+        $retained = [];
         foreach ($result->receipts as $receipt) {
             $affectedRecords += max(0, $receipt->affectedRecords);
+
+            foreach ($receipt->retainedRecords as $reason => $ids) {
+                $retained[self::RETAINED_METADATA_PREFIX . $receipt->contributor . '.' . $reason] = implode(', ', $ids);
+            }
         }
+
+        $this->recordRetainedRecords($requestId, $retained);
 
         return $affectedRecords;
     }
@@ -343,6 +354,33 @@ final class PrivacySubjectEraserRegistry
             $candidate->reason,
             $candidate->siteId,
         );
+    }
+
+    /**
+     * Records on the request which records a package kept and why (for example submissions under legal hold), so
+     * staff can see that the erasure deliberately left them and answer the person accordingly. Each entry is keyed
+     * `retained.<package>.<reason>` and lists the record ids; it never holds the records' contents.
+     *
+     * @param  array<string, string>  $retained
+     */
+    private function recordRetainedRecords(?int $requestId, array $retained): void
+    {
+        if ($requestId === null || $retained === [] || ! $this->usesDurableStorage()) {
+            return;
+        }
+
+        // The row lock only holds inside a transaction, so the read-modify-write cannot lose a concurrent metadata write.
+        DB::transaction(static function () use ($requestId, $retained): void {
+            $request = PrivacyRequest::query()->whereKey($requestId)->lockForUpdate()->first();
+
+            if (! $request instanceof PrivacyRequest) {
+                return;
+            }
+
+            $metadata = is_array($request->metadata) ? $request->metadata : [];
+            $metadata = array_filter($metadata, static fn (mixed $_, int|string $key): bool => ! str_starts_with((string) $key, self::RETAINED_METADATA_PREFIX), ARRAY_FILTER_USE_BOTH);
+            $request->forceFill(['metadata' => [...$metadata, ...$retained]])->save();
+        });
     }
 
     /** @param Collection<int, PrivacyReviewCandidate> $candidates */

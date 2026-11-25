@@ -17,5 +17,7 @@ final class RetentionExecutionResultData extends Data
         public readonly int $affectedRecords,
         // Expired records kept because they are on hold, retained or still needed.
         public readonly int $heldRecords = 0,
+        // Set when the rule could not run; the run carried on with the remaining rules.
+        public readonly ?string $failure = null,
     ) {}
 }

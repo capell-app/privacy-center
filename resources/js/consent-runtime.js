@@ -246,10 +246,16 @@
         syncBanner()
         activate()
         const element = banner()
+        // A choice that did not save leaves the banner open and says so, rather than doing nothing.
+        const choseFromBanner = async (granted) => {
+            const saved = await choose(granted)
+            const error = element?.querySelector('[data-privacy-consent-error]')
+            if (error) error.hidden = saved
+        }
         element
             ?.querySelector('[data-privacy-consent-accept]')
             ?.addEventListener('click', () =>
-                choose(
+                choseFromBanner(
                     categories.filter(
                         (category) =>
                             category !== 'essential' &&
@@ -259,7 +265,7 @@
             )
         element
             ?.querySelector('[data-privacy-consent-reject]')
-            ?.addEventListener('click', () => choose([]))
+            ?.addEventListener('click', () => choseFromBanner([]))
     }
 
     if (document.readyState === 'loading') {

@@ -37,7 +37,11 @@ final class ApplyRetentionRuleAction
         $now = $now instanceof CarbonInterface ? CarbonImmutable::instance($now) : CarbonImmutable::now();
         $cutoff = $now->subDays($rule->retention_days);
         $expired = $this->expiredQuery($recordType, $rule, $cutoff);
-        $query = $this->withoutHeldRecords(clone $expired, $recordType);
+        $eligible = $this->withoutHeldRecords(clone $expired, $recordType);
+        $eligibleRecords = (clone $eligible)->count();
+        // A rule never touches a record it has already dealt with, so a repeat run reports and
+        // rewrites nothing for it.
+        $query = $this->withoutAlreadyHandled($eligible, $rule);
         $matchedRecords = (clone $query)->count();
         $affectedRecords = $dryRun ? 0 : $this->applyAction($query, $rule);
 
@@ -47,7 +51,7 @@ final class ApplyRetentionRuleAction
             action: $rule->action,
             matchedRecords: $matchedRecords,
             affectedRecords: $affectedRecords,
-            heldRecords: max(0, $expired->count() - $matchedRecords),
+            heldRecords: max(0, $expired->count() - $eligibleRecords),
         );
     }
 
@@ -99,7 +103,11 @@ final class ApplyRetentionRuleAction
         }
 
         if ($recordType === PrivacyRequest::class) {
-            $query->whereIn($model->qualifyColumn('status'), [PrivacyRequestStatus::Fulfilled->value, PrivacyRequestStatus::Rejected->value]);
+            $query->whereIn($model->qualifyColumn('status'), [
+                PrivacyRequestStatus::Fulfilled->value,
+                PrivacyRequestStatus::Rejected->value,
+                PrivacyRequestStatus::Cancelled->value,
+            ]);
         }
 
         $candidates = new PrivacyReviewCandidate;
@@ -122,6 +130,31 @@ final class ApplyRetentionRuleAction
                     PrivacyRequestStatus::Verifying->value,
                     PrivacyRequestStatus::Processing->value,
                 ]));
+        }
+
+        return $query;
+    }
+
+    /**
+     * @param  Builder<Model>  $query
+     * @return Builder<Model>
+     */
+    private function withoutAlreadyHandled(Builder $query, RetentionRule $rule): Builder
+    {
+        $model = $query->getModel();
+
+        if ($rule->action === RetentionAction::Anonymize) {
+            $columns = array_keys($this->anonymizedAttributes($rule));
+
+            return $query->where(static function (Builder $holding) use ($columns, $model): void {
+                foreach ($columns as $column) {
+                    $holding->orWhereNotNull($model->qualifyColumn($column));
+                }
+            });
+        }
+
+        if ($rule->action === RetentionAction::Review && $model->getConnection()->getSchemaBuilder()->hasColumn($model->getTable(), 'metadata')) {
+            $query->whereJsonDoesntContainKey($model->qualifyColumn('metadata') . '->retention_review');
         }
 
         return $query;
@@ -157,7 +190,25 @@ final class ApplyRetentionRuleAction
      */
     private function anonymize(Builder $query, RetentionRule $rule): int
     {
-        $attributes = match ($rule->record_type) {
+        $attributes = $this->anonymizedAttributes($rule);
+
+        // Record by record, so model events and observers see the change.
+        $affectedRecords = 0;
+        $query->eachById(function (Model $record) use ($attributes, &$affectedRecords): void {
+            if ($record->forceFill($attributes)->save()) {
+                $affectedRecords++;
+            }
+        });
+
+        return $affectedRecords;
+    }
+
+    /**
+     * @return array<string, null>
+     */
+    private function anonymizedAttributes(RetentionRule $rule): array
+    {
+        return match ($rule->record_type) {
             ConsentRecord::class => [
                 'subject_type' => null,
                 'subject_id' => null,
@@ -195,16 +246,6 @@ final class ApplyRetentionRuleAction
                 self::class,
             )),
         };
-
-        // Record by record, so model events and observers see the change.
-        $affectedRecords = 0;
-        $query->eachById(function (Model $record) use ($attributes, &$affectedRecords): void {
-            if ($record->forceFill($attributes)->save()) {
-                $affectedRecords++;
-            }
-        });
-
-        return $affectedRecords;
     }
 
     /**

@@ -104,6 +104,7 @@ return [
         'apply_retention' => [
             'summary' => 'Privacy retention rules applied: :rules. Records matched: :matched. Records affected: :affected.',
             'contacts_cleared' => 'Requester email addresses removed from closed or unconfirmed requests: :count.',
+            'rule_failed' => 'Retention rule :rule failed and was skipped: :reason',
         ],
         'purge_export_deliveries' => [
             'summary' => 'Expired, used or revoked privacy export files deleted: :count.',
@@ -197,6 +198,7 @@ return [
             'accept' => 'Accept optional cookies',
             'reject' => 'Use essential cookies only',
             'manage' => 'Choose by category',
+            'save_failed' => 'Your choice could not be saved. Check your connection and try again. Until it is saved, optional cookies stay off.',
         ],
         'categories' => [
             'essential' => 'Required for security and core site functionality.',
@@ -347,6 +349,17 @@ return [
             'export_link_created' => 'Download link ready to send',
             'export_link_body' => 'Send this link to the person. Download limit: :downloads. It expires on :expires. Creating a new link withdraws earlier ones. :url',
             'export_link_failed' => 'No download link was created',
+            'export_unavailable' => [
+                'wrong_type' => 'Only access and export requests are delivered as a download. This request is a different type.',
+                'not_fulfilled' => 'Mark the request fulfilled before creating its download link.',
+                'no_subject' => 'No account is linked to this request, so there is nothing to export. Use Link account first.',
+                'incomplete' => 'The export is incomplete because some records still need review. Resolve the review items, then create the link again.',
+            ],
+            'retention_confirm' => [
+                'delete' => 'This permanently deletes every record the rule matches and cannot be undone. Records on hold are kept. Use Dry run first to see how many.',
+                'anonymize' => 'This permanently removes the personal details from every record the rule matches and cannot be undone. Records on hold are kept. Use Dry run first to see how many.',
+                'review' => 'This marks every record the rule matches for review. It changes no personal data and can be reviewed later.',
+            ],
             'export_delivery_revoked' => 'Download link withdrawn and its file deleted.',
             'retention_result' => 'Records matched: :matched. Records affected: :affected. Records kept: :held. These are on hold, retained by a reviewer or still needed for an open request.',
         ],

@@ -486,7 +486,7 @@ it('refuses to report success anonymizing a record type it has no anonymization 
         action: RetentionAction::Anonymize,
     ));
 
-    expect(fn () => ApplyRetentionRulesAction::run($now))
+    expect(fn () => ApplyRetentionRuleAction::run(RetentionRule::query()->firstOrFail(), $now))
         ->toThrow(
             LogicException::class,
             sprintf(
@@ -599,4 +599,115 @@ it('warns operators instead of announcing fulfilment when the contributor holds 
     expect($notifications)->toHaveCount(1)
         ->and(data_get($notifications, '0.status'))->toBe('warning')
         ->and(data_get($notifications, '0.title'))->toBe(__('capell-privacy-center::privacy.admin.messages.privacy_request_manual_review'));
+});
+
+it('anonymises cancelled privacy requests, which keep an email hash and metadata otherwise', function (): void {
+    $siteId = $this->createPrivacyCenterSite();
+    $now = Date::parse('2026-05-31 12:00:00', 'UTC');
+    $request = OpenPrivacyRequestAction::run(new PrivacyRequestData(
+        type: PrivacyRequestType::Export,
+        siteId: $siteId,
+        email: 'cancelled@example.test',
+        submittedAt: $now->copy()->subDays(400),
+    ));
+    $request->forceFill(['status' => PrivacyRequestStatus::Cancelled, 'metadata' => ['note' => 'x']])->save();
+
+    CreateRetentionRuleAction::run(new RetentionRuleData(
+        dataDomain: 'privacy-requests',
+        retentionDays: 365,
+        siteId: $siteId,
+        recordType: PrivacyRequest::class,
+        action: RetentionAction::Anonymize,
+    ));
+
+    $results = ApplyRetentionRulesAction::run($now);
+
+    expect($results->first()?->affectedRecords)->toBe(1)
+        ->and($request->refresh()->email_hash)->toBeNull()
+        ->and($request->metadata)->toBeNull();
+});
+
+it('does not re-select, re-save or re-count records a rule already anonymised or marked', function (): void {
+    $siteId = $this->createPrivacyCenterSite();
+    $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Repeat run']);
+    $now = Date::parse('2026-05-31 12:00:00', 'UTC');
+    ConsentRecord::query()->create([
+        'site_id' => $siteId, 'category' => CookieCategory::Analytics, 'decision' => ConsentDecision::Granted, 'decided_at' => $now->copy()->subDays(90),
+        'subject_type' => PrivacyCenterTestSubject::class, 'subject_id' => $subject->getKey(),
+    ]);
+    $anonymise = RetentionRule::query()->create([
+        'site_id' => $siteId, 'data_domain' => 'consent', 'record_type' => ConsentRecord::class,
+        'retention_days' => 30, 'action' => RetentionAction::Anonymize, 'is_active' => true,
+    ]);
+
+    $first = ApplyRetentionRuleAction::run($anonymise, $now);
+    $saves = 0;
+    ConsentRecord::saving(static function () use (&$saves): void {
+        $saves++;
+    });
+    $second = ApplyRetentionRuleAction::run($anonymise, $now);
+
+    expect($first->affectedRecords)->toBe(1)
+        ->and($second->matchedRecords)->toBe(0)
+        ->and($second->affectedRecords)->toBe(0)
+        ->and($saves)->toBe(0);
+
+    $review = RetentionRule::query()->create([
+        'site_id' => $siteId, 'data_domain' => 'consent-review', 'record_type' => ConsentRecord::class,
+        'retention_days' => 30, 'action' => RetentionAction::Review, 'is_active' => true,
+    ]);
+    $marked = ApplyRetentionRuleAction::run($review, $now);
+    $markedAtOf = static function (): string {
+        $metadata = ConsentRecord::query()->firstOrFail()->metadata;
+        $review = is_array($metadata) ? ($metadata['retention_review'] ?? null) : null;
+
+        return is_array($review) && is_string($review['marked_at'] ?? null) ? $review['marked_at'] : '';
+    };
+    $markedAt = $markedAtOf();
+    $this->travel(5)->minutes();
+    $again = ApplyRetentionRuleAction::run($review, $now);
+
+    expect($marked->affectedRecords)->toBe(1)
+        ->and($again->matchedRecords)->toBe(0)
+        ->and($markedAtOf())->toBe($markedAt);
+});
+
+it('carries on past a failing retention rule, still clears contacts, reports it and fails the command', function (): void {
+    $siteId = $this->createPrivacyCenterSite();
+    $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Bad rule neighbour']);
+    $now = CarbonImmutable::parse('2026-05-31 12:00:00', 'UTC');
+    CarbonImmutable::setTestNow($now);
+
+    try {
+        $old = ConsentRecord::query()->create([
+            'site_id' => $siteId, 'category' => CookieCategory::Analytics, 'decision' => ConsentDecision::Granted, 'decided_at' => $now->subDays(90),
+            'subject_type' => PrivacyCenterTestSubject::class, 'subject_id' => $subject->getKey(),
+        ]);
+        $bad = RetentionRule::query()->create([
+            'site_id' => $siteId, 'data_domain' => 'broken', 'record_type' => PrivacyCenterTestSubject::class,
+            'retention_days' => 30, 'action' => RetentionAction::Anonymize, 'is_active' => true,
+        ]);
+        RetentionRule::query()->create([
+            'site_id' => $siteId, 'data_domain' => 'consent', 'record_type' => ConsentRecord::class,
+            'retention_days' => 30, 'action' => RetentionAction::Anonymize, 'is_active' => true,
+        ]);
+        $cancelled = OpenPrivacyRequestAction::run(new PrivacyRequestData(type: PrivacyRequestType::Export, siteId: $siteId, email: 'contact@example.test'));
+        $cancelled->forceFill(['status' => PrivacyRequestStatus::Cancelled, 'updated_at' => $now->subDays(400)])->saveQuietly();
+
+        $results = ApplyRetentionRulesAction::run($now);
+        $exit = Artisan::call('privacy:apply-retention', ['--json' => true]);
+        $rows = json_decode(Artisan::output(), associative: true, flags: JSON_THROW_ON_ERROR);
+        $firstRow = is_array($rows) && is_array($rows[0] ?? null) ? $rows[0] : [];
+
+        expect($results)->toHaveCount(2)
+            ->and($results->first()?->ruleId)->toBe($bad->getKey())
+            ->and($results->first()?->failure)->toContain('Cannot anonymize')
+            ->and($results->last()?->failure)->toBeNull()
+            ->and($old->refresh()->subject_type)->toBeNull()
+            ->and($exit)->toBe(1)
+            ->and($firstRow['failure'] ?? null)->toContain('Cannot anonymize')
+            ->and($cancelled->refresh()->requester_email)->toBeNull();
+    } finally {
+        CarbonImmutable::setTestNow();
+    }
 });

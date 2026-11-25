@@ -10,6 +10,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
+use Throwable;
 
 /**
  * @method static Collection<int, RetentionExecutionResultData> run(?CarbonInterface $now = null)
@@ -28,6 +29,27 @@ final class ApplyRetentionRulesAction
             ->where('is_active', true)
             ->orderBy('id')
             ->get()
-            ->map(fn (RetentionRule $rule): RetentionExecutionResultData => ApplyRetentionRuleAction::run($rule, $now));
+            ->map(fn (RetentionRule $rule): RetentionExecutionResultData => $this->applyRule($rule, $now));
+    }
+
+    /**
+     * One broken rule must not stop the others, or the contact clean-up that follows the run.
+     */
+    private function applyRule(RetentionRule $rule, ?CarbonInterface $now): RetentionExecutionResultData
+    {
+        try {
+            return ApplyRetentionRuleAction::run($rule, $now);
+        } catch (Throwable $throwable) {
+            report($throwable);
+
+            return new RetentionExecutionResultData(
+                ruleId: $rule->id,
+                recordType: is_string($rule->record_type) ? $rule->record_type : '',
+                action: $rule->action,
+                matchedRecords: 0,
+                affectedRecords: 0,
+                failure: $throwable->getMessage(),
+            );
+        }
     }
 }

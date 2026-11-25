@@ -252,3 +252,33 @@ it('parks a request for review when a Core eraser refuses records still awaiting
         ->and($held->workflow_payload)->toMatchArray(['requires_manual_review' => true, 'review_contributor' => 'held-records'])
         ->and(json_encode($held->workflow_payload, JSON_THROW_ON_ERROR))->not->toContain('did not finish');
 });
+
+it('fulfils an erasure and records on the request which records a package kept under legal hold', function (): void {
+    resolve(PrivacySubjectRegistry::class)->registerEraser(new class implements PrivacySubjectEraser
+    {
+        public function contributor(): string
+        {
+            return 'held-submissions';
+        }
+
+        public function supports(PrivacySubject $subject): bool
+        {
+            return true;
+        }
+
+        public function erase(PrivacySubject $subject, PrivacyErasureMode $mode): PrivacyErasureReceiptData
+        {
+            return new PrivacyErasureReceiptData('held-submissions', PrivacyErasureMode::Delete, 1, retainedRecords: [PrivacyErasureReceiptData::RETAINED_LEGAL_HOLD => [12, 15]]);
+        }
+
+        public function retainsSuppressionMarker(): bool
+        {
+            return false;
+        }
+    });
+
+    $fulfilled = MarkPrivacyRequestFulfilledAction::run(coreRegistryRequest($this->subject));
+
+    expect($fulfilled->status)->toBe(PrivacyRequestStatus::Fulfilled)
+        ->and($fulfilled->refresh()->metadata)->toMatchArray(['retained.held-submissions.legal_hold' => '12, 15']);
+});

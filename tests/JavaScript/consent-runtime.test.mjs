@@ -48,6 +48,7 @@ function runtime({
     navigator = {},
     frames = [],
     fetch = async () => ({ ok: true }),
+    banner = null,
 } = {}) {
     const cookies = new Map()
     if (granted !== null) {
@@ -82,7 +83,10 @@ function runtime({
             id === 'capell-privacy-consent-config'
                 ? { textContent: JSON.stringify(config) }
                 : null,
-        querySelector: () => null,
+        querySelector: (selector) =>
+            banner && selector === '[data-privacy-consent-banner]'
+                ? banner
+                : null,
         querySelectorAll: (selector) =>
             selector.startsWith('iframe') ? frames : [],
         addEventListener: () => {},
@@ -195,4 +199,61 @@ test('a granted frame loads only an http or https address', () => {
 
     assert.equal(web.src, 'https://www.openstreetmap.org/export/embed.html')
     assert.equal(script.src, '')
+})
+
+// A banner stub whose buttons and error line record what the runtime does to them.
+function bannerStub() {
+    const listeners = {}
+    const error = { hidden: true }
+    const hooks = {
+        '[data-privacy-consent-accept]': 'accept',
+        '[data-privacy-consent-reject]': 'reject',
+    }
+    return {
+        hidden: false,
+        error,
+        click: (name) => listeners[name](),
+        querySelector: (selector) =>
+            selector === '[data-privacy-consent-error]'
+                ? error
+                : hooks[selector]
+                  ? {
+                        addEventListener: (_, handler) =>
+                            (listeners[hooks[selector]] = handler),
+                    }
+                  : null,
+    }
+}
+
+test('the banner says so and stays open when the choice cannot be saved', async () => {
+    const banner = bannerStub()
+    runtime({
+        banner,
+        fetch: async () => {
+            throw new Error('offline')
+        },
+    })
+
+    await banner.click('accept')
+
+    assert.equal(banner.error.hidden, false)
+    assert.equal(banner.hidden, false)
+})
+
+test('the banner hides its error again once a retry saves', async () => {
+    const banner = bannerStub()
+    let online = false
+    runtime({
+        banner,
+        fetch: async () => {
+            if (!online) throw new Error('offline')
+            return { ok: true }
+        },
+    })
+
+    await banner.click('reject')
+    online = true
+    await banner.click('reject')
+
+    assert.equal(banner.error.hidden, true)
 })

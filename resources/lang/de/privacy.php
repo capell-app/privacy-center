@@ -97,6 +97,7 @@ return [
         'apply_retention' => [
             'summary' => 'Datenschutz-Aufbewahrungsregeln angewendet: :rules. Übereinstimmende Datensätze: :matched. Betroffene Datensätze: :affected.',
             'contacts_cleared' => 'E-Mail-Adressen von Anfragenden aus geschlossenen oder unbestätigten Anfragen entfernt: :count.',
+            'rule_failed' => 'Aufbewahrungsregel :rule ist fehlgeschlagen und wurde übersprungen: :reason',
         ],
         'purge_export_deliveries' => [
             'summary' => 'Abgelaufene, verwendete oder widerrufene Datenschutz-Exportdateien gelöscht: :count.',
@@ -189,6 +190,7 @@ return [
             'accept' => 'Optionale Cookies akzeptieren',
             'reject' => 'Nur unbedingt erforderliche Cookies verwenden',
             'manage' => 'Nach Kategorie auswählen',
+            'save_failed' => 'Ihre Auswahl konnte nicht gespeichert werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut. Bis sie gespeichert ist, bleiben optionale Cookies aus.',
         ],
         'categories' => [
             'essential' => 'Erforderlich für Sicherheit und grundlegende Funktionen der Website.',
@@ -338,6 +340,17 @@ return [
             'export_link_created' => 'Download-Link zum Senden bereit',
             'export_link_body' => 'Senden Sie diesen Link an die Person. Download-Limit: :downloads. Er läuft am :expires ab. Ein neuer Link widerruft frühere Links. :url',
             'export_link_failed' => 'Es wurde kein Download-Link erstellt',
+            'export_unavailable' => [
+                'wrong_type' => 'Nur Auskunfts- und Exportanfragen werden als Download bereitgestellt. Diese Anfrage hat einen anderen Typ.',
+                'not_fulfilled' => 'Markieren Sie die Anfrage als erfüllt, bevor Sie ihren Download-Link erstellen.',
+                'no_subject' => 'Mit dieser Anfrage ist kein Konto verknüpft, daher gibt es nichts zu exportieren. Verwenden Sie zuerst „Konto verknüpfen“.',
+                'incomplete' => 'Der Export ist unvollständig, weil einige Datensätze noch geprüft werden müssen. Erledigen Sie die Prüfpunkte und erstellen Sie den Link erneut.',
+            ],
+            'retention_confirm' => [
+                'delete' => 'Dadurch werden alle von der Regel erfassten Datensätze endgültig gelöscht; das lässt sich nicht rückgängig machen. Datensätze unter Rechtsvorbehalt bleiben erhalten. Prüfen Sie zuerst mit dem Testlauf, wie viele es sind.',
+                'anonymize' => 'Dadurch werden die personenbezogenen Angaben aller von der Regel erfassten Datensätze endgültig entfernt; das lässt sich nicht rückgängig machen. Datensätze unter Rechtsvorbehalt bleiben erhalten. Prüfen Sie zuerst mit dem Testlauf, wie viele es sind.',
+                'review' => 'Dadurch werden alle von der Regel erfassten Datensätze zur Prüfung markiert. Personenbezogene Daten werden nicht geändert; die Prüfung kann später erfolgen.',
+            ],
             'export_delivery_revoked' => 'Download-Link widerrufen und seine Datei gelöscht.',
             'retention_result' => 'Übereinstimmende Datensätze: :matched. Betroffene Datensätze: :affected. Beibehaltene Datensätze: :held. Diese sind gesperrt, von einem Prüfer aufbewahrt oder für eine offene Anfrage noch erforderlich.',
         ],

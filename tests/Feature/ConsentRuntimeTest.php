@@ -303,3 +303,17 @@ it('clears cached pages when a cookie policy changes so visitors are asked again
 
     expect($invalidations)->toBe(1);
 });
+
+it('ships the cookie banner with its own layout, so it is never left as loose text at the foot of the page', function (): void {
+    $banner = (new ConsentBannerRenderHook)->render(new RenderHookContext(location: 'bodyClose', item: null));
+
+    // No theme styles this banner, so without its own rules it renders unstyled wherever the markup lands.
+    expect($banner)->toContain('<style>')
+        ->toContain('.privacy-consent-banner {')
+        ->toContain('position: fixed')
+        ->toContain('.privacy-consent-banner[hidden]')
+        ->toContain('.privacy-consent-banner__actions')
+        ->toContain(':focus-visible')
+        // The banner must stay hidden until the consent runtime decides to show it.
+        ->toMatch('/\.privacy-consent-banner\[hidden\]\s*\{\s*display:\s*none/');
+});

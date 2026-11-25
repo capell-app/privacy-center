@@ -16,6 +16,7 @@ use Capell\PrivacyCenter\Actions\RejectPrivacyRequestAction;
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Enums\PrivacyRequestType;
 use Capell\PrivacyCenter\Enums\PrivacyVerificationMethod;
+use Capell\PrivacyCenter\Exceptions\PrivacyExportUnavailableException;
 use Capell\PrivacyCenter\Filament\Actions\ReviewPrivacyRequestAction;
 use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
 use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\Pages\EditPrivacyRequest;
@@ -359,7 +360,7 @@ final class PrivacyRequestResource extends Resource
 
                 try {
                     $link = CreatePrivacyExportDeliveryAction::run($record, $actor instanceof Model ? $actor : null);
-                } catch (LogicException $exception) {
+                } catch (PrivacyExportUnavailableException $exception) {
                     Notification::make('privacy-export-link-failed')
                         ->title(__('capell-privacy-center::privacy.admin.messages.export_link_failed'))
                         ->body($exception->getMessage())

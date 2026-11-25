@@ -166,6 +166,7 @@ final class RetentionRuleResource extends Resource
             ->icon('heroicon-o-play')
             ->color('warning')
             ->requiresConfirmation()
+            ->modalDescription(static fn (RetentionRule $record): string => (string) __('capell-privacy-center::privacy.admin.messages.retention_confirm.' . $record->action->value))
             ->action(function (RetentionRule $record): void {
                 $result = ApplyRetentionRuleAction::run($record);
 

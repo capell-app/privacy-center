@@ -18,6 +18,7 @@ use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Enums\PrivacyRequestType;
 use Capell\PrivacyCenter\Enums\PrivacyReviewResolution;
 use Capell\PrivacyCenter\Enums\RetentionAction;
+use Capell\PrivacyCenter\Exceptions\PrivacyExportUnavailableException;
 use Capell\PrivacyCenter\Filament\Resources\ConsentRecords\ConsentRecordResource;
 use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\PrivacyRequestResource;
 use Capell\PrivacyCenter\Filament\Resources\RetentionRules\RetentionRuleResource;
@@ -31,6 +32,8 @@ use Capell\PrivacyCenter\Policies\RetentionRulePolicy;
 use Capell\PrivacyCenter\Support\PrivacyCenterSiteScope;
 use Capell\PrivacyCenter\Tests\Fixtures\PrivacyCenterTestSubject;
 use Capell\PrivacyCenter\Tests\PrivacyCenterTestCase;
+use Capell\Tests\Support\Filament\AdminSurfaceAssertions;
+use Filament\Actions\Action;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
@@ -341,3 +344,72 @@ it('lets only global staff change records that apply to every site', function ()
         ->and((new PrivacyRequestPolicy)->view($global, $sharedRequest))->toBeTrue()
         ->and((new RetentionRulePolicy)->update($siteStaff, new RetentionRule(['site_id' => 10])))->toBeTrue();
 });
+
+it('tells staff in plain translated words why a download link was not created', function (): void {
+    $siteId = $this->createPrivacyCenterSite();
+    $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Not yet']);
+    $open = OpenPrivacyRequestAction::run(new PrivacyRequestData(type: PrivacyRequestType::Access, siteId: $siteId), subject: $subject);
+    app()->setLocale('de');
+
+    $thrown = null;
+
+    try {
+        CreatePrivacyExportDeliveryAction::run($open);
+    } catch (PrivacyExportUnavailableException $exception) {
+        $thrown = $exception;
+    }
+
+    // The staff-facing action shows this message as it stands, so it must be the translated sentence.
+    expect($thrown)->toBeInstanceOf(PrivacyExportUnavailableException::class)
+        ->and($thrown?->getMessage())->toBe(__('capell-privacy-center::privacy.admin.messages.export_unavailable.not_fulfilled'))
+        ->and($thrown?->getMessage())->toContain('Markieren Sie die Anfrage')
+        ->and(fn () => PrivacyRequestResource::createExportLinkAction()->record($open)->call())->not->toThrow(Throwable::class);
+});
+
+it('writes no export file and keeps the earlier link when the new delivery cannot be saved', function (): void {
+    $request = privacyFulfilledAccessRequest($this->createPrivacyCenterSite());
+    $first = CreatePrivacyExportDeliveryAction::run($request);
+    PrivacyExportDelivery::creating(static function (): never {
+        throw new RuntimeException('Database unavailable');
+    });
+
+    expect(fn () => CreatePrivacyExportDeliveryAction::run($request))->toThrow(RuntimeException::class, 'Database unavailable')
+        ->and(Storage::disk('local')->allFiles())->toBe([$first->delivery->path])
+        ->and($first->delivery->refresh()->revoked_at)->toBeNull();
+});
+
+it('does not hand out a link for a request that stopped being fulfilled while the export was built', function (): void {
+    $request = privacyFulfilledAccessRequest($this->createPrivacyCenterSite());
+    // Reading the person's consent records is part of building the export; a colleague rejects the request meanwhile.
+    ConsentRecord::retrieved(static function () use ($request): void {
+        PrivacyRequest::query()->whereKey($request->id)->update(['status' => PrivacyRequestStatus::Rejected->value]);
+    });
+
+    expect(fn () => CreatePrivacyExportDeliveryAction::run($request))->toThrow(PrivacyExportUnavailableException::class)
+        ->and(PrivacyExportDelivery::query()->count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
+});
+
+it('warns before a retention run that it permanently changes records, per action', function (string $action, string $needle): void {
+    $siteId = $this->createPrivacyCenterSite();
+    $rule = RetentionRule::query()->create([
+        'site_id' => $siteId, 'data_domain' => 'consent', 'record_type' => ConsentRecord::class,
+        'retention_days' => 30, 'action' => RetentionAction::from($action), 'is_active' => true,
+    ]);
+    $table = RetentionRuleResource::table(AdminSurfaceAssertions::table());
+    $run = null;
+    foreach ($table->getRecordActions() as $candidate) {
+        if ($candidate instanceof Action && $candidate->getName() === 'run_retention') {
+            $run = $candidate;
+        }
+    }
+
+    throw_unless($run instanceof Action, RuntimeException::class, 'The run_retention action is missing.');
+    $description = $run->record($rule)->getModalDescription();
+
+    expect(is_string($description) ? $description : '')->toContain($needle);
+})->with([
+    'delete' => ['delete', 'cannot be undone'],
+    'anonymize' => ['anonymize', 'cannot be undone'],
+    'review' => ['review', 'changes no personal data'],
+]);
