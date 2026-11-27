@@ -5,11 +5,11 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "bed0a35533692c884729078e1e2bd7abecea6580",
+                "commit": "95aec4b1f28379dd0114ddef87f54d5eaea1ffc8",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "ff32d5bc83385436b96560810418231992571250e7180d1df5f52668d275515e",
                     "Providers/MigrationMetadataServiceProvider.php": "3d98b4f560a648f6fe29bc9797ababec9dae4c4c1582ea71735ec887f59e1a0a",
-                    "Providers/PrivacyCenterServiceProvider.php": "162565b58ff94ec91687f61c165fc721499a8196e6d44221d058ac415f6c303e"
+                    "Providers/PrivacyCenterServiceProvider.php": "6573bba1686eec4d95810ad58690c3597cfbd50c6230c4d81f3c7e86ea1cccae"
                 },
                 "configure": null
             },
@@ -285,6 +285,13 @@
                     ]
                 ],
                 "listeners": {
+                    "capell.privacy.retained-records-erased": [
+                        [
+                            "<package>/src/Providers/PrivacyCenterServiceProvider.php",
+                            "static Capell\\PrivacyCenter\\Providers\\PrivacyCenterServiceProvider(string $contributor, string $reason, array $erasedIds):void source=91136877ece1fcafea57508196d9767d",
+                            []
+                        ]
+                    ],
                     "eloquent.deleted: Capell\\PrivacyCenter\\Models\\ConsentPolicy": [
                         [
                             "<package>/src/Providers/PrivacyCenterServiceProvider.php",

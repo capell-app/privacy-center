@@ -175,6 +175,7 @@ return [
                     'copy' => 'If we hold personal data linked to this email address, we will send it to you in a separate email with a secure download link.',
                     'other' => 'We have acted on your request for any personal data linked to this email address.',
                 ],
+                'retained_under_hold' => 'Some records are being kept because of a legal hold. We will delete them as soon as the hold ends.',
                 'questions' => 'If you have a question about this request, contact us and quote your reference.',
             ],
             'verify' => [

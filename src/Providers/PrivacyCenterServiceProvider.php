@@ -11,6 +11,7 @@ use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Packages\RouteGroupIsolation;
 use Capell\Frontend\Contracts\FrontendOutputCacheInvalidator;
+use Capell\PrivacyCenter\Actions\RecordRetainedRecordsErasedAction;
 use Capell\PrivacyCenter\Actions\RegisterPrivacyCenterFrontendRenderHooksAction;
 use Capell\PrivacyCenter\Console\Commands\ApplyRetentionRulesCommand;
 use Capell\PrivacyCenter\Console\Commands\ListPrivacyReviewCandidatesCommand;
@@ -42,6 +43,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Override;
 use Spatie\LaravelPackageTools\Package;
@@ -125,6 +127,11 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
             ->registerModels()
             ->registerProtectedTables()
             ->registerConsentRuntime();
+
+        // A package that kept records under hold announces when it finally erases them (see the action).
+        Event::listen(RecordRetainedRecordsErasedAction::EVENT, static function (string $contributor, string $reason, array $erasedIds): void {
+            RecordRetainedRecordsErasedAction::run($contributor, $reason, array_values(array_filter($erasedIds, is_int(...))));
+        });
 
         Relation::morphMap([
             'privacy_consent_policy' => ConsentPolicy::class,

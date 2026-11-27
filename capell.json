@@ -6,6 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
+    "launchStatus": "preview",
     "description": "A cookie banner whose choices are recorded by category and policy version, and a staff queue for data requests with due dates and overdue alerts.",
     "product": {
         "group": "Capell Security & Compliance",

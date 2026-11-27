@@ -167,6 +167,7 @@ return [
                     'copy' => 'Falls wir personenbezogene Daten speichern, die mit dieser E-Mail-Adresse verknüpft sind, senden wir sie Ihnen in einer separaten E-Mail mit einem sicheren Download-Link.',
                     'other' => 'Wir haben Ihre Anfrage für alle mit dieser E-Mail-Adresse verknüpften personenbezogenen Daten bearbeitet.',
                 ],
+                'retained_under_hold' => 'Einige Datensätze werden wegen einer Aufbewahrungssperre aufbewahrt. Wir löschen sie, sobald die Sperre endet.',
                 'questions' => 'Wenn Sie Fragen zu dieser Anfrage haben, kontaktieren Sie uns und nennen Sie Ihre Referenz.',
             ],
             'verify' => [

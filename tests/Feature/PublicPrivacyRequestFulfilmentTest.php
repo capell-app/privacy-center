@@ -311,6 +311,22 @@ it('emails the confirmed requester when a public delete request for a linked acc
     );
 });
 
+it('keeps what was recorded on the request while the completion email was being sent', function (): void {
+    $owner = PrivacyCenterTestSubject::query()->create(['name' => 'Owner', 'email' => 'person@example.com']);
+    $request = LinkPrivacyRequestSubjectAction::run(confirmedPublicRequest($this, PrivacyRequestType::Delete), $owner->id);
+    $fulfilled = MarkPrivacyRequestFulfilledAction::run($request);
+
+    // The action holds the request as it was before delivery; a hold release records its erasure meanwhile.
+    $current = PrivacyRequest::query()->whereKey($fulfilled->getKey())->firstOrFail();
+    $current->forceFill(['metadata' => [...(array) $current->metadata, 'retained_erased_at.form-builder.legal_hold' => '2026-11-26T12:00:00+00:00']])->save();
+
+    $this->travel(1)->minutes();
+
+    expect(NotifyPrivacyRequesterOfCompletionAction::run($fulfilled))->toBeTrue()
+        ->and($current->refresh()->metadata)->toHaveKey('retained_erased_at.form-builder.legal_hold')
+        ->and(data_get($current->metadata, 'completion_notice.status'))->toBe('sent');
+});
+
 it('closes a confirmed public request when no account uses the address, without failing', function (PrivacyRequestType $type): void {
     $operator = PrivacyCenterTestSubject::query()->create(['name' => 'Operator', 'email' => 'staff@example.org']);
     $request = MarkPrivacyRequestFulfilledAction::run(confirmedPublicRequest($this, $type));

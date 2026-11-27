@@ -116,6 +116,7 @@ Privacy Centre is an **Available** Capell package in the **Capell Security & Com
 - `RecordConsentAction`
 - `RecordPolicyAcceptanceAction`
 - `RecordPrivacyReviewDeliveryAction`
+- `RecordRetainedRecordsErasedAction`
 - `RegisterConsentPolicyAction`
 - `RegisterPrivacyCenterFrontendRenderHooksAction`
 - `RegisterPrivacyReviewCandidatesAction`
