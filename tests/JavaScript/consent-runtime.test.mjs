@@ -257,3 +257,14 @@ test('the banner hides its error again once a retry saves', async () => {
 
     assert.equal(banner.error.hidden, true)
 })
+
+test('a saved choice names the site whose page rendered the runtime', async () => {
+    // Bug caught: the banner posted no site, so a choice on a site mounted under a path was recorded for the host's
+    // root site and never reached the mounted site's server-side sends.
+    const { privacy, requests } = runtime({
+        config: { ...siteConfig, site: '0123456789abcdef0123456789abcdef' },
+    })
+
+    assert.equal(await privacy.choose(['analytics']), true)
+    assert.equal(requests[0].body.site, '0123456789abcdef0123456789abcdef')
+})

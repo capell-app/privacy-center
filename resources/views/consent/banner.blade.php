@@ -102,7 +102,9 @@
         >
             {{ __('capell-privacy-center::privacy.public.banner.reject') }}
         </button>
-        <a href="{{ route('capell-privacy-center.consent.show') }}">
+        <a
+            href="{{ $preferencesUrl ?? route('capell-privacy-center.consent.show', absolute: false) }}"
+        >
             {{ __('capell-privacy-center::privacy.public.banner.manage') }}
         </a>
     </div>

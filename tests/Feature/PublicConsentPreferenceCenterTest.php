@@ -2,13 +2,20 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Contracts\Privacy\ConsentDecisionProvider;
+use Capell\Core\Enums\ConsentDecision as CoreConsentDecision;
+use Capell\Core\Events\ConsentDecisionsChanged;
 use Capell\PrivacyCenter\Data\ConsentPreferencesData;
 use Capell\PrivacyCenter\Enums\ConsentDecision;
 use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Models\ConsentRecord;
+use Capell\PrivacyCenter\Support\ConsentCookie;
+use Capell\PrivacyCenter\Support\PrivacyCenterConsentDecisionProvider;
 use Capell\PrivacyCenter\Tests\PrivacyCenterTestCase;
 use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Cookie;
 
@@ -170,4 +177,27 @@ it('leaves the signal cookies unencrypted so cached pages and other packages can
 
     expect($middleware->isDisabled('capell_consent_analytics'))->toBeTrue()
         ->and($middleware->isDisabled('capell_consent_marketing'))->toBeTrue();
+});
+
+it('announces a visitor withdrawing analytics under the same consent subject they granted it under', function (): void {
+    // Bug caught: a withdrawal saved here never reached server-side work waiting on the visitor's earlier grant.
+    $announced = [];
+    Event::listen(ConsentDecisionsChanged::class, static function (ConsentDecisionsChanged $event) use (&$announced): void {
+        $announced[] = $event;
+    });
+    $granted = $this->post(route('capell-privacy-center.consent.store'), ['categories' => [CookieCategory::Analytics->value]]);
+    $cookie = $granted->getCookie(ConsentCookie::NAME, false);
+    expect($cookie)->toBeInstanceOf(Cookie::class);
+    $provider = resolve(ConsentDecisionProvider::class);
+    assert($provider instanceof PrivacyCenterConsentDecisionProvider);
+    $subject = $provider->consentSubject(Request::create('/', cookies: [ConsentCookie::NAME => $cookie?->getValue()]));
+    assert(is_string($subject));
+
+    $this->withUnencryptedCookie(ConsentCookie::NAME, (string) $cookie?->getValue())
+        ->post(route('capell-privacy-center.consent.store'), ['categories' => []]);
+
+    expect($announced)->toHaveCount(2)
+        ->and($announced[0]->subject)->toBe($subject)->and($announced[0]->decisionFor('analytics'))->toBe(CoreConsentDecision::Granted)
+        ->and($announced[1]->subject)->toBe($subject)->and($announced[1]->decisionFor('analytics'))->toBe(CoreConsentDecision::Denied)
+        ->and($announced[1]->decisionFor('essential'))->toBe(CoreConsentDecision::Granted);
 });

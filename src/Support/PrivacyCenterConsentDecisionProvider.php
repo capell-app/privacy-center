@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\PrivacyCenter\Support;
 
 use Capell\Core\Contracts\Privacy\ConsentDecisionProvider;
+use Capell\Core\Contracts\Privacy\IdentifiesConsentSubject;
 use Capell\Core\Enums\ConsentDecision;
 use Capell\Core\Support\Privacy\ConsentSettings;
 use Capell\PrivacyCenter\Actions\ResolveCurrentCookiePolicyVersionAction;
@@ -18,7 +19,7 @@ use Override;
  * categories, a choice made under an earlier cookie policy version is undecided, and a
  * category the visitor did not grant is refused. Nobody has decided until they choose.
  */
-final readonly class PrivacyCenterConsentDecisionProvider implements ConsentDecisionProvider
+final readonly class PrivacyCenterConsentDecisionProvider implements ConsentDecisionProvider, IdentifiesConsentSubject
 {
     public function __construct(private ConsentSettings $settings) {}
 
@@ -80,5 +81,12 @@ final readonly class PrivacyCenterConsentDecisionProvider implements ConsentDeci
         }
 
         return in_array($category, $state->grantedCategories, true) ? ConsentDecision::Granted : ConsentDecision::Denied;
+    }
+
+    /** The visitor's consent ID from their Privacy Centre cookie: the subject ConsentDecisionsChanged names. */
+    #[Override]
+    public function consentSubject(Request $request): ?string
+    {
+        return ConsentCookie::decode($request->cookie(ConsentCookie::NAME))?->consentId;
     }
 }

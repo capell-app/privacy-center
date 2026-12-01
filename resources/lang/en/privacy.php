@@ -139,6 +139,10 @@ return [
     ],
 
     'public' => [
+        'consent' => [
+            'site_unknown' => 'This link does not name a site on this address, so these preferences may not be the ones you meant to change. Open them again from the site you were using.',
+            'site_unresolved' => 'We could not tell which site this choice was made on, so it was not saved. Reload the page and make your choice again.',
+        ],
         'request_intake' => [
             'title' => 'Ask about your personal data',
             'intro' => 'Choose what you would like us to do with the personal data we hold about you and enter your email address. We will email you a link to confirm the request is yours before we act on it.',

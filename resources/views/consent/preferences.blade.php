@@ -5,6 +5,8 @@
     /** @var array<int, CookieCategory> $granted */
     /** @var bool $policyChanged */
     /** @var array<int, CookieCategory> $refusedBySignal */
+    /** @var string|null $siteReference */
+    /** @var string|null $siteUnresolved */
 @endphp
 
 <section
@@ -20,6 +22,17 @@
         <p role="status">{{ __('capell-privacy-center::privacy.public.preferences.policy_changed') }}</p>
     @endif
 
+    @if ($errors->any() || $siteUnresolved !== null)
+        <div role="alert">
+            @if ($siteUnresolved !== null)
+                <p>{{ $siteUnresolved }}</p>
+            @endif
+            @foreach ($errors->all() as $message)
+                <p>{{ $message }}</p>
+            @endforeach
+        </div>
+    @endif
+
     @if ($refusedBySignal !== [])
         <p>{{ __('capell-privacy-center::privacy.public.preferences.opt_out_signal', ['categories' => implode(', ', array_map(static fn (CookieCategory $category): string => $category->getLabel(), $refusedBySignal))]) }}</p>
     @endif
@@ -29,6 +42,13 @@
         action="{{ route('capell-privacy-center.consent.store') }}"
     >
         @csrf
+        @if ($siteReference !== null)
+            <input
+                type="hidden"
+                name="site"
+                value="{{ $siteReference }}"
+            />
+        @endif
 
         @foreach ($categories as $category)
             @php($blockedBySignal = in_array($category, $refusedBySignal, true))

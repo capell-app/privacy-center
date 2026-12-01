@@ -8,6 +8,7 @@ use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Support\ConsentCookie;
 use Capell\PrivacyCenter\Support\ConsentOptOutSignal;
 use Capell\PrivacyCenter\Support\ConsentSignalCookies;
+use Capell\PrivacyCenter\Support\ConsentSiteReference;
 use Capell\PrivacyCenter\Support\PrivacyCenterConsentDecisionProvider;
 use Illuminate\Http\Request;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -17,7 +18,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
  * The public runtime's configuration. It is the same for every visitor to a site, so pages
  * that carry it stay cacheable; the visitor's own choice is read from their cookie.
  *
- * @method static array{version: string, cookie: string, signalPrefix: string, signalMaxAge: int, signalDomain: string|null, categories: list<string>, purposes: array<string, string>, optOutCategories: list<string>, endpoint: string, preferencesUrl: string} run(Request $request)
+ * @method static array{version: string, cookie: string, signalPrefix: string, signalMaxAge: int, signalDomain: string|null, categories: list<string>, purposes: array<string, string>, optOutCategories: list<string>, endpoint: string, preferencesUrl: string, site: string|null} run(Request $request)
  */
 final class BuildConsentRuntimeConfigAction
 {
@@ -25,7 +26,7 @@ final class BuildConsentRuntimeConfigAction
     use AsObject;
 
     /**
-     * @return array{version: string, cookie: string, signalPrefix: string, signalMaxAge: int, signalDomain: string|null, categories: list<string>, purposes: array<string, string>, optOutCategories: list<string>, endpoint: string, preferencesUrl: string}
+     * @return array{version: string, cookie: string, signalPrefix: string, signalMaxAge: int, signalDomain: string|null, categories: list<string>, purposes: array<string, string>, optOutCategories: list<string>, endpoint: string, preferencesUrl: string, site: string|null}
      */
     public function handle(Request $request): array
     {
@@ -40,7 +41,9 @@ final class BuildConsentRuntimeConfigAction
             // Global Privacy Control or Do Not Track refuses these, as Core's runtime does.
             'optOutCategories' => array_map(static fn (CookieCategory $category): string => $category->value, ConsentOptOutSignal::refusableCategories()),
             'endpoint' => route('capell-privacy-center.consent.store', absolute: false),
-            'preferencesUrl' => route('capell-privacy-center.consent.show', absolute: false),
+            'preferencesUrl' => ConsentSiteReference::preferencesUrl($siteId = ResolveConsentSiteIdAction::run($request), false),
+            // An opaque reference to this page's site, sent back with a saved choice; it is the same for every visitor.
+            'site' => $siteId !== null ? ConsentSiteReference::for($siteId) : null,
         ];
     }
 }

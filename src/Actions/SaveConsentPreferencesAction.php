@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Actions;
 
+use Capell\Core\Enums\ConsentDecision;
+use Capell\Core\Events\ConsentDecisionsChanged;
 use Capell\PrivacyCenter\Data\ConsentPreferencesData;
 use Capell\PrivacyCenter\Data\ConsentRecordData;
 use Capell\PrivacyCenter\Data\ConsentStateData;
@@ -15,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
+use Throwable;
 
 /**
  * Records a visitor's cookie choice as proof of consent: one row per category, tied to the
@@ -57,12 +60,17 @@ final class SaveConsentPreferencesAction
         );
 
         if ($this->alreadyRecorded($state, $preferences, $siteId)) {
+            // Nothing new was written, so there is no revision: listeners have nothing newer to clear.
+            $this->announce($state, $siteId, null);
+
             return $state;
         }
 
-        DB::transaction(function () use ($preferences, $state, $siteId, $policy, $optOutSignal, $surface): void {
+        // The first ID this save writes, taken inside its own transaction: a concurrent save can never lend it a newer one.
+        $revision = DB::transaction(function () use ($preferences, $state, $siteId, $policy, $optOutSignal, $surface): ?int {
+            $first = null;
             foreach ($preferences->consentRecords() as $record) {
-                RecordConsentAction::run(new ConsentRecordData(
+                $stored = RecordConsentAction::run(new ConsentRecordData(
                     category: $record->category,
                     decision: $record->decision,
                     siteId: $siteId,
@@ -75,10 +83,41 @@ final class SaveConsentPreferencesAction
                         'do_not_track' => $optOutSignal->doNotTrack ?: null,
                     ], static fn (mixed $value): bool => $value !== null),
                 ));
+                $id = $stored->getKey();
+                $first ??= is_numeric($id) ? (int) $id : null;
             }
+
+            return $first;
         });
 
+        $this->announce($state, $siteId, $revision);
+
         return $state;
+    }
+
+    /**
+     * Tells server-side integrations holding work for this visitor what they decided, so they can clear it at once.
+     * Sent on every save, a repeat included: listeners must be idempotent.
+     */
+    private function announce(ConsentStateData $state, ?int $siteId, ?int $revision): void
+    {
+        $decisions = [];
+        foreach (CookieCategory::cases() as $category) {
+            $decisions[$category->value] = $category === CookieCategory::Essential || in_array($category, $state->grantedCategories, true)
+                ? ConsentDecision::Granted : ConsentDecision::Denied;
+        }
+
+        $event = new ConsentDecisionsChanged($state->consentId, $siteId, $decisions, $revision);
+        // Dispatched once the consent records have committed, including under a caller's outer transaction, and never
+        // allowed to fail the save: the visitor's choice is recorded and their cookie must still be set. Integrations
+        // must not depend on hearing it; ConsentDecisionLookup answers from the committed records.
+        DB::afterCommit(static function () use ($event): void {
+            try {
+                event($event);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        });
     }
 
     private function alreadyRecorded(ConsentStateData $state, ConsentPreferencesData $preferences, ?int $siteId): bool

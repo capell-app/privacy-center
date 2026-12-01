@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Capell\Core\Data\Rendering\RenderHookContext;
 use Capell\Frontend\Contracts\FrontendOutputCacheInvalidator;
 use Capell\PrivacyCenter\Actions\RegisterConsentPolicyAction;
+use Capell\PrivacyCenter\Actions\ResolveConsentSaveSiteAction;
 use Capell\PrivacyCenter\Actions\ResolveConsentSiteIdAction;
 use Capell\PrivacyCenter\Data\ConsentPolicyData;
 use Capell\PrivacyCenter\Enums\ConsentDecision;
@@ -75,6 +76,7 @@ function saveConsentRuntimeChoice(PrivacyCenterTestCase $test, array $categories
 beforeEach(function (): void {
     $this->siteId = $this->createPrivacyCenterSite();
     ResolveConsentSiteIdAction::shouldRun()->andReturn($this->siteId);
+    ResolveConsentSaveSiteAction::shouldRun()->andReturn($this->siteId);
 });
 
 it('records a choice against the site, the cookie policy version and the visitor consent ID', function (): void {

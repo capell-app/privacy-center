@@ -131,6 +131,10 @@ return [
         ],
     ],
     'public' => [
+        'consent' => [
+            'site_unknown' => 'Dieser Link nennt keine Website unter dieser Adresse, daher sind dies möglicherweise nicht die Einstellungen, die Sie ändern wollten. Öffnen Sie sie erneut auf der Website, die Sie verwendet haben.',
+            'site_unresolved' => 'Wir konnten nicht erkennen, auf welcher Website diese Auswahl getroffen wurde, daher wurde sie nicht gespeichert. Laden Sie die Seite neu und treffen Sie Ihre Auswahl erneut.',
+        ],
         'request_intake' => [
             'title' => 'Fragen zu Ihren personenbezogenen Daten',
             'intro' => 'Wählen Sie aus, was wir mit den über Sie gespeicherten personenbezogenen Daten tun sollen, und geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen per E-Mail einen Link, mit dem Sie bestätigen, dass die Anfrage von Ihnen stammt, bevor wir tätig werden.',

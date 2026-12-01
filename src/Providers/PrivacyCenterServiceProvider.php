@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Providers;
 
+use Capell\Core\Contracts\Privacy\ConsentDecisionLookup;
 use Capell\Core\Contracts\Privacy\ConsentDecisionProvider;
 use Capell\Core\Contracts\Privacy\PrivacyReviewLedger;
 use Capell\Core\Contracts\Privacy\PrivacyReviewResolutions;
@@ -31,6 +32,7 @@ use Capell\PrivacyCenter\Models\PrivacyReviewDelivery;
 use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Support\ConsentCookie;
 use Capell\PrivacyCenter\Support\ConsentSignalCookies;
+use Capell\PrivacyCenter\Support\PrivacyCenterConsentDecisionLookup;
 use Capell\PrivacyCenter\Support\PrivacyCenterConsentDecisionProvider;
 use Capell\PrivacyCenter\Support\PrivacyCenterReviewLedger;
 use Capell\PrivacyCenter\Support\PrivacyCenterReviewResolutions;
@@ -168,6 +170,8 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
         // Core's server-side consent decisions (such as its page-view counter's visitor marker)
         // follow the visitor's Privacy Centre choice instead of the site defaults.
         $this->app->bind(ConsentDecisionProvider::class, PrivacyCenterConsentDecisionProvider::class);
+        // Queued work asks the stored records, not a cookie, for a consent subject's current decision.
+        $this->app->bind(ConsentDecisionLookup::class, PrivacyCenterConsentDecisionLookup::class);
 
         RegisterPrivacyCenterFrontendRenderHooksAction::run($this->app, self::$packageName);
 

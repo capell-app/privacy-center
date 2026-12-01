@@ -5,11 +5,11 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "95aec4b1f28379dd0114ddef87f54d5eaea1ffc8",
+                "commit": "f0dfe36f312050f338f2d537ac8982f4c3e7be2d",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "ff32d5bc83385436b96560810418231992571250e7180d1df5f52668d275515e",
                     "Providers/MigrationMetadataServiceProvider.php": "3d98b4f560a648f6fe29bc9797ababec9dae4c4c1582ea71735ec887f59e1a0a",
-                    "Providers/PrivacyCenterServiceProvider.php": "6573bba1686eec4d95810ad58690c3597cfbd50c6230c4d81f3c7e86ea1cccae"
+                    "Providers/PrivacyCenterServiceProvider.php": "3e9da0c1d374f7ff6def8da18c51993d2dbd6e4511f6ca985a9434cb046c2808"
                 },
                 "configure": null
             },
@@ -92,6 +92,17 @@
                     ]
                 ],
                 "bindings": {
+                    "Capell\\Core\\Contracts\\Privacy\\ConsentDecisionLookup": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Capell\\Core\\Contracts\\Privacy\\ConsentDecisionLookup",
+                                "concrete": "Capell\\PrivacyCenter\\Support\\PrivacyCenterConsentDecisionLookup"
+                            }
+                        ],
+                        "shared": false
+                    },
                     "Capell\\Core\\Contracts\\Privacy\\ConsentDecisionProvider": {
                         "concrete": [
                             "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",

@@ -214,6 +214,9 @@
                             !refusedBySignal(category),
                     ),
                     surface: 'banner',
+                    ...(typeof config.site === 'string'
+                        ? { site: config.site }
+                        : {}),
                 }),
             })
         } catch {

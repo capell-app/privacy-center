@@ -33,7 +33,6 @@ final class PrivacyReviewFilamentTest extends AbstractTestCase
     {
         $this->actingAsAdmin();
         config()->set('capell-privacy-center.hash_secret', 'test-review-secret');
-        $this->loadMigrationsFrom(__DIR__ . '/../../database/migrations');
         $subject = $this->authenticatedUser();
         resolve(PrivacySubjectEraserRegistry::class)->register('legacy', static fn (Model $subject): int => 0, static fn (Model $subject): bool => true);
         $request = OpenPrivacyRequestAction::run(new PrivacyRequestData(type: PrivacyRequestType::Export), subject: $subject);
