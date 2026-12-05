@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Capell\Admin\Contracts\CapellFilamentWidgetContract;
+use Capell\Admin\Filament\Components\Forms\CapellSelect;
 use Capell\PrivacyCenter\Actions\BuildPrivacyCenterOverviewStatsAction;
 use Capell\PrivacyCenter\Enums\ConsentDecision;
 use Capell\PrivacyCenter\Enums\CookieCategory;
@@ -30,13 +31,14 @@ use Capell\Tests\Support\Filament\AdminSurfaceAssertions;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\KeyValue;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Date;
 
@@ -69,11 +71,11 @@ it('exposes expected admin resource pages', function (): void {
 it('builds privacy center resource forms with configured fields and enum labels', function (): void {
     expect(privacyCenterAdminFormComponentClasses(ConsentPolicyResource::form(Schema::make())))->toBe([
         // The site is chosen from the staff member's own sites, never typed as a free ID.
-        Select::class,
+        CapellSelect::class,
         TextInput::class,
         TextInput::class,
         TextInput::class,
-        Select::class,
+        CapellSelect::class,
         TextInput::class,
         DateTimePicker::class,
         DateTimePicker::class,
@@ -85,8 +87,8 @@ it('builds privacy center resource forms with configured fields and enum labels'
             TextInput::class,
             TextInput::class,
             TextInput::class,
-            Select::class,
-            Select::class,
+            CapellSelect::class,
+            CapellSelect::class,
             TextInput::class,
             DateTimePicker::class,
             DateTimePicker::class,
@@ -97,7 +99,7 @@ it('builds privacy center resource forms with configured fields and enum labels'
             TextInput::class,
             TextInput::class,
             TextInput::class,
-            Select::class,
+            CapellSelect::class,
             TextInput::class,
             TextInput::class,
             TextInput::class,
@@ -106,14 +108,14 @@ it('builds privacy center resource forms with configured fields and enum labels'
         ])
         ->and(privacyCenterAdminFormComponentClasses(PrivacyRequestResource::form(Schema::make())))->toBe([
             TextInput::class,
-            Select::class,
-            Select::class,
+            CapellSelect::class,
+            CapellSelect::class,
             TextInput::class,
             TextInput::class,
             DateTimePicker::class,
             DateTimePicker::class,
             DateTimePicker::class,
-            Select::class,
+            CapellSelect::class,
             Textarea::class,
             DateTimePicker::class,
             DateTimePicker::class,
@@ -122,15 +124,15 @@ it('builds privacy center resource forms with configured fields and enum labels'
             KeyValue::class,
         ])
         ->and(privacyCenterAdminFormComponentClasses(RetentionRuleResource::form(Schema::make())))->toBe([
-            Select::class,
+            CapellSelect::class,
             TextInput::class,
             // record_type is a Select, not free text: an Anonymize rule pointed at
             // an unsupported model used to report success while anonymizing
             // nothing, so the form now only offers the models that are actually
             // implemented.
-            Select::class,
+            CapellSelect::class,
             TextInput::class,
-            Select::class,
+            CapellSelect::class,
             TextInput::class,
             Toggle::class,
             KeyValue::class,
@@ -360,6 +362,9 @@ function privacyCenterAdminGlobalActor(): User
 {
     $user = new class extends User
     {
+        /** @use HasFactory<Factory<static>> */
+        use HasFactory;
+
         public function hasRole(string $role): bool
         {
             return $role === 'super_admin';
