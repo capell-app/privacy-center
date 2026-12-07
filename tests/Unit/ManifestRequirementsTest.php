@@ -76,26 +76,31 @@ it('declares privacy center manifest ownership and cache safety', function (): v
         ->and(data_get($manifest, 'capabilities'))->toBe(['insights-privacy-center-mirror', 'frontend-surface', 'render-hook'])
         ->and(data_get($manifest, 'contributes'))->toContain([
             'type' => 'admin-resource',
+            'label' => 'Consent policies',
             'class' => ConsentPolicyResourceContribution::class,
             'resourceClass' => ConsentPolicyResource::class,
         ])
         ->and(data_get($manifest, 'contributes'))->toContain([
             'type' => 'admin-resource',
+            'label' => 'Consent records',
             'class' => ConsentRecordResourceContribution::class,
             'resourceClass' => ConsentRecordResource::class,
         ])
         ->and(data_get($manifest, 'contributes'))->toContain([
             'type' => 'admin-resource',
+            'label' => 'Policy acceptances',
             'class' => PolicyAcceptanceResourceContribution::class,
             'resourceClass' => PolicyAcceptanceResource::class,
         ])
         ->and(data_get($manifest, 'contributes'))->toContain([
             'type' => 'admin-resource',
+            'label' => 'Privacy requests',
             'class' => PrivacyRequestResourceContribution::class,
             'resourceClass' => PrivacyRequestResource::class,
         ])
         ->and(data_get($manifest, 'contributes'))->toContain([
             'type' => 'admin-resource',
+            'label' => 'Retention rules',
             'class' => RetentionRuleResourceContribution::class,
             'resourceClass' => RetentionRuleResource::class,
         ])

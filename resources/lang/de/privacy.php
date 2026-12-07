@@ -272,6 +272,10 @@ return [
             'dry_run_retention' => 'Testlauf',
             'run_retention' => 'Jetzt ausführen',
         ],
+        'tabs' => [
+            'open' => 'Offen',
+            'closed' => 'Abgeschlossen',
+        ],
         'fields' => [
             'accepted_at' => 'Zugestimmt',
             'account' => 'Konto',

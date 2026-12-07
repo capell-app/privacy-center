@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -19,7 +20,7 @@ return new class extends Migration
 
         Schema::table($table, function (Blueprint $blueprint): void {
             $blueprint->uuid('consent_id')->nullable()->after('policy_version');
-            $blueprint->index(['consent_id', 'decided_at'], 'privacy_consent_records_consent_idx');
+            $blueprint->index(['consent_id', 'decided_at'], $this->indexName());
         });
     }
 
@@ -32,12 +33,23 @@ return new class extends Migration
         }
 
         Schema::table($table, function (Blueprint $blueprint): void {
-            $blueprint->dropIndex('privacy_consent_records_consent_idx');
+            $blueprint->dropIndex($this->indexName());
             $blueprint->dropColumn('consent_id');
         });
     }
 
+    /** The physical table, with the configured Capell table prefix or alias, as the create migration names it. */
     private function tableName(): string
+    {
+        return TableName::resolve($this->baseTableName());
+    }
+
+    private function indexName(): string
+    {
+        return TableName::namedIndex($this->baseTableName(), 'privacy_consent_records_consent_idx');
+    }
+
+    private function baseTableName(): string
     {
         $table = config('capell-privacy-center.tables.consent_records', 'privacy_consent_records');
 

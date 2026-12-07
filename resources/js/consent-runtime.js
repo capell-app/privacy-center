@@ -98,7 +98,7 @@
         if (typeof name !== 'string') return null
         const category = categories.includes(name)
             ? name
-            : Object.hasOwn(purposes, name)
+            : Object.prototype.hasOwnProperty.call(purposes, name)
               ? purposes[name]
               : null
         if (typeof category !== 'string' || !categories.includes(category))

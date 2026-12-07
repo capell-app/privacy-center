@@ -43,26 +43,31 @@
     "contributes": [
         {
             "type": "admin-resource",
+            "label": "Consent policies",
             "class": "Capell\\PrivacyCenter\\Manifest\\ConsentPolicyResourceContribution",
             "resourceClass": "Capell\\PrivacyCenter\\Filament\\Resources\\ConsentPolicies\\ConsentPolicyResource"
         },
         {
             "type": "admin-resource",
+            "label": "Consent records",
             "class": "Capell\\PrivacyCenter\\Manifest\\ConsentRecordResourceContribution",
             "resourceClass": "Capell\\PrivacyCenter\\Filament\\Resources\\ConsentRecords\\ConsentRecordResource"
         },
         {
             "type": "admin-resource",
+            "label": "Policy acceptances",
             "class": "Capell\\PrivacyCenter\\Manifest\\PolicyAcceptanceResourceContribution",
             "resourceClass": "Capell\\PrivacyCenter\\Filament\\Resources\\PolicyAcceptances\\PolicyAcceptanceResource"
         },
         {
             "type": "admin-resource",
+            "label": "Privacy requests",
             "class": "Capell\\PrivacyCenter\\Manifest\\PrivacyRequestResourceContribution",
             "resourceClass": "Capell\\PrivacyCenter\\Filament\\Resources\\PrivacyRequests\\PrivacyRequestResource"
         },
         {
             "type": "admin-resource",
+            "label": "Retention rules",
             "class": "Capell\\PrivacyCenter\\Manifest\\RetentionRuleResourceContribution",
             "resourceClass": "Capell\\PrivacyCenter\\Filament\\Resources\\RetentionRules\\RetentionRuleResource"
         },
@@ -182,11 +187,15 @@
         },
         {
             "type": "admin-page",
+            "label": "Privacy centre",
             "class": "Capell\\PrivacyCenter\\Manifest\\PrivacyCenterClusterContribution",
             "pageClass": "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
             "labelKey": "capell-privacy-center::cluster.label"
         }
     ],
+    "uninstall": {
+        "dataBehaviour": "keeps"
+    },
     "database": {
         "migrations": true,
         "settings": false,

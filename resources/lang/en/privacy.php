@@ -281,6 +281,10 @@ return [
             'dry_run_retention' => 'Dry run',
             'run_retention' => 'Run now',
         ],
+        'tabs' => [
+            'open' => 'Open',
+            'closed' => 'Closed',
+        ],
         'fields' => [
             'accepted_at' => 'Accepted',
             'account' => 'Account',
