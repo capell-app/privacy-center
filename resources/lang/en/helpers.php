@@ -45,7 +45,7 @@ return [
         'is_active' => 'Include this rule when the retention process runs.',
     ],
     'PrivacyRequestResource' => [
-        'requester_email' => 'Reply to this address about the request and send any download link to it. It is stored encrypted and removed automatically once the request has been closed for the configured period.',
+        'requester_email' => 'Reply and send download links here. Stored encrypted; deleted once the request has been closed for the set period.',
         'linked_account' => 'Only accounts whose email matches the requester\'s address are listed.',
         'email_hash' => 'Review the fingerprint used to match the requester email without storing it here in plain text.',
         'due_at' => 'Set the deadline used to identify overdue requests.',

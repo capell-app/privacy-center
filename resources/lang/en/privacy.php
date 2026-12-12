@@ -226,12 +226,12 @@ return [
         'overdue_alerts' => [
             'label' => 'Privacy request alert contacts',
             'invalid' => 'Enter up to 20 distinct valid email addresses separated by commas or new lines, such as dpo@example.com.',
-            'help' => "Email addresses, separated by commas or new lines, that are told when a privacy request for this site passes its deadline. They see only this site's requests. Addresses set for the whole installation are told about every site.",
+            'help' => 'Emails, comma or line separated, told when this site\'s request is overdue. Installation-wide addresses see all sites.',
         ],
         'request_intake' => [
             'label' => 'Accept privacy requests from visitors',
-            'help' => 'Visitors can ask for a copy, correction or deletion of their data, or object to its use, at /privacy/requests. Each request reaches the Privacy requests queue after the visitor confirms it from an emailed link.',
-            'help_disabled' => 'Saving this has no effect yet: the public privacy-request form is turned off for this installation. Ask the person who manages your server to set CAPELL_PRIVACY_CENTER_REQUEST_INTAKE=true.',
+            'help' => 'At /privacy/requests visitors ask to copy, correct, delete or stop use of data. Confirmed ones reach Privacy requests.',
+            'help_disabled' => 'No effect yet: the public request form is off. Ask your server manager to set CAPELL_PRIVACY_CENTER_REQUEST_INTAKE=true.',
         ],
         'resources' => [
             'consent_policies' => 'Consent policies',
