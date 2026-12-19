@@ -2,7 +2,7 @@
     "name": "capell-app/privacy-center",
     "description": "Cookie banner, recorded consent choices and a data request queue with deadlines and daily overdue alerts for Capell sites.",
     "type": "library",
-    "license": "proprietary",
+    "license": "MIT",
     "homepage": "https://github.com/capell-app/privacy-center",
     "require": {
         "php": "^8.4",

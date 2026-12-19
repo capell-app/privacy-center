@@ -16,6 +16,8 @@ final class PrivacyCenterOverviewFilamentWidget extends StatsOverviewWidget impl
 {
     use GatedByRoleAndSettings;
 
+    protected ?string $pollingInterval = null;
+
     /** @var list<string> */
     protected static array $rolesConfigKeys = ['administrator', 'super_admin'];
 

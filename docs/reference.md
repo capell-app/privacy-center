@@ -9,7 +9,7 @@ Developer reference for `capell-app/privacy-center`. Start with the [README](../
 Privacy Centre is an **Available** Capell package in the **Capell Security & Compliance** product group. It ships as `capell-app/privacy-center` and extends these surfaces: admin, console, frontend.
 
 - Status: Available
-- Tier: paid
+- Tier: free
 - Bundle: security-compliance
 - Composer package: `capell-app/privacy-center`
 - Namespace: `Capell\PrivacyCenter`

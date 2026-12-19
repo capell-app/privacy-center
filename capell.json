@@ -10,7 +10,7 @@
     "description": "A cookie banner whose choices are recorded by category and policy version, and a staff queue for data requests with due dates and overdue alerts.",
     "product": {
         "group": "Capell Security & Compliance",
-        "tier": "premium",
+        "tier": "free",
         "bundle": "security-compliance"
     },
     "namespace": "Capell\\PrivacyCenter",
@@ -381,10 +381,10 @@
         }
     ],
     "commercial": {
-        "proposedLicense": "paid",
+        "proposedLicense": "free",
         "requestedCertification": "first-party",
-        "supportPolicy": "priority",
-        "privateDocsRequested": true
+        "supportPolicy": "capell-first-party",
+        "privateDocsRequested": false
     },
     "marketplace": {
         "summary": "See what each visitor chose about cookies, and which data requests are due next.",
