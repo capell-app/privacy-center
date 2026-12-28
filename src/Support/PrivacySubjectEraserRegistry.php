@@ -256,6 +256,38 @@ final class PrivacySubjectEraserRegistry
         }
     }
 
+    /**
+     * Whether a record that was recorded as erased is still there: its package still names it for this person. A copy
+     * held by another system cannot be looked at from here, so it never counts as still there.
+     */
+    public function stillReportsErased(PrivacyReviewCandidate $candidate): bool
+    {
+        $subject = $candidate->subject;
+        if ($candidate->resolution !== PrivacyReviewResolution::Erased || $candidate->reason === self::EXTERNAL_COPY || ! $subject instanceof Model) {
+            return false;
+        }
+
+        $eraser = $this->coreRegistry()->erasers()[$candidate->contributor] ?? null;
+        if ($eraser instanceof ReviewsPrivacyErasure) {
+            $coreSubject = PrivacySubjectFactory::forModel($subject);
+            $reported = $eraser->supports($coreSubject) ? $eraser->reviewCandidates($coreSubject) : [];
+        } else {
+            $reported = isset($this->reviewChecks[$candidate->contributor]) ? $this->reviewChecks[$candidate->contributor]($subject) : false;
+        }
+
+        if (is_bool($reported)) {
+            return $reported && $candidate->candidate_type === 'unscoped';
+        }
+
+        foreach ($reported as $record) {
+            if ($record->candidateType === $candidate->candidate_type && $record->candidateId === $candidate->candidate_id) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** @return Collection<int, PrivacyReviewCandidate> */
     public function resolvedCandidates(Model $subject, string $contributor, PrivacyReviewResolution $resolution): Collection
     {

@@ -50,4 +50,10 @@ final class PrivacyCenterCluster extends Cluster
     {
         return NavigationGroupEnum::Users;
     }
+
+    /** @return array{section: string, about: string} how Capell's Settings screen lists this screen */
+    public static function settingsScreen(): array
+    {
+        return ['section' => 'people', 'about' => (string) __('capell-privacy-center::cluster.settings_screen_about')];
+    }
 }

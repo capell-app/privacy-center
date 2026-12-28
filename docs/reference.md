@@ -45,6 +45,7 @@ Privacy Centre is an **Available** Capell package in the **Capell Security & Com
 - `packages/privacy-center/database/migrations/2026_11_11_000001_rename_unprefixed_privacy_export_deliveries_table.php`
 - `packages/privacy-center/database/migrations/2026_11_12_000001_add_overdue_notified_at_to_privacy_requests_table.php`
 - `packages/privacy-center/database/migrations/2026_11_12_000002_add_requester_email_to_privacy_requests_table.php`
+- `packages/privacy-center/database/migrations/2026_12_26_000001_add_corrected_from_to_privacy_review_candidates_table.php`
 
 ### Models
 
@@ -62,6 +63,7 @@ Privacy Centre is an **Available** Capell package in the **Capell Security & Com
 - `ReviewPrivacyRequestAction`
 - `PrivacyCenterCluster`
 - `PrivacyCenterSiteSchemaExtender`
+- `RecordedDetailsKeyValue`
 - `ConsentPolicyResource`
 - `CreateConsentPolicy`
 - `EditConsentPolicy`
@@ -106,7 +108,9 @@ Privacy Centre is an **Available** Capell package in the **Capell Security & Com
 - `ClosePrivacyRequestWithoutMatchAction`
 - `CreatePrivacyExportDeliveryAction`
 - `CreateRetentionRuleAction`
+- `KeepVisitorConsentOutOfStoredPagesAction`
 - `LinkPrivacyRequestSubjectAction`
+- `ListOpenCookiePoliciesAction`
 - `MarkPrivacyRequestFulfilledAction`
 - `MarkPrivacyRequestVerifiedAction`
 - `NotifyOverduePrivacyRequestsAction`
@@ -237,7 +241,7 @@ Privacy Centre is an **Available** Capell package in the **Capell Security & Com
 - Required tables: `privacy_consent_policies`, `privacy_consent_records`, `privacy_policy_acceptances`, `privacy_retention_rules`, `privacy_requests`, `privacy_review_candidates`, `privacy_review_deliveries`, `privacy_export_deliveries`.
 - Models: `ConsentPolicy`, `ConsentRecord`, `PolicyAcceptance`, `PrivacyExportDelivery`, `PrivacyRequest`, `PrivacyReviewCandidate`, `PrivacyReviewDelivery`, `RetentionRule`.
 - Core record references in migrations: `sites via site_id`.
-- Migration files: `2026_05_31_000001_create_privacy_consent_policies_table.php`, `2026_05_31_000002_create_privacy_consent_records_table.php`, `2026_05_31_000003_create_privacy_policy_acceptances_table.php`, `2026_05_31_000004_create_privacy_retention_rules_table.php`, `2026_05_31_000005_create_privacy_requests_table.php`, `2026_10_04_000001_remove_implicit_timestamp_updates_from_privacy_center_privacy_consent_records.php`, `2026_10_04_000002_remove_implicit_timestamp_updates_from_privacy_center_privacy_policy_acceptances.php`, `2026_10_04_000003_remove_implicit_timestamp_updates_from_privacy_center_privacy_requests.php`, `2026_10_21_000001_create_privacy_review_candidates_table.php`, `2026_10_21_000002_create_privacy_review_deliveries_table.php`, `2026_11_01_000001_add_verification_audit_to_privacy_requests_table.php`, `2026_11_04_000001_add_consent_id_to_privacy_consent_records_table.php`, `2026_11_04_000002_create_privacy_export_deliveries_table.php`, `2026_11_11_000001_rename_unprefixed_privacy_export_deliveries_table.php`, `2026_11_12_000001_add_overdue_notified_at_to_privacy_requests_table.php`, `2026_11_12_000002_add_requester_email_to_privacy_requests_table.php`.
+- Migration files: `2026_05_31_000001_create_privacy_consent_policies_table.php`, `2026_05_31_000002_create_privacy_consent_records_table.php`, `2026_05_31_000003_create_privacy_policy_acceptances_table.php`, `2026_05_31_000004_create_privacy_retention_rules_table.php`, `2026_05_31_000005_create_privacy_requests_table.php`, `2026_10_04_000001_remove_implicit_timestamp_updates_from_privacy_center_privacy_consent_records.php`, `2026_10_04_000002_remove_implicit_timestamp_updates_from_privacy_center_privacy_policy_acceptances.php`, `2026_10_04_000003_remove_implicit_timestamp_updates_from_privacy_center_privacy_requests.php`, `2026_10_21_000001_create_privacy_review_candidates_table.php`, `2026_10_21_000002_create_privacy_review_deliveries_table.php`, `2026_11_01_000001_add_verification_audit_to_privacy_requests_table.php`, `2026_11_04_000001_add_consent_id_to_privacy_consent_records_table.php`, `2026_11_04_000002_create_privacy_export_deliveries_table.php`, `2026_11_11_000001_rename_unprefixed_privacy_export_deliveries_table.php`, `2026_11_12_000001_add_overdue_notified_at_to_privacy_requests_table.php`, `2026_11_12_000002_add_requester_email_to_privacy_requests_table.php`, `2026_12_26_000001_add_corrected_from_to_privacy_review_candidates_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: migrations declare cascade-on-delete relationships and null-on-delete relationships; retention is scheduled through `privacy:apply-retention` (daily; registered by the package provider) and `privacy:purge-export-deliveries` (hourly; registered by the package provider).
 

@@ -24,6 +24,7 @@
         "supports": [
             "capell-app/access-gate",
             "capell-app/contacts",
+            "capell-app/html-cache",
             "capell-app/insights",
             "capell-app/newsletter"
         ],
@@ -182,7 +183,8 @@
                 "2026_11_04_000002_create_privacy_export_deliveries_table",
                 "2026_11_11_000001_rename_unprefixed_privacy_export_deliveries_table",
                 "2026_11_12_000001_add_overdue_notified_at_to_privacy_requests_table",
-                "2026_11_12_000002_add_requester_email_to_privacy_requests_table"
+                "2026_11_12_000002_add_requester_email_to_privacy_requests_table",
+                "2026_12_26_000001_add_corrected_from_to_privacy_review_candidates_table"
             ]
         },
         {
@@ -309,7 +311,7 @@
             "plaintextJustifications": []
         },
         "publicOutput": {
-            "cacheSafe": false,
+            "cacheSafe": true,
             "forbidAuthoringSurface": true,
             "forbidSecrets": true,
             "forbidPublicBladeQueries": true
@@ -347,9 +349,9 @@
         "adminQueryBudget": 40,
         "cacheTags": ["privacy-center"],
         "cacheSafety": {
-            "cacheable": false,
-            "variesBy": ["site", "subject"],
-            "sensitiveOutput": true,
+            "cacheable": true,
+            "variesBy": [],
+            "sensitiveOutput": false,
             "invalidationSources": [
                 {
                     "model": "Capell\\PrivacyCenter\\Models\\ConsentPolicy",

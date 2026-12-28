@@ -17,6 +17,10 @@ use LogicException;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
+/**
+ * Records one final decision on a held record. Only a wrong "erased" can be corrected, and only to "unrelated": while the
+ * package still names the record it was not erased, and the person's request could never finish.
+ */
 final class ResolvePrivacyReviewCandidateAction
 {
     use AsFake;
@@ -39,7 +43,9 @@ final class ResolvePrivacyReviewCandidateAction
 
         return DB::transaction(function () use ($candidate, $resolution, $resolver, $note, $via): PrivacyReviewCandidate {
             $locked = PrivacyReviewCandidate::query()->whereKey($candidate->getKey())->lockForUpdate()->firstOrFail();
-            if ($locked->hasDurableResolution()) {
+            $correcting = $resolution === PrivacyReviewResolution::Unrelated && $via !== 'link'
+                && resolve(PrivacySubjectEraserRegistry::class)->stillReportsErased($locked);
+            if ($locked->hasDurableResolution() && ! $correcting) {
                 throw new LogicException('Privacy review candidate is already resolved.');
             }
 
@@ -53,8 +59,11 @@ final class ResolvePrivacyReviewCandidateAction
                 throw new InvalidArgumentException('Unscoped candidates require unrelated or erased resolution.');
             }
 
-            $updated = PrivacyReviewCandidate::query()->whereKey($locked->getKey())->where(function (Builder $query): void {
+            $updated = PrivacyReviewCandidate::query()->whereKey($locked->getKey())->where(function (Builder $query) use ($correcting): void {
                 $query->whereNull('resolved_at')->orWhere('resolution', PrivacyReviewResolution::Delivered->value);
+                if ($correcting) {
+                    $query->orWhere('resolution', PrivacyReviewResolution::Erased->value);
+                }
             })->update([
                 'resolution' => $resolution->value,
                 'resolved_at' => now(),
@@ -62,6 +71,14 @@ final class ResolvePrivacyReviewCandidateAction
                 'resolver_id' => $resolver->getKey(),
                 'resolved_via' => $via,
                 'resolution_note' => $note,
+                ...($correcting ? ['corrected_from' => json_encode([
+                    'resolution' => $locked->resolution?->value,
+                    'resolved_at' => $locked->resolved_at?->toIso8601String(),
+                    'resolver_type' => $locked->resolver_type,
+                    'resolver_id' => $locked->resolver_id,
+                    'resolved_via' => $locked->resolved_via,
+                    'resolution_note' => $locked->resolution_note,
+                ], JSON_THROW_ON_ERROR)] : []),
             ]);
             if ($updated !== 1) {
                 throw new LogicException('Privacy review candidate was resolved concurrently.');
@@ -72,6 +89,7 @@ final class ResolvePrivacyReviewCandidateAction
                 'subject_id' => $locked->subject_id,
                 'resolver_id' => $resolver->getKey(),
                 'resolution' => $resolution->value,
+                ...($correcting ? ['corrected_from' => $locked->resolution?->value] : []),
             ]);
 
             return $locked->refresh();

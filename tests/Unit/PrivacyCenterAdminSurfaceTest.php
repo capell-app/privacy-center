@@ -13,6 +13,7 @@ use Capell\PrivacyCenter\Enums\PrivacyRequestType;
 use Capell\PrivacyCenter\Enums\PrivacyVerificationMethod;
 use Capell\PrivacyCenter\Enums\ResourceEnum;
 use Capell\PrivacyCenter\Enums\RetentionAction;
+use Capell\PrivacyCenter\Filament\Forms\Components\RecordedDetailsKeyValue;
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\ConsentPolicyResource;
 use Capell\PrivacyCenter\Filament\Resources\ConsentRecords\ConsentRecordResource;
 use Capell\PrivacyCenter\Filament\Resources\PolicyAcceptances\PolicyAcceptanceResource;
@@ -30,7 +31,6 @@ use Capell\PrivacyCenter\Tests\PrivacyCenterTestCase;
 use Capell\Tests\Support\Filament\AdminSurfaceAssertions;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -80,7 +80,7 @@ it('builds privacy center resource forms with configured fields and enum labels'
         DateTimePicker::class,
         DateTimePicker::class,
         DateTimePicker::class,
-        KeyValue::class,
+        RecordedDetailsKeyValue::class,
     ])
         ->and(privacyCenterAdminFormComponentClasses(ConsentRecordResource::form(Schema::make())))->toBe([
             TextInput::class,
@@ -93,7 +93,7 @@ it('builds privacy center resource forms with configured fields and enum labels'
             DateTimePicker::class,
             DateTimePicker::class,
             DateTimePicker::class,
-            KeyValue::class,
+            RecordedDetailsKeyValue::class,
         ])
         ->and(privacyCenterAdminFormComponentClasses(PolicyAcceptanceResource::form(Schema::make())))->toBe([
             TextInput::class,
@@ -104,7 +104,7 @@ it('builds privacy center resource forms with configured fields and enum labels'
             TextInput::class,
             TextInput::class,
             DateTimePicker::class,
-            KeyValue::class,
+            RecordedDetailsKeyValue::class,
         ])
         ->and(privacyCenterAdminFormComponentClasses(PrivacyRequestResource::form(Schema::make())))->toBe([
             TextInput::class,
@@ -120,8 +120,8 @@ it('builds privacy center resource forms with configured fields and enum labels'
             DateTimePicker::class,
             DateTimePicker::class,
             TextInput::class,
-            KeyValue::class,
-            KeyValue::class,
+            RecordedDetailsKeyValue::class,
+            RecordedDetailsKeyValue::class,
         ])
         ->and(privacyCenterAdminFormComponentClasses(RetentionRuleResource::form(Schema::make())))->toBe([
             CapellSelect::class,
@@ -135,7 +135,7 @@ it('builds privacy center resource forms with configured fields and enum labels'
             CapellSelect::class,
             TextInput::class,
             Toggle::class,
-            KeyValue::class,
+            RecordedDetailsKeyValue::class,
         ])
         ->and(PolicyType::DataProcessing->getLabel())->toBe(__('capell-privacy-center::privacy.policy_types.data_processing'))
         ->and(CookieCategory::Functional->getLabel())->toBe(__('capell-privacy-center::privacy.cookie_categories.functional'))

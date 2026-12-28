@@ -39,7 +39,8 @@ final class ResolvePrivacyReviewCandidateCommand extends Command
 
         if ($candidate === null || $resolution === null || $resolution === PrivacyReviewResolution::Linked
             || ! is_string($note) || preg_match('/\A[A-Za-z0-9][A-Za-z0-9._:\/#-]{0,499}\z/', $note) !== 1
-            || $resolver === null || (! $delivery && $candidate->hasDurableResolution())
+            || $resolver === null || (! $delivery && $candidate->hasDurableResolution()
+                && ! ($resolution === PrivacyReviewResolution::Unrelated && app(PrivacySubjectEraserRegistry::class)->stillReportsErased($candidate)))
             || ($delivery && $request === null) || (! $delivery && $requestId !== null)
             || ($candidate->candidate_type === 'unscoped' && $resolution === PrivacyReviewResolution::Retain)) {
             $this->error(__('capell-privacy-center::privacy.commands.review.invalid_resolution'));

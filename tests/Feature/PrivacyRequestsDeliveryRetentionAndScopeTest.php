@@ -11,6 +11,7 @@ use Capell\PrivacyCenter\Actions\MarkPrivacyRequestFulfilledAction;
 use Capell\PrivacyCenter\Actions\MarkPrivacyRequestVerifiedAction;
 use Capell\PrivacyCenter\Actions\OpenPrivacyRequestAction;
 use Capell\PrivacyCenter\Actions\PurgePrivacyExportDeliveriesAction;
+use Capell\PrivacyCenter\Data\PrivacyExportDeliveryLinkData;
 use Capell\PrivacyCenter\Data\PrivacyRequestData;
 use Capell\PrivacyCenter\Enums\ConsentDecision;
 use Capell\PrivacyCenter\Enums\CookieCategory;
@@ -30,14 +31,18 @@ use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Policies\PrivacyRequestPolicy;
 use Capell\PrivacyCenter\Policies\RetentionRulePolicy;
 use Capell\PrivacyCenter\Support\PrivacyCenterSiteScope;
+use Capell\PrivacyCenter\Support\PrivacySubjectExporterRegistry;
 use Capell\PrivacyCenter\Tests\Fixtures\PrivacyCenterTestSubject;
 use Capell\PrivacyCenter\Tests\PrivacyCenterTestCase;
 use Capell\Tests\Support\Filament\AdminSurfaceAssertions;
 use Filament\Actions\Action;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 
@@ -195,6 +200,39 @@ it('withdraws and deletes a person\'s downloads when they are erased', function 
     $this->get($link->url)->assertStatus(410);
     expect(Storage::disk('local')->exists($link->delivery->path))->toBeFalse()
         ->and($link->delivery->refresh()->purged_at)->not->toBeNull();
+});
+
+it('stores no export when the person is erased while it is being built', function (): void {
+    $request = privacyFulfilledAccessRequest($this->createPrivacyCenterSite());
+    resolve(PrivacySubjectExporterRegistry::class)->register('slow-package', static function (Model $subject): array {
+        AnonymizePrivacySubjectAction::run($subject);
+
+        return ['name' => 'export-marker'];
+    });
+
+    expect(fn () => CreatePrivacyExportDeliveryAction::run($request))->toThrow(PrivacyExportUnavailableException::class)
+        ->and(PrivacyExportDelivery::query()->count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
+});
+
+it('withdraws a download link created just before the erasure reaches the request', function (): void {
+    $request = privacyFulfilledAccessRequest($this->createPrivacyCenterSite());
+    $subject = $request->subject;
+    assert($subject instanceof PrivacyCenterTestSubject);
+    /** @var Collection<int, PrivacyExportDeliveryLinkData> $links */
+    $links = new Collection;
+    $creating = false;
+    DB::listen(static function (QueryExecuted $query) use ($links, &$creating, $request): void {
+        // The erasure's first change to the requests has run; the request still names the person.
+        if (! $creating && str_starts_with($query->sql, 'update "privacy_requests" set "requester_email"')) {
+            $creating = true;
+            $links->push(CreatePrivacyExportDeliveryAction::run($request));
+        }
+    });
+    AnonymizePrivacySubjectAction::run($subject);
+
+    $this->get($links->sole()->url)->assertStatus(410);
+    expect(Storage::disk('local')->allFiles())->toBe([]);
 });
 
 it('deletes the files of expired links on the scheduled purge and keeps the log', function (): void {

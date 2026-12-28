@@ -19,6 +19,7 @@ use Capell\PrivacyCenter\Enums\PrivacyVerificationMethod;
 use Capell\PrivacyCenter\Exceptions\PrivacyExportUnavailableException;
 use Capell\PrivacyCenter\Filament\Actions\ReviewPrivacyRequestAction;
 use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
+use Capell\PrivacyCenter\Filament\Forms\Components\RecordedDetailsKeyValue;
 use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\Pages\EditPrivacyRequest;
 use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\Pages\ListPrivacyRequests;
 use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\RelationManagers\ExportDeliveriesRelationManager;
@@ -28,7 +29,6 @@ use Capell\PrivacyCenter\Support\PrivacyCenterSiteScope;
 use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -91,8 +91,8 @@ final class PrivacyRequestResource extends Resource
             DateTimePicker::make('fulfilled_at')->label(__('capell-privacy-center::privacy.admin.fields.fulfilled_at'))->disabled(),
             DateTimePicker::make('rejected_at')->label(__('capell-privacy-center::privacy.admin.fields.rejected_at'))->disabled(),
             TextInput::make('rejection_reason')->label(__('capell-privacy-center::privacy.admin.fields.rejection_reason'))->disabled(),
-            KeyValue::make('workflow_payload')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.workflow_payload'))->label(__('capell-privacy-center::privacy.admin.fields.workflow_payload'))->columnSpanFull(),
-            KeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
+            RecordedDetailsKeyValue::make('workflow_payload')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.workflow_payload'))->label(__('capell-privacy-center::privacy.admin.fields.workflow_payload'))->columnSpanFull(),
+            RecordedDetailsKeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
         ]);
     }
 

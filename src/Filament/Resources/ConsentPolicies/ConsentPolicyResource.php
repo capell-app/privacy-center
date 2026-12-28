@@ -8,6 +8,7 @@ use BackedEnum;
 use Capell\Core\Facades\CapellCore;
 use Capell\PrivacyCenter\Enums\PolicyType;
 use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
+use Capell\PrivacyCenter\Filament\Forms\Components\RecordedDetailsKeyValue;
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\Pages\CreateConsentPolicy;
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\Pages\EditConsentPolicy;
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\Pages\ListConsentPolicies;
@@ -15,7 +16,6 @@ use Capell\PrivacyCenter\Models\ConsentPolicy;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
 use Capell\PrivacyCenter\Support\PrivacyCenterSiteScope;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -63,7 +63,7 @@ final class ConsentPolicyResource extends Resource
             DateTimePicker::make('effective_at')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.effective_at'))->label(__('capell-privacy-center::privacy.admin.fields.effective_at')),
             DateTimePicker::make('published_at')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.published_at'))->label(__('capell-privacy-center::privacy.admin.fields.published_at')),
             DateTimePicker::make('retired_at')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.retired_at'))->label(__('capell-privacy-center::privacy.admin.fields.retired_at')),
-            KeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
+            RecordedDetailsKeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
         ]);
     }
 

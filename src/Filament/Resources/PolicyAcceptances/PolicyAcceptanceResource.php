@@ -8,12 +8,12 @@ use BackedEnum;
 use Capell\Core\Facades\CapellCore;
 use Capell\PrivacyCenter\Enums\PolicyType;
 use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
+use Capell\PrivacyCenter\Filament\Forms\Components\RecordedDetailsKeyValue;
 use Capell\PrivacyCenter\Filament\Resources\PolicyAcceptances\Pages\ListPolicyAcceptances;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
 use Capell\PrivacyCenter\Support\PrivacyCenterSiteScope;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -55,7 +55,7 @@ final class PolicyAcceptanceResource extends Resource
             TextInput::make('policy_version')->helperText(__('capell-privacy-center::helpers.PolicyAcceptanceResource.policy_version'))->label(__('capell-privacy-center::privacy.admin.fields.policy_version'))->disabled(),
             TextInput::make('context')->helperText(__('capell-privacy-center::helpers.PolicyAcceptanceResource.context'))->label(__('capell-privacy-center::privacy.admin.fields.context'))->disabled(),
             DateTimePicker::make('accepted_at')->label(__('capell-privacy-center::privacy.admin.fields.accepted_at'))->disabled(),
-            KeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.PolicyAcceptanceResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->disabled()->columnSpanFull(),
+            RecordedDetailsKeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.PolicyAcceptanceResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->disabled()->columnSpanFull(),
         ]);
     }
 

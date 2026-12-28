@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\PrivacyCenter\Support;
 
 use Capell\Admin\Support\SiteScope;
+use Capell\Core\Contracts\Permissions\UserAccess;
 use Capell\Core\Models\Site;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
@@ -124,12 +125,8 @@ final class PrivacyCenterSiteScope
      */
     private static function assignedSiteIds(Authenticatable $actor): array
     {
-        if (! method_exists($actor, 'getAssignedSiteIds')) {
-            return [];
-        }
-
         $ids = [];
-        foreach ($actor->getAssignedSiteIds() as $id) {
+        foreach (resolve(UserAccess::class)->assignedSiteIds($actor) as $id) {
             if (is_numeric($id)) {
                 $ids[] = (int) $id;
             }

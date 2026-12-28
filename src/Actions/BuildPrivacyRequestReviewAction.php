@@ -33,6 +33,8 @@ final class BuildPrivacyRequestReviewAction
             ->filter(fn (PrivacyReviewCandidate $candidate): bool => Gate::allows('reviewCandidate', [$request, $candidate]))
             ->map(fn (PrivacyReviewCandidate $candidate): PrivacyReviewItemData => new PrivacyReviewItemData(
                 resolutions: $this->resolutions($candidate, $request, $registry),
+                stillThere: $registry->stillReportsErased($candidate),
+                correctedFrom: $candidate->corrected_from,
                 id: $candidate->id,
                 contributor: $candidate->contributor,
                 candidateType: $candidate->candidate_type,
@@ -61,7 +63,11 @@ final class BuildPrivacyRequestReviewAction
             return [];
         }
 
-        $options = $candidate->hasDurableResolution() ? [] : ['unrelated', 'erased'];
+        $options = match (true) {
+            ! $candidate->hasDurableResolution() => ['unrelated', 'erased'],
+            $registry->stillReportsErased($candidate) => ['unrelated'],
+            default => [],
+        };
         if (! $candidate->hasDurableResolution() && $candidate->candidate_type !== 'unscoped'
             && $registry->honoursRetainedScopes($candidate->contributor)) {
             $options[] = 'retain';

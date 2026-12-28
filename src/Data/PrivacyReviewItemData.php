@@ -28,5 +28,9 @@ final class PrivacyReviewItemData extends Data
         public ?string $resolvedVia,
         public ?string $caseReference,
         public array $deliveries,
+        /** Recorded as erased, although the package still names the record. */
+        public bool $stillThere = false,
+        /** @var array<string, int|string|null>|null */
+        public ?array $correctedFrom = null,
     ) {}
 }

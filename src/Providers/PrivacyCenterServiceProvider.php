@@ -14,6 +14,7 @@ use Capell\Core\Support\Packages\RouteGroupIsolation;
 use Capell\Frontend\Contracts\FrontendOutputCacheInvalidator;
 use Capell\PrivacyCenter\Actions\RecordRetainedRecordsErasedAction;
 use Capell\PrivacyCenter\Actions\RegisterPrivacyCenterFrontendRenderHooksAction;
+use Capell\PrivacyCenter\Bridges\HtmlCacheBridge;
 use Capell\PrivacyCenter\Console\Commands\ApplyRetentionRulesCommand;
 use Capell\PrivacyCenter\Console\Commands\ListPrivacyReviewCandidatesCommand;
 use Capell\PrivacyCenter\Console\Commands\NotifyOverduePrivacyRequestsCommand;
@@ -45,6 +46,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Override;
@@ -91,6 +93,7 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
                 '2026_11_11_000001_rename_unprefixed_privacy_export_deliveries_table',
                 '2026_11_12_000001_add_overdue_notified_at_to_privacy_requests_table',
                 '2026_11_12_000002_add_requester_email_to_privacy_requests_table',
+                '2026_12_26_000001_add_corrected_from_to_privacy_review_candidates_table',
             ])
             ->hasCommands([
                 ApplyRetentionRulesCommand::class,
@@ -178,9 +181,19 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
         // Cached pages carry the cookie policy version; a new version must reach them so
         // visitors are asked again.
         $invalidate = static function (ConsentPolicy $policy): void {
-            if ($policy->type === PolicyType::Cookie && app()->bound(FrontendOutputCacheInvalidator::class)) {
-                resolve(FrontendOutputCacheInvalidator::class)->invalidateAll();
+            // A policy that stops being the cookie policy changes the version as well.
+            if ($policy->type !== PolicyType::Cookie && ($policy->getPrevious()['type'] ?? null) !== PolicyType::Cookie->value) {
+                return;
             }
+
+            // After the commit: a page drawn before it would be stored with the old version and stay.
+            DB::afterCommit(static function (): void {
+                if (app()->bound(FrontendOutputCacheInvalidator::class)) {
+                    resolve(FrontendOutputCacheInvalidator::class)->invalidateAll();
+                }
+
+                HtmlCacheBridge::clearEveryPage();
+            });
         };
         ConsentPolicy::saved($invalidate);
         ConsentPolicy::deleted($invalidate);

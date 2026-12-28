@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Actions;
 
+use Capell\PrivacyCenter\Models\ConsentPolicy;
 use Illuminate\Http\Request;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -25,8 +26,15 @@ final class ResolveCurrentCookiePolicyVersionAction
     public function handle(Request $request): ?string
     {
         if (! $request->attributes->has(self::ATTRIBUTE)) {
-            $policy = ResolveCurrentCookiePolicyAction::run(ResolveConsentSiteIdAction::run($request));
-            $request->attributes->set(self::ATTRIBUTE, $policy?->version);
+            $policies = ListOpenCookiePoliciesAction::run(ResolveConsentSiteIdAction::run($request));
+            $request->attributes->set(self::ATTRIBUTE, ResolveCurrentCookiePolicyAction::currentOf($policies)?->version);
+
+            // The current version changes by itself on any of these dates.
+            if ($policies->contains(static fn (ConsentPolicy $policy): bool => $policy->published_at?->isFuture()
+                || $policy->effective_at?->isFuture()
+                || $policy->retired_at?->isFuture())) {
+                KeepVisitorConsentOutOfStoredPagesAction::run($request);
+            }
         }
 
         $version = $request->attributes->get(self::ATTRIBUTE);

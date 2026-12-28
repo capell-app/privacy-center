@@ -5,11 +5,11 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "f0dfe36f312050f338f2d537ac8982f4c3e7be2d",
+                "commit": "7d3460e612f983c7f5370b627ced2025f3d08f5f",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "ff32d5bc83385436b96560810418231992571250e7180d1df5f52668d275515e",
                     "Providers/MigrationMetadataServiceProvider.php": "3d98b4f560a648f6fe29bc9797ababec9dae4c4c1582ea71735ec887f59e1a0a",
-                    "Providers/PrivacyCenterServiceProvider.php": "3e9da0c1d374f7ff6def8da18c51993d2dbd6e4511f6ca985a9434cb046c2808"
+                    "Providers/PrivacyCenterServiceProvider.php": "45fe1076b9bb7e1678171851228c4ac0cef0e44a11a8c1236210204708cf4eb8"
                 },
                 "configure": null
             },
@@ -296,6 +296,13 @@
                     ]
                 ],
                 "listeners": {
+                    "Capell\\Frontend\\Events\\FrontendRenderPreparing": [
+                        [
+                            "<package>/src/Actions/RegisterPrivacyCenterFrontendRenderHooksAction.php",
+                            "static Capell\\PrivacyCenter\\Actions\\RegisterPrivacyCenterFrontendRenderHooksAction():void source=27f2828d93e5f6ebde9d8d4dd96429a1",
+                            []
+                        ]
+                    ],
                     "capell.privacy.retained-records-erased": [
                         [
                             "<package>/src/Providers/PrivacyCenterServiceProvider.php",
@@ -306,7 +313,7 @@
                     "eloquent.deleted: Capell\\PrivacyCenter\\Models\\ConsentPolicy": [
                         [
                             "<package>/src/Providers/PrivacyCenterServiceProvider.php",
-                            "static Capell\\PrivacyCenter\\Providers\\PrivacyCenterServiceProvider(Capell\\PrivacyCenter\\Models\\ConsentPolicy $policy):void source=c8baa8ff022080dfbeb17bd9288d70cd",
+                            "static Capell\\PrivacyCenter\\Providers\\PrivacyCenterServiceProvider(Capell\\PrivacyCenter\\Models\\ConsentPolicy $policy):void source=62e50921dd747334ec53bce40e212a28",
                             []
                         ]
                     ],
@@ -334,7 +341,7 @@
                     "eloquent.saved: Capell\\PrivacyCenter\\Models\\ConsentPolicy": [
                         [
                             "<package>/src/Providers/PrivacyCenterServiceProvider.php",
-                            "static Capell\\PrivacyCenter\\Providers\\PrivacyCenterServiceProvider(Capell\\PrivacyCenter\\Models\\ConsentPolicy $policy):void source=c8baa8ff022080dfbeb17bd9288d70cd",
+                            "static Capell\\PrivacyCenter\\Providers\\PrivacyCenterServiceProvider(Capell\\PrivacyCenter\\Models\\ConsentPolicy $policy):void source=62e50921dd747334ec53bce40e212a28",
                             []
                         ]
                     ],
@@ -910,7 +917,10 @@
                         "capell-privacy-center.consent.show",
                         "privacy/consent",
                         ["GET", "HEAD"],
-                        ["web"],
+                        [
+                            "Capell\\PrivacyCenter\\Http\\Middleware\\SpeakSiteLanguage",
+                            "web"
+                        ],
                         "Capell\\PrivacyCenter\\Http\\Controllers\\ShowConsentPreferencesController",
                         {
                             "as": "capell-privacy-center.consent.show",
@@ -923,7 +933,11 @@
                         "capell-privacy-center.consent.store",
                         "privacy/consent",
                         ["POST"],
-                        ["web", "throttle:capell-privacy-center-consent"],
+                        [
+                            "Capell\\PrivacyCenter\\Http\\Middleware\\SpeakSiteLanguage",
+                            "web",
+                            "throttle:capell-privacy-center-consent"
+                        ],
                         "Capell\\PrivacyCenter\\Http\\Controllers\\StoreConsentPreferencesController",
                         {
                             "as": "capell-privacy-center.consent.store",
@@ -936,7 +950,10 @@
                         "capell-privacy-center.requests.show",
                         "privacy/requests",
                         ["GET", "HEAD"],
-                        ["web"],
+                        [
+                            "Capell\\PrivacyCenter\\Http\\Middleware\\SpeakSiteLanguage",
+                            "web"
+                        ],
                         "Capell\\PrivacyCenter\\Http\\Controllers\\PrivacyRequestIntakeController@show",
                         {
                             "as": "capell-privacy-center.requests.show",
@@ -950,6 +967,7 @@
                         "privacy/requests",
                         ["POST"],
                         [
+                            "Capell\\PrivacyCenter\\Http\\Middleware\\SpeakSiteLanguage",
                             "web",
                             "throttle:capell-privacy-center-request-intake"
                         ],
@@ -966,6 +984,7 @@
                         "privacy/requests/verify/{reference}/{token}",
                         ["GET", "HEAD"],
                         [
+                            "Capell\\PrivacyCenter\\Http\\Middleware\\SpeakSiteLanguage",
                             "web",
                             "signed",
                             "throttle:capell-privacy-center-request-verify"
@@ -986,6 +1005,7 @@
                         "privacy/requests/verify/{reference}/{token}",
                         ["POST"],
                         [
+                            "Capell\\PrivacyCenter\\Http\\Middleware\\SpeakSiteLanguage",
                             "web",
                             "signed",
                             "throttle:capell-privacy-center-request-verify"
@@ -1006,6 +1026,7 @@
                         "privacy/exports/{token}",
                         ["GET", "HEAD"],
                         [
+                            "Capell\\PrivacyCenter\\Http\\Middleware\\SpeakSiteLanguage",
                             "web",
                             "signed",
                             "throttle:capell-privacy-center-export-download"

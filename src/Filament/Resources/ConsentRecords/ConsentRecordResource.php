@@ -9,12 +9,12 @@ use Capell\Core\Facades\CapellCore;
 use Capell\PrivacyCenter\Enums\ConsentDecision;
 use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
+use Capell\PrivacyCenter\Filament\Forms\Components\RecordedDetailsKeyValue;
 use Capell\PrivacyCenter\Filament\Resources\ConsentRecords\Pages\ListConsentRecords;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
 use Capell\PrivacyCenter\Support\PrivacyCenterSiteScope;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -58,7 +58,7 @@ final class ConsentRecordResource extends Resource
             DateTimePicker::make('decided_at')->label(__('capell-privacy-center::privacy.admin.fields.decided_at'))->disabled(),
             DateTimePicker::make('expires_at')->label(__('capell-privacy-center::privacy.admin.fields.expires_at'))->disabled(),
             DateTimePicker::make('revoked_at')->label(__('capell-privacy-center::privacy.admin.fields.revoked_at'))->disabled(),
-            KeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.ConsentRecordResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->disabled()->columnSpanFull(),
+            RecordedDetailsKeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.ConsentRecordResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->disabled()->columnSpanFull(),
         ]);
     }
 

@@ -139,6 +139,7 @@ return [
     ],
 
     'public' => [
+        'link_refused' => 'This link is not valid or has expired.',
         'consent' => [
             'site_unknown' => 'This link does not name a site on this address, so these preferences may not be the ones you meant to change. Open them again from the site you were using.',
             'site_unresolved' => 'We could not tell which site this choice was made on, so it was not saved. Reload the page and make your choice again.',
@@ -226,7 +227,7 @@ return [
         'overdue_alerts' => [
             'label' => 'Privacy request alert contacts',
             'invalid' => 'Enter up to 20 distinct valid email addresses separated by commas or new lines, such as dpo@example.com.',
-            'help' => 'Emails, comma or line separated, told when this site\'s request is overdue. Installation-wide addresses see all sites.',
+            'help' => "Emails, comma or line separated, told when this site's request is overdue. Installation-wide addresses see all sites.",
         ],
         'request_intake' => [
             'label' => 'Accept privacy requests from visitors',
@@ -307,6 +308,7 @@ return [
             'legal_basis' => 'Legal basis',
             'linked_account' => 'Account',
             'metadata' => 'Metadata',
+            'recorded_details' => 'Recorded details (read only)',
             'overdue' => 'Overdue',
             'policy_key' => 'Policy key',
             'policy_type' => 'Policy type',
@@ -340,6 +342,8 @@ return [
             'privacy_request' => 'Privacy request',
         ],
         'messages' => [
+            'details_changed_elsewhere' => 'Not saved: :entries was changed elsewhere after you opened this page. Reload the page to see the current details, then make your change again.',
+            'details_erased' => 'Not saved: the personal data on this request was erased after you opened this page. Reload the page to see what is stored now.',
             'privacy_request_manual_review' => 'Requires manual ownership review; request remains pending.',
             'privacy_request_fulfilled' => 'Privacy request marked fulfilled.',
             'privacy_request_rejected' => 'Privacy request rejected.',

@@ -8,6 +8,7 @@ use Capell\Core\Contracts\Privacy\ConsentDecisionProvider;
 use Capell\Core\Contracts\Privacy\IdentifiesConsentSubject;
 use Capell\Core\Enums\ConsentDecision;
 use Capell\Core\Support\Privacy\ConsentSettings;
+use Capell\PrivacyCenter\Actions\KeepVisitorConsentOutOfStoredPagesAction;
 use Capell\PrivacyCenter\Actions\ResolveCurrentCookiePolicyVersionAction;
 use Capell\PrivacyCenter\Enums\CookieCategory;
 use Illuminate\Http\Request;
@@ -65,6 +66,9 @@ final readonly class PrivacyCenterConsentDecisionProvider implements ConsentDeci
         if ($category === CookieCategory::Essential) {
             return ConsentDecision::Granted;
         }
+
+        // From here the answer is this visitor's own, "undecided" included.
+        KeepVisitorConsentOutOfStoredPagesAction::run($request);
 
         if (ConsentOptOutSignal::fromRequest($request)->refuses($category)) {
             return ConsentDecision::Denied;

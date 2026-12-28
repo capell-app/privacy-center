@@ -72,12 +72,14 @@ This guide is for staff who handle privacy requests and owners setting the polic
 
 ## Troubleshooting for editors
 
-| What you see                              | What it means                                                        | What to do                                                                                                                                            |
-| ----------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A request can't be fulfilled              | It must be verified and in processing                                | Use **Mark verified** first; for deletion, also confirm the request has a resolvable subject                                                          |
-| "Link the requester's account first"      | The request arrived with only an email address                       | Use **Link account** to choose the account using the requester's address, then fulfil again; if no account uses it, use **Close: no matching person** |
-| I can't prove a consent                   | The consent record wasn't captured                                   | Check **Consent records**; ensure consent is recorded going forward                                                                                   |
-| The cookie banner shows the wrong options | Cookie categories or banner behaviour need application configuration | Ask your developer to update the privacy-centre configuration; policy records do not change the categories                                            |
+| What you see                                | What it means                                                           | What to do                                                                                                                                            |
+| ------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A request can't be fulfilled                | It must be verified and in processing                                   | Use **Mark verified** first; for deletion, also confirm the request has a resolvable subject                                                          |
+| "Link the requester's account first"        | The request arrived with only an email address                          | Use **Link account** to choose the account using the requester's address, then fulfil again; if no account uses it, use **Close: no matching person** |
+| "Not saved: … was changed elsewhere"        | Someone, or the system, changed the same entry while your page was open | Reload the page, check the current details, then make your change again                                                                               |
+| "Not saved: the personal data … was erased" | The person was erased after you opened the page                         | Reload the page. What you typed is not kept, because it may repeat erased data                                                                        |
+| I can't prove a consent                     | The consent record wasn't captured                                      | Check **Consent records**; ensure consent is recorded going forward                                                                                   |
+| The cookie banner shows the wrong options   | Cookie categories or banner behaviour need application configuration    | Ask your developer to update the privacy-centre configuration; policy records do not change the categories                                            |
 
 ### Resolve a held subject request
 

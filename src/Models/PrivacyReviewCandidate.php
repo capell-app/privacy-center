@@ -31,6 +31,7 @@ use Override;
  * @property int|null $resolver_id
  * @property string|null $resolved_via
  * @property string|null $resolution_note
+ * @property array<string, int|string|null>|null $corrected_from the wrong "erased" decision this one replaced, with its audit
  */
 final class PrivacyReviewCandidate extends Model
 {
@@ -80,6 +81,7 @@ final class PrivacyReviewCandidate extends Model
             'detected_at' => 'immutable_datetime',
             'last_seen_at' => 'immutable_datetime',
             'resolved_at' => 'immutable_datetime',
+            'corrected_from' => 'array',
         ];
     }
 }

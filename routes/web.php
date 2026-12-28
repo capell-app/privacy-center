@@ -8,11 +8,12 @@ use Capell\PrivacyCenter\Http\Controllers\PrivacyRequestVerificationController;
 use Capell\PrivacyCenter\Http\Controllers\ShowConsentPreferencesController;
 use Capell\PrivacyCenter\Http\Controllers\ShowConsentRuntimeScriptController;
 use Capell\PrivacyCenter\Http\Controllers\StoreConsentPreferencesController;
+use Capell\PrivacyCenter\Http\Middleware\SpeakSiteLanguage;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('privacy/consent')
     ->name('capell-privacy-center.consent.')
-    ->middleware('web')
+    ->middleware([SpeakSiteLanguage::class, 'web'])
     ->group(function (): void {
         Route::get('/', ShowConsentPreferencesController::class)->name('show');
         Route::post('/', StoreConsentPreferencesController::class)
@@ -23,7 +24,7 @@ Route::prefix('privacy/consent')
 // Each handler answers 404 unless the installation and the resolved site turn the form on.
 Route::prefix('privacy/requests')
     ->name('capell-privacy-center.requests.')
-    ->middleware('web')
+    ->middleware([SpeakSiteLanguage::class, 'web'])
     ->group(function (): void {
         Route::get('/', [PrivacyRequestIntakeController::class, 'show'])->name('show');
         Route::post('/', [PrivacyRequestIntakeController::class, 'store'])
@@ -43,7 +44,7 @@ Route::prefix('privacy/requests')
 
 // The signed link is the only credential: it expires, allows a few downloads and is logged.
 Route::get('privacy/exports/{token}', DownloadPrivacyExportController::class)
-    ->middleware(['web', 'signed', 'throttle:capell-privacy-center-export-download'])
+    ->middleware([SpeakSiteLanguage::class, 'web', 'signed', 'throttle:capell-privacy-center-export-download'])
     ->where('token', '[0-9a-z]{26}')
     ->name('capell-privacy-center.exports.download');
 

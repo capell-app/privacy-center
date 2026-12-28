@@ -8,7 +8,7 @@ return [
     'empty' => 'No review candidates are available within your permissions for this request.',
     'candidate' => 'Review candidate',
     'decision' => 'Verified outcome',
-    'decision_help' => 'Unrelated and erased are final. Retain frees Delete only if supported. Delivery: this request only. Linking needs proof.',
+    'decision_help' => 'Unrelated is final. Erased is final once the record is gone. Retain frees Delete if supported. Delivery: this request.',
     'unrelated' => 'Independently verified as unrelated to the subject',
     'erased' => 'Supplemental erasure independently verified',
     'retain' => 'Retain this candidate under the recorded case basis',
@@ -25,6 +25,14 @@ return [
     'delivery_audit' => 'Delivery #:id · :request · :operator · :case · :at · consumed: :consumed',
     'deliveries' => 'Delivery audit for this request',
     'unresolved' => 'Unresolved',
+    'corrected' => 'Earlier decision, since corrected',
+    'still_there' => 'This was recorded as erased, but the record is still there. If it belongs to somebody else, record it as unrelated. If it belongs to this person, erase it first, then fulfil the request again.',
+    // What a reviewer can do about a record of one package, where the general hint below does not fit it.
+    'package_hints' => [
+        'shop' => [
+            'email_match' => 'This order or unfinished checkout has no account, only this person\'s email address, and anybody can type an address at checkout. Ask the person who manages your server to run "php artisan shop:buyer-data list", which shows its date and what it is. If it is somebody else\'s, record it as unrelated. If it is this person\'s, have "php artisan shop:buyer-data erase" run first, then record it as erased. For a copy, have "php artisan shop:buyer-data export" run, send the file, then record it as delivered. It cannot be linked to an account.',
+        ],
+    ],
     'reasons' => [
         'email_match' => [
             'label' => 'Matched by email address only',

@@ -10,6 +10,7 @@ use Capell\PrivacyCenter\Actions\ApplyRetentionRuleAction;
 use Capell\PrivacyCenter\Data\RetentionExecutionResultData;
 use Capell\PrivacyCenter\Enums\RetentionAction;
 use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
+use Capell\PrivacyCenter\Filament\Forms\Components\RecordedDetailsKeyValue;
 use Capell\PrivacyCenter\Filament\Resources\RetentionRules\Pages\CreateRetentionRule;
 use Capell\PrivacyCenter\Filament\Resources\RetentionRules\Pages\EditRetentionRule;
 use Capell\PrivacyCenter\Filament\Resources\RetentionRules\Pages\ListRetentionRules;
@@ -20,7 +21,6 @@ use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
 use Capell\PrivacyCenter\Support\PrivacyCenterSiteScope;
 use Filament\Actions\Action;
-use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -70,7 +70,7 @@ final class RetentionRuleResource extends Resource
             Select::make('action')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.action'))->label(__('capell-privacy-center::privacy.admin.fields.action'))->options(self::actionOptions())->required(),
             TextInput::make('legal_basis')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.legal_basis'))->label(__('capell-privacy-center::privacy.admin.fields.legal_basis'))->maxLength(255),
             Toggle::make('is_active')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.is_active'))->label(__('capell-privacy-center::privacy.admin.fields.is_active'))->default(true),
-            KeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
+            RecordedDetailsKeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
         ]);
     }
 

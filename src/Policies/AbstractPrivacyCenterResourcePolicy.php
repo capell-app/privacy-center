@@ -6,6 +6,7 @@ namespace Capell\PrivacyCenter\Policies;
 
 use Capell\Admin\Policies\Concerns\ResolvesShieldPermission;
 use Capell\Admin\Support\SiteScope;
+use Capell\Core\Contracts\Permissions\UserAccess;
 use Capell\PrivacyCenter\Support\PrivacyCenterSiteScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User;
@@ -128,7 +129,7 @@ abstract class AbstractPrivacyCenterResourcePolicy
         }
 
         try {
-            return $user->checkPermissionTo(self::permission($ability, static::subject()));
+            return resolve(UserAccess::class)->hasPermission($user, self::permission($ability, static::subject()));
         } catch (Throwable) {
             return false;
         }

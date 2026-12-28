@@ -131,6 +131,7 @@ return [
         ],
     ],
     'public' => [
+        'link_refused' => 'Dieser Link ist ungültig oder abgelaufen.',
         'consent' => [
             'site_unknown' => 'Dieser Link nennt keine Website unter dieser Adresse, daher sind dies möglicherweise nicht die Einstellungen, die Sie ändern wollten. Öffnen Sie sie erneut auf der Website, die Sie verwendet haben.',
             'site_unresolved' => 'Wir konnten nicht erkennen, auf welcher Website diese Auswahl getroffen wurde, daher wurde sie nicht gespeichert. Laden Sie die Seite neu und treffen Sie Ihre Auswahl erneut.',
@@ -298,6 +299,7 @@ return [
             'legal_basis' => 'Rechtsgrundlage',
             'linked_account' => 'Konto',
             'metadata' => 'Metadaten',
+            'recorded_details' => 'Aufgezeichnete Angaben (schreibgeschützt)',
             'overdue' => 'Überfällig',
             'policy_key' => 'Richtlinienschlüssel',
             'policy_type' => 'Richtlinientyp',
@@ -331,6 +333,8 @@ return [
             'privacy_request' => 'Datenschutzanfrage',
         ],
         'messages' => [
+            'details_changed_elsewhere' => 'Nicht gespeichert: :entries wurde nach dem Öffnen dieser Seite an anderer Stelle geändert. Laden Sie die Seite neu, um die aktuellen Angaben zu sehen, und nehmen Sie Ihre Änderung dann erneut vor.',
+            'details_erased' => 'Nicht gespeichert: Die personenbezogenen Daten dieser Anfrage wurden nach dem Öffnen dieser Seite gelöscht. Laden Sie die Seite neu, um den aktuellen Stand zu sehen.',
             'privacy_request_manual_review' => 'Erfordert eine manuelle Prüfung der Zuständigkeit; die Anfrage bleibt ausstehend.',
             'privacy_request_fulfilled' => 'Datenschutzanfrage als erfüllt markiert.',
             'privacy_request_rejected' => 'Datenschutzanfrage abgelehnt.',

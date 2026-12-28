@@ -535,6 +535,33 @@ it('marks expired privacy records for retention review without deleting them', f
         ->and(RetentionRule::query()->count())->toBe(1);
 });
 
+it('does not write back details erased while a retention review is running', function (): void {
+    $record = static fn (string $note): ConsentRecord => ConsentRecord::query()->create([
+        'category' => CookieCategory::Analytics,
+        'decision' => ConsentDecision::Granted,
+        'decided_at' => now()->subDays(60),
+        'metadata' => ['note' => $note],
+    ]);
+    $first = $record('First person');
+    $second = $record('Second person');
+    $rule = CreateRetentionRuleAction::run(new RetentionRuleData(
+        dataDomain: 'consent',
+        retentionDays: 30,
+        recordType: ConsentRecord::class,
+        action: RetentionAction::Review,
+    ));
+    // Both records are read in one batch; the second person is erased while the first is being marked.
+    ConsentRecord::updated(static function (ConsentRecord $updated) use ($first, $second): void {
+        if ($updated->is($first)) {
+            ConsentRecord::query()->whereKey($second->getKey())->update(['metadata' => null]);
+        }
+    });
+
+    expect(ApplyRetentionRuleAction::run($rule)->affectedRecords)->toBe(2)
+        ->and(array_keys((array) $first->refresh()->metadata))->toBe(['note', 'retention_review'])
+        ->and(array_keys((array) $second->refresh()->metadata))->toBe(['retention_review']);
+});
+
 it('holds deletion before any eraser or privacy row changes when a contributor needs review', function (): void {
     $subject = PrivacyCenterTestSubject::query()->create(['name' => 'Manual review']);
     $privacyRequest = OpenPrivacyRequestAction::run(new PrivacyRequestData(type: PrivacyRequestType::Delete), subject: $subject);

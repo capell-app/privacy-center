@@ -70,6 +70,8 @@ final class CreatePrivacyExportDeliveryAction
             $delivery = DB::transaction(function () use ($privacyRequest, $export, $createdBy, $token, $disk, $path, $expiresAt, $maxDownloads, $now): PrivacyExportDelivery {
                 $locked = PrivacyRequest::query()->whereKey($privacyRequest->id)->lockForUpdate()->firstOrFail();
                 throw_if($locked->status !== PrivacyRequestStatus::Fulfilled, PrivacyExportUnavailableException::because('not_fulfilled'));
+                // The person may have been erased while the export was being built, so it must not be stored.
+                throw_if($locked->subject_type === null, PrivacyExportUnavailableException::because('no_subject'));
 
                 PrivacyExportDelivery::query()
                     ->where('privacy_request_id', $privacyRequest->id)

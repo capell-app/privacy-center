@@ -274,17 +274,26 @@ final class ApplyRetentionRuleAction
         $affectedRecords = 0;
 
         $query->eachById(function (Model $record) use ($rule, &$affectedRecords): void {
-            $metadata = $record->getAttribute('metadata');
-            $record->setAttribute('metadata', array_replace(is_array($metadata) ? $metadata : [], [
-                'retention_review' => [
-                    'rule_id' => $rule->getKey(),
-                    'data_domain' => $rule->data_domain,
-                    'marked_at' => now()->toISOString(),
-                ],
-            ]));
-            $record->save();
+            $affectedRecords += $record->getConnection()->transaction(static function () use ($record, $rule): int {
+                // The batch may be old by now; writing its copy back would restore what an erasure has since removed.
+                $current = $record->newQueryWithoutScopes()->whereKey($record->getKey())->lockForUpdate()->first();
 
-            $affectedRecords++;
+                if (! $current instanceof Model) {
+                    return 0;
+                }
+
+                $metadata = $current->getAttribute('metadata');
+                $current->setAttribute('metadata', array_replace(is_array($metadata) ? $metadata : [], [
+                    'retention_review' => [
+                        'rule_id' => $rule->getKey(),
+                        'data_domain' => $rule->data_domain,
+                        'marked_at' => now()->toISOString(),
+                    ],
+                ]));
+                $current->save();
+
+                return 1;
+            });
         });
 
         return $affectedRecords;

@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace Capell\PrivacyCenter\Actions;
 
 use Capell\Frontend\Enums\RenderHookLocation;
+use Capell\Frontend\Events\FrontendRenderPreparing;
 use Capell\Frontend\Support\Render\FrontendHookRegistrar;
 use Capell\Frontend\Support\Routing\FrontendRouteMiddlewareRegistry;
 use Capell\PrivacyCenter\Http\Middleware\PrimeConsentPolicyVersion;
 use Capell\PrivacyCenter\Support\RenderHooks\ConsentBannerRenderHook;
 use Capell\PrivacyCenter\Support\RenderHooks\ConsentRuntimeRenderHook;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Event;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -24,6 +27,7 @@ final class RegisterPrivacyCenterFrontendRenderHooksAction
     {
         // Consent decisions made while a page renders need it too, whether or not the runtime is on.
         $this->primePolicyVersionBeforeRendering($app);
+        $this->primePolicyVersionWhenRenderingIsPrepared();
 
         if (! class_exists(FrontendHookRegistrar::class) || ! $app->bound(FrontendHookRegistrar::class)) {
             return;
@@ -71,5 +75,14 @@ final class RegisterPrivacyCenterFrontendRenderHooksAction
         $middleware->append([PrimeConsentPolicyVersion::class]);
         // Late installation can activate after Core has materialised this group.
         $app->make(Router::class)->middlewareGroup('capell-frontend', $middleware->all());
+    }
+
+    // An admin preview draws the public page on its own route, outside the frontend group, so no middleware ran. Every
+    // renderer announces this event once the site is known and before any Blade runs.
+    private function primePolicyVersionWhenRenderingIsPrepared(): void
+    {
+        Event::listen(FrontendRenderPreparing::class, static function (): void {
+            ResolveCurrentCookiePolicyVersionAction::run(resolve(Request::class));
+        });
     }
 }

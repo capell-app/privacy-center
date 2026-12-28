@@ -6,8 +6,8 @@
     "homepage": "https://github.com/capell-app/privacy-center",
     "require": {
         "php": "^8.4",
-        "capell-app/admin": "^1.0.78",
-        "capell-app/core": "^1.0.92",
+        "capell-app/admin": "^1.0.100",
+        "capell-app/core": "^1.0.100",
         "capell-app/frontend": "^1.0.72",
         "filament/filament": "^5.12.1",
         "filament/support": "^5.12.1",
@@ -15,6 +15,12 @@
         "lorisleiva/laravel-actions": "^2.8",
         "spatie/laravel-data": "^4.5",
         "spatie/laravel-package-tools": "^1.14.1"
+    },
+    "conflict": {
+        "capell-app/html-cache": "<1.0.58"
+    },
+    "suggest": {
+        "capell-app/html-cache": "Takes stored pages away as soon as the cookie policy changes."
     },
     "require-dev": {
         "orchestra/testbench": "^9.0 || ^10.0 || ^11.0",

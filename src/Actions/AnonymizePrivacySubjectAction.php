@@ -30,7 +30,7 @@ final class AnonymizePrivacySubjectAction
         $subjectType = PrivacyIdentifier::morphType($subject) ?? $subject::class;
         $subjectId = $subject->getKey();
 
-        $registry = app(PrivacySubjectEraserRegistry::class);
+        $registry = resolve(PrivacySubjectEraserRegistry::class);
         // Detection must survive the exception that rolls back erasure. The
         // transactional readiness check below still runs before any writes.
         $registry->detectCandidates($subject);
@@ -42,7 +42,7 @@ final class AnonymizePrivacySubjectAction
 
         try {
             return DB::transaction(function () use ($subject, $subjectId, $subjectType, $requestId): int {
-                app(PrivacySubjectEraserRegistry::class)->assertReady($subject, 'delete', $requestId);
+                resolve(PrivacySubjectEraserRegistry::class)->assertReady($subject, 'delete', $requestId);
                 $affectedRecords = 0;
 
                 $affectedRecords += ConsentRecord::query()
@@ -70,13 +70,10 @@ final class AnonymizePrivacySubjectAction
                         'metadata' => null,
                     ]);
 
-                // Erased data must not stay downloadable: withdraw the person's links first.
                 $requestIds = PrivacyRequest::query()
                     ->where('subject_type', $subjectType)
                     ->where('subject_id', $subjectId)
                     ->pluck('id');
-                $withdrawn = PrivacyExportDelivery::query()->whereIn('privacy_request_id', $requestIds)->whereNull('revoked_at');
-                (clone $withdrawn)->update(['revoked_at' => now()]);
 
                 // The request being fulfilled keeps the address so staff can confirm the erasure
                 // to the person; retention clears it with the rest of the closed request.
@@ -100,21 +97,25 @@ final class AnonymizePrivacySubjectAction
                         'verification_evidence' => null,
                     ]);
 
-                $affectedRecords += app(PrivacySubjectEraserRegistry::class)->anonymize($subject, $requestId);
+                // Erased data must not stay downloadable. The links are withdrawn once the requests are updated and so
+                // locked, because a link being created at the same moment waits for that lock and is then refused.
+                PrivacyExportDelivery::query()->whereIn('privacy_request_id', $requestIds)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+
+                $affectedRecords += resolve(PrivacySubjectEraserRegistry::class)->anonymize($subject, $requestId);
 
                 PurgePrivacyExportDeliveriesAction::run(scope: PrivacyExportDelivery::query()->whereIn('privacy_request_id', $requestIds));
 
                 return $affectedRecords;
             });
-        } catch (PrivacyManualReviewRequiredException $exception) {
+        } catch (PrivacyManualReviewRequiredException $privacyManualReviewRequiredException) {
             // A candidate may first appear during the transactional readiness
             // check. Preserve that exact snapshot after rollback, even if the
             // contributor no longer detects it when fulfilment is retried.
-            if ($exception->candidates !== []) {
-                RegisterPrivacyReviewCandidatesAction::run($subject, $exception->candidates);
+            if ($privacyManualReviewRequiredException->candidates !== []) {
+                RegisterPrivacyReviewCandidatesAction::run($subject, $privacyManualReviewRequiredException->candidates);
             }
 
-            throw $exception;
+            throw $privacyManualReviewRequiredException;
         }
     }
 }

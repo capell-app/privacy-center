@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use Capell\Core\Data\Rendering\RenderHookContext;
+use Capell\Core\Facades\CapellCore;
 use Capell\Frontend\Contracts\FrontendOutputCacheInvalidator;
+use Capell\HtmlCache\Contracts\CachePurger;
+use Capell\HtmlCache\Support\Cache\Purgers\NullCachePurger;
 use Capell\PrivacyCenter\Actions\RegisterConsentPolicyAction;
 use Capell\PrivacyCenter\Actions\ResolveConsentSaveSiteAction;
 use Capell\PrivacyCenter\Actions\ResolveConsentSiteIdAction;
@@ -22,8 +25,10 @@ use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -304,6 +309,53 @@ it('clears cached pages when a cookie policy changes so visitors are asked again
     RegisterConsentPolicyAction::run(new ConsentPolicyData(key: 'privacy', version: '1', title: 'Privacy', type: PolicyType::Privacy, siteId: $this->siteId));
 
     expect($invalidations)->toBe(1);
+});
+
+it('clears cached pages only once a changed cookie policy is saved for good', function (): void {
+    $invalidations = 0;
+    app()->instance(FrontendOutputCacheInvalidator::class, new class($invalidations) implements FrontendOutputCacheInvalidator
+    {
+        public function __construct(private int &$count) {}
+
+        public function invalidateAll(): void
+        {
+            $this->count++;
+        }
+    });
+    $policy = consentRuntimePolicy($this->siteId, 'v1');
+    $invalidations = 0;
+
+    DB::transaction(function () use ($policy, &$invalidations): void {
+        $policy->update(['version' => 'v2']);
+
+        expect($invalidations)->toBe(0);
+    });
+    expect($invalidations)->toBe(1);
+
+    $policy->update(['type' => PolicyType::Privacy]);
+    expect($invalidations)->toBe(2);
+});
+
+it('takes every stored page away when a cookie policy changes, with HTML Cache installed', function (): void {
+    CapellCore::forcePackageInstalled('capell-app/html-cache');
+    config()->set('filesystems.disks.page_cache', ['driver' => 'local', 'root' => storage_path('framework/testing/disks/page_cache')]);
+    app()->bind(CachePurger::class, NullCachePurger::class);
+    $disk = Storage::fake('page_cache');
+    $disk->put('localhost/pricing.html', 'the page with the old policy version');
+
+    consentRuntimePolicy($this->siteId, 'v1');
+
+    expect($disk->allFiles())->toBe([]);
+});
+
+it('saves a cookie policy while HTML Cache is not installed, also with a page cache disk set up', function (): void {
+    CapellCore::forcePackageInstalled('capell-app/html-cache', false);
+    config()->set('filesystems.disks.page_cache', ['driver' => 'local', 'root' => storage_path('framework/testing/disks/page_cache')]);
+
+    $policy = consentRuntimePolicy($this->siteId, 'v1');
+
+    expect($policy->exists)->toBeTrue()
+        ->and(app()->bound(CachePurger::class))->toBeFalse();
 });
 
 it('ships the cookie banner with its own layout, so it is never left as loose text at the foot of the page', function (): void {

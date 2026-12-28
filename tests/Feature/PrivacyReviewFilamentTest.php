@@ -58,6 +58,26 @@ final class PrivacyReviewFilamentTest extends AbstractTestCase
         $this->assertSame('CASE-FILAMENT-1', $delivery->case_reference);
     }
 
+    public function test_it_saves_a_request_that_holds_recorded_details_and_keeps_them(): void
+    {
+        $this->actingAsAdmin();
+        $request = OpenPrivacyRequestAction::run(new PrivacyRequestData(type: PrivacyRequestType::Export), subject: $this->authenticatedUser());
+        $notice = ['status' => 'sent', 'at' => '2026-01-01T00:00:00+00:00'];
+        $request->forceFill(['metadata' => ['completion_notice' => $notice, 'note' => 'First'], 'workflow_payload' => ['scope' => ['account', 'consent']]])->save();
+
+        $page = Livewire::test(EditPrivacyRequest::class, ['record' => $request->getRouteKey()])
+            ->assertSee(__('capell-privacy-center::privacy.admin.fields.recorded_details'))
+            ->fillForm(['metadata' => [['key' => 'note', 'value' => 'Second']]]);
+        // Recorded by another process while the page was open.
+        $later = ['recorded_at' => '2026-01-02T00:00:00+00:00'];
+        $request->forceFill(['metadata' => ['completion_notice' => $notice, 'note' => 'First', 'no_matching_person' => $later]])->save();
+        $page->call('save')->assertHasNoFormErrors();
+
+        $request->refresh();
+        $this->assertEquals(['note' => 'Second', 'completion_notice' => $notice, 'no_matching_person' => $later], $request->metadata);
+        $this->assertSame(['scope' => ['account', 'consent']], $request->workflow_payload);
+    }
+
     #[Override]
     protected function getPackageServiceName(): string
     {
