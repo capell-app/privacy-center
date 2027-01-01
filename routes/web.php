@@ -42,11 +42,16 @@ Route::prefix('privacy/requests')
             ->name('confirm');
     });
 
-// The signed link is the only credential: it expires, allows a few downloads and is logged.
-Route::get('privacy/exports/{token}', DownloadPrivacyExportController::class)
+// The signed link is the only credential: it expires, allows a few downloads and is logged. The link shows a button and
+// the button, sent to the same signed address, downloads.
+Route::get('privacy/exports/{token}', [DownloadPrivacyExportController::class, 'show'])
     ->middleware([SpeakSiteLanguage::class, 'web', 'signed', 'throttle:capell-privacy-center-export-download'])
     ->where('token', '[0-9a-z]{26}')
     ->name('capell-privacy-center.exports.download');
+Route::post('privacy/exports/{token}', [DownloadPrivacyExportController::class, 'download'])
+    ->middleware([SpeakSiteLanguage::class, 'web', 'signed', 'throttle:capell-privacy-center-export-download'])
+    ->where('token', '[0-9a-z]{26}')
+    ->name('capell-privacy-center.exports.confirm');
 
 // No session or cookies, so a CDN or browser can cache it; the URL carries the script's content hash.
 Route::get('privacy/consent-runtime.js', ShowConsentRuntimeScriptController::class)

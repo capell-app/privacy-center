@@ -27,8 +27,8 @@ use Throwable;
  *
  * A request is announced once, whichever list reached it, and is stamped when its digest is
  * sent. It is announced again only if its deadline is later moved past that stamp, because
- * the new deadline is a new obligation. A request with no recipient from either list is not
- * stamped and is logged at warning level, so it is announced as soon as someone is set.
+ * the new deadline is a new obligation. A request with no recipient from either list goes to the
+ * people who may handle it. When there is nobody, it is not stamped and is logged at warning level.
  *
  * Each address is sent its own digest and a failure is contained to that address: it is logged
  * (the address and error class only, never the message) and the other recipients are unaffected.
@@ -69,11 +69,16 @@ final class NotifyOverduePrivacyRequestsAction
 
         /** @var array<string, list<PrivacyRequest>> $byAddress */
         $byAddress = [];
+        $handlers = [];
         $unannounced = [];
         $announced = [];
 
         foreach ($overdue as $request) {
             $addresses = [...$global, ...($siteContacts[$request->site_id] ?? [])];
+
+            if ($addresses === []) {
+                $addresses = $handlers[(string) $request->site_id] ??= PrivacyOverdueRecipients::whoMayHandle($request);
+            }
 
             if ($addresses === []) {
                 $unannounced[] = $request;

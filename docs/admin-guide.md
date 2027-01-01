@@ -11,15 +11,15 @@ This guide is for staff who handle privacy requests and owners setting the polic
    A request from the public form shows the address the person confirmed as **Requester email**. Reply to that address about the request.
 3. The request moves to processing. Complete the required operational work and retain any evidence in the request's workflow details.
 4. If the request has no linked account (for example one from the public form), once it is verified use **Link account** and choose the account using the requester's address before fulfilling it. Only matching accounts are listed; check the match first. If none is listed, the person has no account under that address: handle any records held elsewhere through your approved process, then use **Close: no matching person**.
-5. For a verified **Delete** request with a resolvable subject, **Erase subject data and fulfil** runs the configured subject anonymisation and erasure immediately; its confirmation explains the contributor, retention and manual-review scope. For an access or export request, prepare and deliver the export through your approved process before using **Record fulfilment**. This records completion and does not send a download. For a request from the public form, finishing it emails the requester the same completion message whatever was found; send any download link separately.
-6. Use **Reject** with a reason if the request cannot proceed.
+5. For a verified **Delete** request with a resolvable subject, **Erase subject data and fulfil** runs the configured subject anonymisation and erasure immediately; its confirmation explains the contributor, retention and manual-review scope. For an access or export request, use **Record fulfilment**, then **Create download link**, and send the link to the person. **Record fulfilment** itself sends no download. For a request from the public form, finishing it emails the requester the same completion message whatever was found; send any download link separately.
+6. Use **Reject** with a reason if the request cannot proceed. The website does not tell the person, so write to them yourself.
 
 ![An operator triages access, export, and deletion requests from a single compliance queue.](screenshots/privacy-requests-index.png)
 
 ### How to export or erase a customer's data
 
 1. Open the verified request and check that it is in processing.
-2. For access or export requests, use your approved export process; the admin screen records workflow state but does not provide an **Export** button.
+2. For access or export requests, use **Record fulfilment** and then **Create download link**. The link is shown once. Send it to the person: it opens a page with a **Download my data** button, expires, and works only a few times.
 3. For delete requests, confirm the request has a resolvable subject (use **Link account** when it has none), then use **Erase subject data and fulfil** to run configured anonymisation and erasure contributors.
 4. Keep the workflow evidence and confirm the fulfilled status updates.
 
@@ -45,6 +45,7 @@ This guide is for staff who handle privacy requests and owners setting the polic
 1. Open **Privacy centre > Consent policies**.
 2. Create or edit the policy record with a key, version, title, and **Cookie policy** type, then set its effective and published dates as appropriate.
 3. The public preference centre records visitors' choices for the built-in cookie categories. Category definitions and banner behaviour are application configuration, not an admin settings form.
+4. Visitors change their choice with the **Cookie settings** link at the foot of every page. It is there while the cookie bar is switched on. If you would rather have it elsewhere, link to `/privacy/consent` yourself; the automatic link then goes away.
 
 ## Rolling out Privacy Centre (for owners)
 
@@ -97,4 +98,4 @@ Recording evidence does not perform linking, delivery or erasure. Delivery is bo
 
 ## Alert contact changes
 
-A site's alert list accepts up to 20 distinct addresses; duplicates are ignored. An overdue request is announced once per deadline, after at least one configured recipient receives it. Adding a contact does not replay previously announced requests. A new contact should review the site's overdue queue when taking responsibility; changing a deadline starts a new announcement cycle. The template scanner reports subdomains and unquoted addresses but ignores HTML/Blade comments. Password-history exports represent an unknown recording date as null.
+When no address is set, overdue requests are announced to the people who may edit them. A site's alert list accepts up to 20 distinct addresses; duplicates are ignored. An overdue request is announced once per deadline, after at least one configured recipient receives it. Adding a contact does not replay previously announced requests. A new contact should review the site's overdue queue when taking responsibility; changing a deadline starts a new announcement cycle. The template scanner reports subdomains and unquoted addresses but ignores HTML/Blade comments. Password-history exports represent an unknown recording date as null.

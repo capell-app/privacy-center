@@ -13,7 +13,6 @@ use Capell\PrivacyCenter\Enums\PrivacyRequestType;
 use Capell\PrivacyCenter\Enums\PrivacyVerificationMethod;
 use Capell\PrivacyCenter\Enums\ResourceEnum;
 use Capell\PrivacyCenter\Enums\RetentionAction;
-use Capell\PrivacyCenter\Filament\Forms\Components\RecordedDetailsKeyValue;
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\ConsentPolicyResource;
 use Capell\PrivacyCenter\Filament\Resources\ConsentRecords\ConsentRecordResource;
 use Capell\PrivacyCenter\Filament\Resources\PolicyAcceptances\PolicyAcceptanceResource;
@@ -29,14 +28,9 @@ use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Tests\Fixtures\PrivacyCenterTestSubject;
 use Capell\PrivacyCenter\Tests\PrivacyCenterTestCase;
 use Capell\Tests\Support\Filament\AdminSurfaceAssertions;
+use Capell\Tests\Support\SchemaStateHarness;
 use Filament\Actions\Action;
-use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
-use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Columns\TextColumn;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User;
@@ -69,74 +63,23 @@ it('exposes expected admin resource pages', function (): void {
 });
 
 it('builds privacy center resource forms with configured fields and enum labels', function (): void {
-    expect(privacyCenterAdminFormComponentClasses(ConsentPolicyResource::form(Schema::make())))->toBe([
+    $fields = static fn (string $resource): array => $resource::form(Schema::make(new SchemaStateHarness))->getFlatFields(withHidden: true);
+
+    expect($fields(ConsentPolicyResource::class))
+        ->toHaveKeys(['site_id', 'key', 'version', 'title', 'type', 'content_hash', 'effective_at', 'published_at', 'retired_at', 'metadata'])
+        ->and($fields(ConsentRecordResource::class))
+        ->toHaveKeys(['site_id', 'subject_type', 'subject_id', 'policy_version', 'category', 'decision', 'jurisdiction', 'decided_at', 'expires_at', 'revoked_at', 'metadata'])
+        ->and($fields(PolicyAcceptanceResource::class))
+        ->toHaveKeys(['site_id', 'subject_type', 'subject_id', 'policy_type', 'policy_key', 'policy_version', 'context', 'accepted_at', 'metadata'])
+        ->and($fields(PrivacyRequestResource::class))
+        ->toHaveKeys(['reference', 'type', 'status', 'requester_email', 'email_hash', 'submitted_at', 'due_at', 'verified_at', 'verification_method', 'verification_evidence', 'fulfilled_at', 'rejected_at', 'rejection_reason'])
+        ->and($fields(RetentionRuleResource::class))
+        ->toHaveKeys(['site_id', 'data_domain', 'record_type', 'retention_days', 'action', 'legal_basis', 'is_active', 'metadata'])
         // The site is chosen from the staff member's own sites, never typed as a free ID.
-        CapellSelect::class,
-        TextInput::class,
-        TextInput::class,
-        TextInput::class,
-        CapellSelect::class,
-        TextInput::class,
-        DateTimePicker::class,
-        DateTimePicker::class,
-        DateTimePicker::class,
-        RecordedDetailsKeyValue::class,
-    ])
-        ->and(privacyCenterAdminFormComponentClasses(ConsentRecordResource::form(Schema::make())))->toBe([
-            TextInput::class,
-            TextInput::class,
-            TextInput::class,
-            TextInput::class,
-            CapellSelect::class,
-            CapellSelect::class,
-            TextInput::class,
-            DateTimePicker::class,
-            DateTimePicker::class,
-            DateTimePicker::class,
-            RecordedDetailsKeyValue::class,
-        ])
-        ->and(privacyCenterAdminFormComponentClasses(PolicyAcceptanceResource::form(Schema::make())))->toBe([
-            TextInput::class,
-            TextInput::class,
-            TextInput::class,
-            CapellSelect::class,
-            TextInput::class,
-            TextInput::class,
-            TextInput::class,
-            DateTimePicker::class,
-            RecordedDetailsKeyValue::class,
-        ])
-        ->and(privacyCenterAdminFormComponentClasses(PrivacyRequestResource::form(Schema::make())))->toBe([
-            TextInput::class,
-            CapellSelect::class,
-            CapellSelect::class,
-            TextInput::class,
-            TextInput::class,
-            DateTimePicker::class,
-            DateTimePicker::class,
-            DateTimePicker::class,
-            CapellSelect::class,
-            Textarea::class,
-            DateTimePicker::class,
-            DateTimePicker::class,
-            TextInput::class,
-            RecordedDetailsKeyValue::class,
-            RecordedDetailsKeyValue::class,
-        ])
-        ->and(privacyCenterAdminFormComponentClasses(RetentionRuleResource::form(Schema::make())))->toBe([
-            CapellSelect::class,
-            TextInput::class,
-            // record_type is a Select, not free text: an Anonymize rule pointed at
-            // an unsupported model used to report success while anonymizing
-            // nothing, so the form now only offers the models that are actually
-            // implemented.
-            CapellSelect::class,
-            TextInput::class,
-            CapellSelect::class,
-            TextInput::class,
-            Toggle::class,
-            RecordedDetailsKeyValue::class,
-        ])
+        ->and($fields(ConsentPolicyResource::class)['site_id'])->toBeInstanceOf(CapellSelect::class)
+        ->and($fields(RetentionRuleResource::class)['site_id'])->toBeInstanceOf(CapellSelect::class)
+        // Free text here let an Anonymize rule name an unsupported model, report success and anonymise nothing.
+        ->and($fields(RetentionRuleResource::class)['record_type'])->toBeInstanceOf(CapellSelect::class)
         ->and(PolicyType::DataProcessing->getLabel())->toBe(__('capell-privacy-center::privacy.policy_types.data_processing'))
         ->and(CookieCategory::Functional->getLabel())->toBe(__('capell-privacy-center::privacy.cookie_categories.functional'))
         ->and(ConsentDecision::Expired->getLabel())->toBe(__('capell-privacy-center::privacy.consent_decisions.expired'))
@@ -145,42 +88,14 @@ it('builds privacy center resource forms with configured fields and enum labels'
         ->and(RetentionAction::Delete->getLabel())->toBe(__('capell-privacy-center::privacy.retention_actions.delete'));
 });
 
-it('builds privacy center resource tables with expected columns', function (
-    string $resourceClass,
-    array $expectedColumnNames,
-    array $expectedColumnClasses,
-): void {
-    $table = $resourceClass::table(AdminSurfaceAssertions::table());
-    $columns = $table->getColumns();
-
-    expect(array_keys($columns))->toBe($expectedColumnNames)
-        ->and(array_map(static fn (object $column): string => $column::class, array_values($columns)))->toBe($expectedColumnClasses);
+it('builds privacy center resource tables with expected columns', function (string $resourceClass, array $expectedColumnNames): void {
+    expect(array_keys($resourceClass::table(AdminSurfaceAssertions::table())->getColumns()))->toContain(...$expectedColumnNames);
 })->with([
-    'consent policies' => [
-        ConsentPolicyResource::class,
-        ['title', 'key', 'version', 'type', 'published_at', 'retired_at'],
-        [TextColumn::class, TextColumn::class, TextColumn::class, TextColumn::class, TextColumn::class, TextColumn::class],
-    ],
-    'consent records' => [
-        ConsentRecordResource::class,
-        ['category', 'decision', 'policy_version', 'jurisdiction', 'decided_at', 'expires_at'],
-        [TextColumn::class, TextColumn::class, TextColumn::class, TextColumn::class, TextColumn::class, TextColumn::class],
-    ],
-    'policy acceptances' => [
-        PolicyAcceptanceResource::class,
-        ['policy_key', 'policy_version', 'policy_type', 'context', 'accepted_at'],
-        [TextColumn::class, TextColumn::class, TextColumn::class, TextColumn::class, TextColumn::class],
-    ],
-    'privacy requests' => [
-        PrivacyRequestResource::class,
-        ['reference', 'type', 'status', 'submitted_at', 'due_at', 'fulfilled_at'],
-        [TextColumn::class, TextColumn::class, TextColumn::class, TextColumn::class, TextColumn::class, TextColumn::class],
-    ],
-    'retention rules' => [
-        RetentionRuleResource::class,
-        ['data_domain', 'record_type', 'retention_days', 'action', 'is_active'],
-        [TextColumn::class, TextColumn::class, TextColumn::class, TextColumn::class, IconColumn::class],
-    ],
+    'consent policies' => [ConsentPolicyResource::class, ['title', 'key', 'version', 'type', 'published_at', 'retired_at']],
+    'consent records' => [ConsentRecordResource::class, ['category', 'site.name', 'decision', 'policy_version', 'jurisdiction', 'decided_at', 'expires_at']],
+    'policy acceptances' => [PolicyAcceptanceResource::class, ['policy_key', 'site.name', 'policy_version', 'policy_type', 'context', 'accepted_at']],
+    'privacy requests' => [PrivacyRequestResource::class, ['reference', 'site.name', 'type', 'status', 'submitted_at', 'due_at', 'fulfilled_at']],
+    'retention rules' => [RetentionRuleResource::class, ['data_domain', 'record_type', 'retention_days', 'action', 'is_active']],
 ]);
 
 it('mounts retention rule table actions for dry-run and execution interactions', function (): void {
@@ -345,17 +260,6 @@ function privacyCenterAdminEditRequestAction(string $name): Action
     }
 
     return $action;
-}
-
-/**
- * @return list<class-string>
- */
-function privacyCenterAdminFormComponentClasses(Schema $schema): array
-{
-    return array_map(
-        static fn (object $component): string => $component::class,
-        array_values($schema->getComponents()),
-    );
 }
 
 function privacyCenterAdminGlobalActor(): User

@@ -34,6 +34,9 @@ return [
             'youtube' => 'marketing',
             'openstreetmap' => 'functional',
         ],
+        // Cookies and stored entries your own optional scripts leave, by category, removed when a visitor refuses it.
+        // The names of common services are known already. A * at the end stands for any ending: 'marketing' => ['shop_pixel_*'].
+        'clear' => [],
     ],
 
     // The public form where visitors ask for their data, its erasure, correction or an
@@ -72,7 +75,7 @@ return [
     'overdue_alerts' => [
         'enabled' => filter_var(env('CAPELL_PRIVACY_CENTER_OVERDUE_ALERTS', true), FILTER_VALIDATE_BOOLEAN),
         'recipients' => array_values(array_filter(array_map(
-            'trim',
+            trim(...),
             explode(',', (string) env('CAPELL_PRIVACY_CENTER_OVERDUE_ALERT_RECIPIENTS', '')),
         ))),
     ],

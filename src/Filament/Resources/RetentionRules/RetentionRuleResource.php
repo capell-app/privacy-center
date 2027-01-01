@@ -10,6 +10,7 @@ use Capell\PrivacyCenter\Actions\ApplyRetentionRuleAction;
 use Capell\PrivacyCenter\Data\RetentionExecutionResultData;
 use Capell\PrivacyCenter\Enums\RetentionAction;
 use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
+use Capell\PrivacyCenter\Filament\Components\TechnicalDetails;
 use Capell\PrivacyCenter\Filament\Forms\Components\RecordedDetailsKeyValue;
 use Capell\PrivacyCenter\Filament\Resources\RetentionRules\Pages\CreateRetentionRule;
 use Capell\PrivacyCenter\Filament\Resources\RetentionRules\Pages\EditRetentionRule;
@@ -27,6 +28,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -34,6 +36,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\Rules\Unique;
 use Override;
 
 final class RetentionRuleResource extends Resource
@@ -65,12 +68,15 @@ final class RetentionRuleResource extends Resource
                 ->options(static fn (): array => PrivacyCenterSiteScope::siteOptions())
                 ->required(static fn (): bool => ! PrivacyCenterSiteScope::actorIsGlobal()),
             TextInput::make('data_domain')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.data_domain'))->label(__('capell-privacy-center::privacy.admin.fields.data_domain'))->required()->maxLength(120),
-            Select::make('record_type')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.record_type'))->label(__('capell-privacy-center::privacy.admin.fields.record_type'))->options(self::recordTypeOptions())->required()->native(false),
-            TextInput::make('retention_days')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.retention_days'))->label(__('capell-privacy-center::privacy.admin.fields.retention_days'))->numeric()->required(),
+            Select::make('record_type')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.record_type'))->label(__('capell-privacy-center::privacy.admin.fields.record_type'))->options(self::recordTypeOptions())->required()->native(false)
+                ->unique(modifyRuleUsing: static fn (Unique $rule, Get $get): Unique => $rule->where('site_id', is_numeric($get('site_id')) ? (int) $get('site_id') : null)->where('data_domain', is_string($get('data_domain')) ? $get('data_domain') : null)),
+            TextInput::make('retention_days')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.retention_days'))->label(__('capell-privacy-center::privacy.admin.fields.retention_days'))->integer()->minValue(1)->required(),
             Select::make('action')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.action'))->label(__('capell-privacy-center::privacy.admin.fields.action'))->options(self::actionOptions())->required(),
             TextInput::make('legal_basis')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.legal_basis'))->label(__('capell-privacy-center::privacy.admin.fields.legal_basis'))->maxLength(255),
             Toggle::make('is_active')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.is_active'))->label(__('capell-privacy-center::privacy.admin.fields.is_active'))->default(true),
-            RecordedDetailsKeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
+            TechnicalDetails::section([
+                RecordedDetailsKeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.RetentionRuleResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
+            ]),
         ]);
     }
 

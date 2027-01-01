@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Actions;
 
+use Capell\Admin\Support\Auth\AccountLinkAddress;
 use Capell\PrivacyCenter\Data\PrivacyExportDeliveryLinkData;
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Enums\PrivacyRequestType;
@@ -91,12 +92,14 @@ final class CreatePrivacyExportDeliveryAction
                 ]);
 
                 // The file holds personal data, so it is stored encrypted and never on a public disk.
-                Storage::disk($disk)->put($path, Crypt::encryptString(json_encode([
+                $stored = Storage::disk($disk)->put($path, Crypt::encryptString(json_encode([
                     'reference' => $privacyRequest->reference,
                     'type' => $privacyRequest->type->value,
                     'generated_at' => $now->toIso8601String(),
                     'data' => $export->toArray(),
                 ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)));
+                // A disk set not to throw only answers false; the person would be sent a link to nothing.
+                throw_if($stored === false, PrivacyExportUnavailableException::because('not_stored'));
 
                 return $delivery;
             });
@@ -110,7 +113,7 @@ final class CreatePrivacyExportDeliveryAction
 
         return new PrivacyExportDeliveryLinkData(
             delivery: $delivery,
-            url: URL::temporarySignedRoute('capell-privacy-center.exports.download', $expiresAt, ['token' => $token]),
+            url: resolve(AccountLinkAddress::class)->trusted(URL::temporarySignedRoute('capell-privacy-center.exports.download', $expiresAt, ['token' => $token])),
             expiresAt: $expiresAt,
             maxDownloads: $maxDownloads,
         );

@@ -232,13 +232,23 @@ it('renders a cache-safe runtime with the current policy version and a hidden ba
     $decoded = json_decode($config[1] ?? '', true, flags: JSON_THROW_ON_ERROR);
 
     expect($decoded['version'])->toBe('2026-11</script><script>alert(1)</script>')
-        ->and($decoded['purposes'])->toBe(['youtube' => 'marketing', 'openstreetmap' => 'functional'])
+        ->and($decoded['purposes'])->toBe(['vimeo' => 'marketing', 'youtube' => 'marketing', 'openstreetmap' => 'functional'])
         ->and($decoded['optOutCategories'])->toBe(['analytics', 'marketing'])
         ->and($decoded['endpoint'])->toBe('/privacy/consent')
         ->and($runtime)->not->toContain('<script>alert(1)')
         ->and($runtime)->toContain('<script src="/privacy/consent-runtime.js?v=')
         ->and((new ConsentBannerRenderHook)->render($context))->toContain('data-privacy-consent-banner')
         ->toContain('hidden');
+});
+
+it('leaves the banner out of the page that the visual editor draws, where nobody can answer it', function (): void {
+    // Layout Builder names its drawing route so. A page a visitor opens is drawn on any other route.
+    $draw = static fn (): string => 'drawn:' . (new ConsentBannerRenderHook)->render(new RenderHookContext(location: 'bodyEnd', item: null));
+    Route::get('drawn-in-the-editor', $draw)->name('capell-layout-builder.canvas');
+    Route::get('opened-by-a-visitor', $draw)->name('some-page');
+
+    $this->get('/opened-by-a-visitor')->assertOk()->assertSee('data-privacy-consent-banner', false);
+    expect($this->get('/drawn-in-the-editor')->assertOk()->getContent())->toBe('drawn:');
 });
 
 it('keeps every per-request CSP nonce out of the cached runtime fragment', function (): void {
@@ -370,4 +380,18 @@ it('ships the cookie banner with its own layout, so it is never left as loose te
         ->toContain(':focus-visible')
         // The banner must stay hidden until the consent runtime decides to show it.
         ->toMatch('/\.privacy-consent-banner\[hidden\]\s*\{\s*display:\s*none/');
+});
+
+it('gives accepting and refusing the same look, in the colours of the site', function (): void {
+    $banner = (new ConsentBannerRenderHook)->render(new RenderHookContext(location: 'bodyClose', item: null));
+    preg_match('#<style>(.*?)</style>#s', $banner, $style);
+    preg_match_all('#<button\b([^>]*)>#', $banner, $buttons);
+
+    // No rule and no attribute sets one of the two apart; only the hook of the script differs.
+    expect($style[1] ?? '')->not->toContain('data-privacy-consent-accept')
+        ->not->toContain('data-privacy-consent-reject')
+        ->toContain('--foundation-surface-bg')
+        ->toContain('--foundation-primary-action')
+        ->and(array_map(static fn (string $attributes): string => mb_trim((string) preg_replace('/\s+/', ' ', $attributes)), $buttons[1]))
+        ->toBe(['type="button" data-privacy-consent-accept', 'type="button" data-privacy-consent-reject']);
 });

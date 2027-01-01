@@ -9,6 +9,7 @@ use Capell\PrivacyCenter\Support\ConsentCookie;
 use Capell\PrivacyCenter\Support\ConsentOptOutSignal;
 use Capell\PrivacyCenter\Support\ConsentSignalCookies;
 use Capell\PrivacyCenter\Support\ConsentSiteReference;
+use Capell\PrivacyCenter\Support\ConsentTraces;
 use Capell\PrivacyCenter\Support\PrivacyCenterConsentDecisionProvider;
 use Illuminate\Http\Request;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -18,7 +19,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
  * The public runtime's configuration. It is the same for every visitor to a site, so pages
  * that carry it stay cacheable; the visitor's own choice is read from their cookie.
  *
- * @method static array{version: string, cookie: string, signalPrefix: string, signalMaxAge: int, signalDomain: string|null, categories: list<string>, purposes: array<string, string>, optOutCategories: list<string>, endpoint: string, preferencesUrl: string, site: string|null} run(Request $request)
+ * @method static array{version: string, cookie: string, signalPrefix: string, signalMaxAge: int, signalDomain: string|null, categories: list<string>, purposes: array<string, string>, optOutCategories: list<string>, endpoint: string, preferencesUrl: string, site: string|null, clear: array<string, list<string>>} run(Request $request)
  */
 final class BuildConsentRuntimeConfigAction
 {
@@ -26,7 +27,7 @@ final class BuildConsentRuntimeConfigAction
     use AsObject;
 
     /**
-     * @return array{version: string, cookie: string, signalPrefix: string, signalMaxAge: int, signalDomain: string|null, categories: list<string>, purposes: array<string, string>, optOutCategories: list<string>, endpoint: string, preferencesUrl: string, site: string|null}
+     * @return array{version: string, cookie: string, signalPrefix: string, signalMaxAge: int, signalDomain: string|null, categories: list<string>, purposes: array<string, string>, optOutCategories: list<string>, endpoint: string, preferencesUrl: string, site: string|null, clear: array<string, list<string>>}
      */
     public function handle(Request $request): array
     {
@@ -44,6 +45,8 @@ final class BuildConsentRuntimeConfigAction
             'preferencesUrl' => ConsentSiteReference::preferencesUrl($siteId = ResolveConsentSiteIdAction::run($request), false),
             // An opaque reference to this page's site, sent back with a saved choice; it is the same for every visitor.
             'site' => $siteId !== null ? ConsentSiteReference::for($siteId) : null,
+            // Removed from the browser once the visitor refuses the category.
+            'clear' => ConsentTraces::byCategory(),
         ];
     }
 }

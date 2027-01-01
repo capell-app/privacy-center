@@ -15,11 +15,23 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Hands the person their data through a signed, expiring link and logs each download.
+ * Hands the person their data through a signed, expiring link and logs each download. Opening the link shows a button,
+ * so a mail scanner that follows links does not use up a download.
  */
 final class DownloadPrivacyExportController
 {
-    public function __invoke(Request $request, string $token): Response
+    public function show(Request $request, string $token): Response
+    {
+        $delivery = PrivacyExportDelivery::query()->where('token', $token)->first();
+
+        if (! $delivery instanceof PrivacyExportDelivery || ! $delivery->isUsable(CarbonImmutable::now())) {
+            return $this->unavailable();
+        }
+
+        return $this->private(response()->view('capell-privacy-center::exports.download', ['action' => $request->fullUrl()]));
+    }
+
+    public function download(Request $request, string $token): Response
     {
         $now = CarbonImmutable::now();
 
@@ -52,17 +64,18 @@ final class DownloadPrivacyExportController
         });
 
         if ($contents === null) {
-            return $this->private(response(
-                (string) __('capell-privacy-center::privacy.public.export_download.unavailable'),
-                Response::HTTP_GONE,
-                ['Content-Type' => 'text/plain; charset=UTF-8'],
-            ));
+            return $this->unavailable();
         }
 
         return $this->private(response($contents, Response::HTTP_OK, [
             'Content-Type' => 'application/json; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="privacy-export.json"',
         ]));
+    }
+
+    private function unavailable(): Response
+    {
+        return $this->private(response()->view('capell-privacy-center::exports.download', ['action' => null], Response::HTTP_GONE));
     }
 
     private function private(Response $response): Response

@@ -2,7 +2,7 @@
 
 <!-- prettier-ignore-start -->
 
-Your cookie banner offers Accept optional cookies, Use essential cookies only and Choose by category. Each choice is saved by category with the policy version the visitor saw, and a new version asks everyone again. The YouTube and map widgets wait for a yes, as does any script you mark as needing consent. Analytics you haven't marked still load after a no.
+Your cookie banner offers Accept optional, Essential only and Choose by category. Each choice is saved by category with the policy version the visitor saw, and a new version asks everyone again. The YouTube and map widgets wait for a yes, as does any script you mark as needing consent. Analytics you haven't marked still load after a no.
 
 A form on your site lets visitors ask to see, correct or delete their data. Staff see the requests in a queue. Once the visitor confirms by email, a request gets a due date, 30 days by default, and an Overdue filter shows late ones. Staff can't add one that arrived by email or phone. The form stays off until your developer switches it on in server settings and you switch it on for the site. Exports and deletions, including Contacts and Newsletter records, wait until staff link the requester's account.
 
@@ -10,7 +10,7 @@ Once a day your named alert contacts get a note of requests newly past due, if y
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/privacy-center).
 - **Licence:** Published under MIT in `composer.json`.
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.100`, `capell-app/frontend ^1.0.72`, `filament/filament ^5.12.1`, `filament/support ^5.12.1`, `laravel/framework ^12.61.1|^13.12.0`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`, `spatie/laravel-package-tools ^1.14.1`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.101`, `capell-app/core ^1.0.100`, `capell-app/frontend ^1.0.72`, `filament/filament ^5.12.1`, `filament/support ^5.12.1`, `laravel/framework ^12.61.1|^13.12.0`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`, `spatie/laravel-package-tools ^1.14.1`.
 - **Install:** `composer require capell-app/privacy-center`.
 
 ## Quick Start
@@ -29,7 +29,7 @@ Exporter and eraser registries let packages contribute subject data, while Actio
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.100`, `capell-app/frontend ^1.0.72`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.101`, `capell-app/core ^1.0.100`, `capell-app/frontend ^1.0.72`.
 - Run migrations before opening package resources or public routes.
 - Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
 - Keep the host Laravel scheduler running so package-registered schedules can execute: `privacy:apply-retention (daily; package registered)`, `privacy:notify-overdue (daily; package registered)`, `privacy:purge-export-deliveries (hourly; package registered)`.
@@ -46,6 +46,7 @@ Exporter and eraser registries let packages contribute subject data, while Actio
 - Privacy request workflow actions (admin).
 - Privacy retention rules admin list (admin).
 - Privacy requests admin queue with admin sidebar menu open (admin).
+- Close-up of the privacy request list (admin).
 
 ## Shipped And Deferred Privacy Surfaces
 

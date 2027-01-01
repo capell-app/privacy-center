@@ -120,9 +120,10 @@
             "class": "Capell\\PrivacyCenter\\Manifest\\PrivacyCenterRenderHookContribution",
             "hookClasses": [
                 "Capell\\PrivacyCenter\\Support\\RenderHooks\\ConsentRuntimeRenderHook",
-                "Capell\\PrivacyCenter\\Support\\RenderHooks\\ConsentBannerRenderHook"
+                "Capell\\PrivacyCenter\\Support\\RenderHooks\\ConsentBannerRenderHook",
+                "Capell\\PrivacyCenter\\Support\\RenderHooks\\ConsentSettingsRenderHook"
             ],
-            "keys": ["consent-runtime", "consent-banner"],
+            "keys": ["consent-runtime", "consent-banner", "consent-settings"],
             "cacheSafe": true
         },
         {
@@ -133,6 +134,7 @@
                 "capell-privacy-center.consent.store",
                 "capell-privacy-center.consent.runtime-script",
                 "capell-privacy-center.exports.download",
+                "capell-privacy-center.exports.confirm",
                 "capell-privacy-center.requests.show",
                 "capell-privacy-center.requests.store",
                 "capell-privacy-center.requests.verify",
@@ -184,7 +186,8 @@
                 "2026_11_11_000001_rename_unprefixed_privacy_export_deliveries_table",
                 "2026_11_12_000001_add_overdue_notified_at_to_privacy_requests_table",
                 "2026_11_12_000002_add_requester_email_to_privacy_requests_table",
-                "2026_12_26_000001_add_corrected_from_to_privacy_review_candidates_table"
+                "2026_12_26_000001_add_corrected_from_to_privacy_review_candidates_table",
+                "2026_12_30_000010_index_the_columns_privacy_center_looks_up"
             ]
         },
         {
@@ -273,6 +276,7 @@
                 "GET /privacy/requests (capell-privacy-center.requests.show)",
                 "GET /privacy/requests/verify/{reference}/{token} (capell-privacy-center.requests.verify)",
                 "POST /privacy/consent (capell-privacy-center.consent.store)",
+                "POST /privacy/exports/{token} (capell-privacy-center.exports.confirm)",
                 "POST /privacy/requests (capell-privacy-center.requests.store)",
                 "POST /privacy/requests/verify/{reference}/{token} (capell-privacy-center.requests.confirm)"
             ],
@@ -281,6 +285,7 @@
             "signedRoutes": [
                 "GET /privacy/exports/{token} (capell-privacy-center.exports.download)",
                 "GET /privacy/requests/verify/{reference}/{token} (capell-privacy-center.requests.verify)",
+                "POST /privacy/exports/{token} (capell-privacy-center.exports.confirm)",
                 "POST /privacy/requests/verify/{reference}/{token} (capell-privacy-center.requests.confirm)"
             ],
             "tokenizedRoutes": [],
@@ -290,6 +295,7 @@
                 "GET /privacy/exports/{token} (capell-privacy-center.exports.download)",
                 "GET /privacy/requests/verify/{reference}/{token} (capell-privacy-center.requests.verify)",
                 "POST /privacy/consent (capell-privacy-center.consent.store)",
+                "POST /privacy/exports/{token} (capell-privacy-center.exports.confirm)",
                 "POST /privacy/requests (capell-privacy-center.requests.store)",
                 "POST /privacy/requests/verify/{reference}/{token} (capell-privacy-center.requests.confirm)"
             ]
@@ -400,7 +406,7 @@
             },
             {
                 "question": "Does the banner list the cookies my site sets?",
-                "answer": "No. It offers three choices, Accept optional cookies, Use essential cookies only and Choose by category, but it does not list the cookies your site sets."
+                "answer": "No. It offers three choices, Accept optional, Essential only and Choose by category, but it does not list the cookies your site sets."
             },
             {
                 "question": "Is the privacy request form switched on by default?",
@@ -416,6 +422,11 @@
             }
         ],
         "screenshots": [
+            {
+                "path": "docs/screenshots/privacy-center-close-up.webp",
+                "alt": "Privacy request list with delete, export and rectify requests, their status and the date submitted.",
+                "caption": "Keep track of each privacy request, its status and the day it came in."
+            },
             {
                 "path": "docs/screenshots/privacy-requests-index.png",
                 "alt": "Privacy Requests list with one Access request, its status Submitted, the date submitted and a due date four weeks later.",

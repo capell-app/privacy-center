@@ -12,6 +12,7 @@ use Capell\PrivacyCenter\Support\ConsentCookie;
 use Capell\PrivacyCenter\Support\ConsentOptOutSignal;
 use Capell\PrivacyCenter\Support\ConsentSignalCookies;
 use Capell\PrivacyCenter\Support\ConsentSiteReference;
+use Capell\PrivacyCenter\Support\ConsentTraces;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,7 +41,7 @@ final class StoreConsentPreferencesController
             $surface,
         );
 
-        $cookies = array_filter([ConsentCookie::expireDomainWide(), ConsentCookie::make($state), ...ConsentSignalCookies::forState($state)]);
+        $cookies = array_filter([ConsentCookie::expireDomainWide(), ConsentCookie::make($state), ...ConsentSignalCookies::forState($state), ...ConsentTraces::expired($request, $state)]);
 
         $response = $request->expectsJson()
             ? response()->json([

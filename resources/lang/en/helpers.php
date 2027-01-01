@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'ConsentPolicyResource' => [
-        'site_id' => 'Enter a site number, or leave blank for a record without a site restriction.',
+        'site_id' => 'Choose the site, or leave blank for every site.',
         'metadata' => 'Store additional details as named values for this record.',
         'key' => 'Use a stable reference to identify the policy across its versions.',
         'version' => 'Enter the version reference recorded with consent for this policy.',
@@ -35,7 +35,7 @@ return [
         'metadata' => 'Review the additional details stored with this acceptance.',
     ],
     'RetentionRuleResource' => [
-        'site_id' => 'Enter a site number, or leave blank for a record without a site restriction.',
+        'site_id' => 'Choose the site, or leave blank for every site.',
         'metadata' => 'Store additional details as named values for this record.',
         'data_domain' => 'Name the data category for reference and retention review records; this does not filter which records are selected.',
         'record_type' => 'Choose the kind of stored records this rule processes.',

@@ -15,15 +15,18 @@ use Capell\PrivacyCenter\Data\PrivacyExportDeliveryLinkData;
 use Capell\PrivacyCenter\Data\PrivacyRequestData;
 use Capell\PrivacyCenter\Enums\ConsentDecision;
 use Capell\PrivacyCenter\Enums\CookieCategory;
+use Capell\PrivacyCenter\Enums\PolicyType;
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Enums\PrivacyRequestType;
 use Capell\PrivacyCenter\Enums\PrivacyReviewResolution;
 use Capell\PrivacyCenter\Enums\RetentionAction;
 use Capell\PrivacyCenter\Exceptions\PrivacyExportUnavailableException;
 use Capell\PrivacyCenter\Filament\Resources\ConsentRecords\ConsentRecordResource;
+use Capell\PrivacyCenter\Filament\Resources\PolicyAcceptances\PolicyAcceptanceResource;
 use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\PrivacyRequestResource;
 use Capell\PrivacyCenter\Filament\Resources\RetentionRules\RetentionRuleResource;
 use Capell\PrivacyCenter\Models\ConsentRecord;
+use Capell\PrivacyCenter\Models\PolicyAcceptance;
 use Capell\PrivacyCenter\Models\PrivacyExportDelivery;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Models\PrivacyReviewCandidate;
@@ -36,6 +39,10 @@ use Capell\PrivacyCenter\Tests\Fixtures\PrivacyCenterTestSubject;
 use Capell\PrivacyCenter\Tests\PrivacyCenterTestCase;
 use Capell\Tests\Support\Filament\AdminSurfaceAssertions;
 use Filament\Actions\Action;
+use Filament\Tables\Filters\SelectFilter;
+use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Auth\User;
@@ -55,6 +62,9 @@ function privacyScopeStaff(array $siteIds, bool $global = false): User
 {
     $user = new class extends User
     {
+        /** @use HasFactory<Factory<static>> */
+        use HasFactory;
+
         /** @var Collection<int, int> */
         public Collection $sites;
 
@@ -119,16 +129,17 @@ it('sends a fulfilled access request as an encrypted, expiring, limited and logg
     // The file at rest is encrypted, so a copy of the disk does not expose the person's data.
     expect(Storage::disk('local')->get($delivery->path))->not->toContain('export-marker');
 
-    $first = $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])->get($link->url);
+    $first = $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])->post($link->url);
     $first->assertOk()
         ->assertHeader('Content-Disposition', 'attachment; filename="privacy-export.json"')
         ->assertHeader('X-Content-Type-Options', 'nosniff');
     expect((string) $first->headers->get('Cache-Control'))->toContain('no-store')
         ->and($first->getContent())->toContain('export-marker-Ada Example')->toContain($request->reference);
 
-    $this->get($link->url)->assertOk();
-    // Used up: the third attempt is refused.
-    $this->get($link->url)->assertStatus(410);
+    $this->post($link->url)->assertOk();
+    // Used up: the third attempt is refused, and the page says so.
+    $this->post($link->url)->assertStatus(410);
+    $this->get($link->url)->assertStatus(410)->assertSee(__('capell-privacy-center::privacy.public.export_download.unavailable'));
 
     $delivery->refresh();
     expect($delivery->download_count)->toBe(2)
@@ -145,6 +156,8 @@ it('refuses a forged, altered or expired download link', function (): void {
     // Knowing the token is not enough without the signature.
     $this->get(route('capell-privacy-center.exports.download', ['token' => $token]))->assertForbidden();
     $this->get($link->url . 'x')->assertForbidden();
+    $this->post(route('capell-privacy-center.exports.confirm', ['token' => $token]))->assertForbidden();
+    $this->post($link->url . 'x')->assertForbidden();
     // A signature for another token does not carry over.
     $other = CreatePrivacyExportDeliveryAction::run(privacyFulfilledAccessRequest($this->createPrivacyCenterSite(), 'Grace'));
     $this->get(str_replace($other->delivery->token, $token, $other->url))->assertForbidden();
@@ -153,6 +166,7 @@ it('refuses a forged, altered or expired download link', function (): void {
     $longLived = URL::temporarySignedRoute('capell-privacy-center.exports.download', now()->addYear(), ['token' => $token]);
     $this->travel(8)->days();
     $this->get($longLived)->assertStatus(410);
+    $this->post($longLived)->assertStatus(410);
     expect($link->delivery->refresh()->download_count)->toBe(0);
 });
 
@@ -160,6 +174,21 @@ it('answers gone for a correctly signed link whose token is not in the delivery 
     $unknown = URL::temporarySignedRoute('capell-privacy-center.exports.download', now()->addHour(), ['token' => '01jzzzzzzzzzzzzzzzzzzzzzzz']);
 
     $this->get($unknown)->assertStatus(410);
+    $this->post($unknown)->assertStatus(410);
+});
+
+// Red before: every program that followed the link, such as a mail scanner, used up one of the few downloads.
+it('uses up no download when the link is only opened', function (): void {
+    $link = CreatePrivacyExportDeliveryAction::run(privacyFulfilledAccessRequest($this->createPrivacyCenterSite()));
+
+    $page = $this->get($link->url)
+        ->assertOk()
+        ->assertSee(__('capell-privacy-center::privacy.public.export_download.confirm'))
+        ->assertDontSee('export-marker');
+
+    expect((string) $page->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($link->delivery->refresh()->download_count)->toBe(0)
+        ->and($link->delivery->first_downloaded_at)->toBeNull();
 });
 
 it('withdraws earlier links when a new one is created and deletes their files', function (): void {
@@ -167,8 +196,8 @@ it('withdraws earlier links when a new one is created and deletes their files', 
     $first = CreatePrivacyExportDeliveryAction::run($request);
     $second = CreatePrivacyExportDeliveryAction::run($request);
 
-    $this->get($first->url)->assertStatus(410);
-    $this->get($second->url)->assertOk();
+    $this->post($first->url)->assertStatus(410);
+    $this->post($second->url)->assertOk();
 
     expect($first->delivery->refresh()->revoked_at)->not->toBeNull()
         ->and($first->delivery->purged_at)->not->toBeNull()
@@ -189,7 +218,7 @@ it('only delivers fulfilled access and export requests', function (): void {
         ->and(Storage::disk('local')->allFiles())->toBe([]);
 });
 
-it('withdraws and deletes a person\'s downloads when they are erased', function (): void {
+it("withdraws and deletes a person's downloads when they are erased", function (): void {
     $request = privacyFulfilledAccessRequest($this->createPrivacyCenterSite());
     $link = CreatePrivacyExportDeliveryAction::run($request);
     $subject = $request->subject;
@@ -197,7 +226,7 @@ it('withdraws and deletes a person\'s downloads when they are erased', function 
 
     AnonymizePrivacySubjectAction::run($subject);
 
-    $this->get($link->url)->assertStatus(410);
+    $this->post($link->url)->assertStatus(410);
     expect(Storage::disk('local')->exists($link->delivery->path))->toBeFalse()
         ->and($link->delivery->refresh()->purged_at)->not->toBeNull();
 });
@@ -231,7 +260,7 @@ it('withdraws a download link created just before the erasure reaches the reques
     });
     AnonymizePrivacySubjectAction::run($subject);
 
-    $this->get($links->sole()->url)->assertStatus(410);
+    $this->post($links->sole()->url)->assertStatus(410);
     expect(Storage::disk('local')->allFiles())->toBe([]);
 });
 
@@ -247,6 +276,38 @@ it('deletes the files of expired links on the scheduled purge and keeps the log'
         ->and(PrivacyExportDelivery::query()->whereKey($link->delivery->getKey())->exists())->toBeTrue();
 });
 
+// Red before: a delete the disk refused was still recorded as done, so the file was never looked at again.
+it('tries again to delete an expired export file the disk would not delete', function (): void {
+    $link = CreatePrivacyExportDeliveryAction::run(privacyFulfilledAccessRequest($this->createPrivacyCenterSite()));
+    $this->travel(8)->days();
+
+    $working = Storage::disk('local');
+    $failing = Mockery::mock(Filesystem::class);
+    $failing->shouldReceive('delete')->andReturnFalse();
+    Storage::set('local', $failing);
+    PurgePrivacyExportDeliveriesAction::run();
+
+    expect($link->delivery->refresh()->purged_at)->toBeNull();
+
+    Storage::set('local', $working);
+    PurgePrivacyExportDeliveriesAction::run();
+
+    expect($link->delivery->refresh()->purged_at)->not->toBeNull()
+        ->and($working->exists($link->delivery->path))->toBeFalse();
+});
+
+// Red before: staff were given a link although no file had been saved.
+it('gives no download link when the disk cannot save the file', function (): void {
+    $request = privacyFulfilledAccessRequest($this->createPrivacyCenterSite());
+    $failing = Mockery::mock(Filesystem::class);
+    $failing->shouldReceive('put')->andReturnFalse();
+    $failing->shouldReceive('delete')->andReturnTrue();
+    Storage::set('local', $failing);
+
+    expect(fn () => CreatePrivacyExportDeliveryAction::run($request))->toThrow(PrivacyExportUnavailableException::class)
+        ->and(PrivacyExportDelivery::query()->count())->toBe(0);
+});
+
 it('gives every request a unique ULID reference', function (): void {
     $siteId = $this->createPrivacyCenterSite();
     $this->freezeTime();
@@ -257,7 +318,9 @@ it('gives every request a unique ULID reference', function (): void {
     ))->reference);
 
     expect($references->unique())->toHaveCount(5);
-    $references->each(static fn (string $reference) => expect($reference)->toMatch('/^PR-[0-9A-HJKMNP-TV-Z]{26}$/'));
+    $references->each(static function (string $reference): void {
+        expect($reference)->toMatch('/^PR-[0-9A-HJKMNP-TV-Z]{26}$/');
+    });
 });
 
 it('keeps held, retained and still-needed records when a retention rule deletes', function (): void {
@@ -327,7 +390,7 @@ it('never deletes a privacy request that is still being handled and lets a liste
         ->and(PrivacyRequest::query()->whereKey($closed->getKey())->exists())->toBeFalse();
 });
 
-it('shows site staff only their own sites\' privacy records and figures', function (): void {
+it("shows site staff only their own sites' privacy records and figures", function (): void {
     $mine = $this->createPrivacyCenterSite();
     $theirs = $this->createPrivacyCenterSite();
     foreach ([$mine, $theirs, null] as $siteId) {
@@ -393,15 +456,15 @@ it('tells staff in plain translated words why a download link was not created', 
 
     try {
         CreatePrivacyExportDeliveryAction::run($open);
-    } catch (PrivacyExportUnavailableException $exception) {
-        $thrown = $exception;
+    } catch (PrivacyExportUnavailableException $privacyExportUnavailableException) {
+        $thrown = $privacyExportUnavailableException;
     }
 
     // The staff-facing action shows this message as it stands, so it must be the translated sentence.
     expect($thrown)->toBeInstanceOf(PrivacyExportUnavailableException::class)
         ->and($thrown?->getMessage())->toBe(__('capell-privacy-center::privacy.admin.messages.export_unavailable.not_fulfilled'))
         ->and($thrown?->getMessage())->toContain('Markieren Sie die Anfrage')
-        ->and(fn () => PrivacyRequestResource::createExportLinkAction()->record($open)->call())->not->toThrow(Throwable::class);
+        ->and(fn (): mixed => PrivacyRequestResource::createExportLinkAction()->record($open)->call())->not->toThrow(Throwable::class);
 });
 
 it('writes no export file and keeps the earlier link when the new delivery cannot be saved', function (): void {
@@ -450,4 +513,36 @@ it('warns before a retention run that it permanently changes records, per action
     'delete' => ['delete', 'cannot be undone'],
     'anonymize' => ['anonymize', 'cannot be undone'],
     'review' => ['review', 'changes no personal data'],
+]);
+
+it('names the site of a row only for staff who see more than one', function (): void {
+    $first = $this->createPrivacyCenterSite();
+    $second = $this->createPrivacyCenterSite();
+
+    foreach ([[[$first], false], [[$first, $second], true]] as [$siteIds, $shown]) {
+        $this->actingAs(privacyScopeStaff($siteIds));
+        expect(PrivacyCenterSiteScope::actorSeesSeveralSites())->toBe($shown);
+    }
+
+    expect(PrivacyRequest::query()->make(['site_id' => $second])->site?->getKey())->toBe($second);
+});
+
+// Red before: the choices of the filters came from the records of every site.
+it('offers in a filter only what the staff member may see', function (string $resource, string $model, string $column, array $values): void {
+    $own = $this->createPrivacyCenterSite();
+    $foreign = $this->createPrivacyCenterSite();
+    $model::query()->create([...$values, 'site_id' => $own, $column => 'own-value']);
+    $model::query()->create([...$values, 'site_id' => $foreign, $column => 'foreign-value']);
+    $this->actingAs(privacyScopeStaff([$own]));
+
+    $filter = $resource::table(AdminSurfaceAssertions::table())->getFilter($column);
+
+    expect($filter instanceof SelectFilter ? array_keys($filter->getOptions()) : null)->toBe(['own-value']);
+})->with([
+    'consent records' => [ConsentRecordResource::class, ConsentRecord::class, 'jurisdiction', [
+        'category' => CookieCategory::Analytics, 'decision' => ConsentDecision::Denied, 'decided_at' => '2026-01-01 00:00:00',
+    ]],
+    'policy acceptances' => [PolicyAcceptanceResource::class, PolicyAcceptance::class, 'context', [
+        'policy_type' => PolicyType::DataProcessing, 'policy_key' => 'terms', 'policy_version' => '1', 'accepted_at' => '2026-01-01 00:00:00',
+    ]],
 ]);

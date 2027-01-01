@@ -29,7 +29,11 @@ final class PurgePrivacyExportDeliveriesAction
         $purged = 0;
 
         ($scope ?? PrivacyExportDelivery::query())->awaitingPurge($now)->eachById(static function (PrivacyExportDelivery $delivery) use ($now, &$purged): void {
-            Storage::disk($delivery->disk)->delete($delivery->path);
+            // A disk set not to throw only answers false. The file is still there, so the next run must try again.
+            if (! Storage::disk($delivery->disk)->delete($delivery->path)) {
+                return;
+            }
+
             $delivery->forceFill(['purged_at' => $now])->save();
             $purged++;
         });

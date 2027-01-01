@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Models;
 
+use Capell\Core\Models\Site;
 use Capell\Core\Support\TableName;
 use Capell\PrivacyCenter\Enums\PolicyType;
 use Carbon\CarbonImmutable;
@@ -59,6 +60,12 @@ class PolicyAcceptance extends Model
         $tableName = config('capell-privacy-center.tables.policy_acceptances');
 
         return TableName::resolve(is_string($tableName) ? $tableName : 'privacy_policy_acceptances');
+    }
+
+    /** @return BelongsTo<Site, $this> */
+    public function site(): BelongsTo
+    {
+        return $this->belongsTo(Site::class);
     }
 
     /**

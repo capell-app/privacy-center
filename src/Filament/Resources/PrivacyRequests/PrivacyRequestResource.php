@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\PrivacyCenter\Filament\Resources\PrivacyRequests;
 
 use BackedEnum;
+use Capell\Admin\Support\Notifications\FailureReason;
 use Capell\Core\Facades\CapellCore;
 use Capell\PrivacyCenter\Actions\ClosePrivacyRequestWithoutMatchAction;
 use Capell\PrivacyCenter\Actions\CreatePrivacyExportDeliveryAction;
@@ -19,6 +20,8 @@ use Capell\PrivacyCenter\Enums\PrivacyVerificationMethod;
 use Capell\PrivacyCenter\Exceptions\PrivacyExportUnavailableException;
 use Capell\PrivacyCenter\Filament\Actions\ReviewPrivacyRequestAction;
 use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
+use Capell\PrivacyCenter\Filament\Components\SiteColumn;
+use Capell\PrivacyCenter\Filament\Components\TechnicalDetails;
 use Capell\PrivacyCenter\Filament\Forms\Components\RecordedDetailsKeyValue;
 use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\Pages\EditPrivacyRequest;
 use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\Pages\ListPrivacyRequests;
@@ -46,6 +49,7 @@ use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 use LogicException;
 use Override;
+use RuntimeException;
 
 final class PrivacyRequestResource extends Resource
 {
@@ -74,7 +78,6 @@ final class PrivacyRequestResource extends Resource
             Select::make('type')->label(__('capell-privacy-center::privacy.admin.fields.request_type'))->options(self::typeOptions())->disabled(),
             Select::make('status')->label(__('capell-privacy-center::privacy.admin.fields.status'))->options(self::statusOptions())->disabled(),
             TextInput::make('requester_email')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.requester_email'))->label(__('capell-privacy-center::privacy.admin.fields.requester_email'))->disabled(),
-            TextInput::make('email_hash')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.email_hash'))->label(__('capell-privacy-center::privacy.admin.fields.email_hash'))->disabled(),
             DateTimePicker::make('submitted_at')->label(__('capell-privacy-center::privacy.admin.fields.submitted_at'))->disabled(),
             DateTimePicker::make('due_at')->helperText(static fn (?PrivacyRequest $record): string => (string) ($record?->status === PrivacyRequestStatus::Verifying
                 ? __('capell-privacy-center::helpers.PrivacyRequestResource.due_at_verifying')
@@ -91,8 +94,11 @@ final class PrivacyRequestResource extends Resource
             DateTimePicker::make('fulfilled_at')->label(__('capell-privacy-center::privacy.admin.fields.fulfilled_at'))->disabled(),
             DateTimePicker::make('rejected_at')->label(__('capell-privacy-center::privacy.admin.fields.rejected_at'))->disabled(),
             TextInput::make('rejection_reason')->label(__('capell-privacy-center::privacy.admin.fields.rejection_reason'))->disabled(),
-            RecordedDetailsKeyValue::make('workflow_payload')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.workflow_payload'))->label(__('capell-privacy-center::privacy.admin.fields.workflow_payload'))->columnSpanFull(),
-            RecordedDetailsKeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
+            TechnicalDetails::section([
+                TextInput::make('email_hash')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.email_hash'))->label(__('capell-privacy-center::privacy.admin.fields.email_hash'))->disabled(),
+                RecordedDetailsKeyValue::make('workflow_payload')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.workflow_payload'))->label(__('capell-privacy-center::privacy.admin.fields.workflow_payload'))->columnSpanFull(),
+                RecordedDetailsKeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.PrivacyRequestResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
+            ]),
         ]);
     }
 
@@ -102,6 +108,7 @@ final class PrivacyRequestResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('reference')->label(__('capell-privacy-center::privacy.admin.fields.reference'))->searchable()->sortable(),
+                SiteColumn::make(),
                 TextColumn::make('type')->label(__('capell-privacy-center::privacy.admin.fields.request_type'))->badge()->sortable(),
                 TextColumn::make('status')->label(__('capell-privacy-center::privacy.admin.fields.status'))->badge()->sortable(),
                 TextColumn::make('submitted_at')->label(__('capell-privacy-center::privacy.admin.fields.submitted_at'))->dateTime()->sortable(),
@@ -133,6 +140,18 @@ final class PrivacyRequestResource extends Resource
     public static function getModel(): string
     {
         return PrivacyRequest::class;
+    }
+
+    #[Override]
+    public static function getModelLabel(): string
+    {
+        return __('capell-privacy-center::privacy.admin.request_form.request');
+    }
+
+    #[Override]
+    public static function getPluralModelLabel(): string
+    {
+        return __('capell-privacy-center::privacy.admin.request_form.requests');
     }
 
     #[Override]
@@ -206,7 +225,22 @@ final class PrivacyRequestResource extends Resource
             ->visible(fn (PrivacyRequest $record): bool => $record->status === PrivacyRequestStatus::Processing)
             ->requiresConfirmation()
             ->action(function (PrivacyRequest $record): void {
-                $result = MarkPrivacyRequestFulfilledAction::run($record);
+                // An erasure takes the link to the account off the request, so the account is noted first.
+                $account = $record->type === PrivacyRequestType::Delete ? $record->subject : null;
+
+                try {
+                    $result = MarkPrivacyRequestFulfilledAction::run($record);
+                } catch (RuntimeException $runtimeException) {
+                    Notification::make('privacy-request-not-finished')
+                        ->title(__('capell-privacy-center::privacy.admin.messages.privacy_request_not_finished'))
+                        ->body(FailureReason::of($runtimeException)->toHtml() . ' ' . e(__('capell-privacy-center::privacy.admin.messages.privacy_request_not_finished_body')))
+                        ->danger()
+                        ->persistent()
+                        ->send();
+
+                    return;
+                }
+
                 if ($result->status !== PrivacyRequestStatus::Fulfilled && data_get($result->workflow_payload, 'requires_subject_link') === true) {
                     Notification::make('privacy-request-subject-link-required')
                         ->title(__('capell-privacy-center::privacy.admin.messages.privacy_request_subject_link_required'))
@@ -229,6 +263,15 @@ final class PrivacyRequestResource extends Resource
                 }
 
                 self::sendFulfilledNotification($result);
+
+                if ($account instanceof Model && $account->newQueryWithoutScopes()->whereKey($account->getKey())->exists()) {
+                    Notification::make('privacy-request-account-remains')
+                        ->title(__('capell-privacy-center::privacy.admin.messages.privacy_request_account_remains'))
+                        ->body(__('capell-privacy-center::privacy.admin.messages.privacy_request_account_remains_body', ['account' => e(self::accountLabel($account))]))
+                        ->warning()
+                        ->persistent()
+                        ->send();
+                }
             });
     }
 
@@ -315,6 +358,7 @@ final class PrivacyRequestResource extends Resource
     {
         return Action::make('reject')
             ->label(__('capell-privacy-center::privacy.admin.actions.reject'))
+            ->modalDescription(__('capell-privacy-center::privacy.admin.fulfilment.reject'))
             ->authorize('update')
             ->icon('heroicon-o-x-circle')
             ->color('danger')
@@ -360,10 +404,10 @@ final class PrivacyRequestResource extends Resource
 
                 try {
                     $link = CreatePrivacyExportDeliveryAction::run($record, $actor instanceof Model ? $actor : null);
-                } catch (PrivacyExportUnavailableException $exception) {
+                } catch (PrivacyExportUnavailableException $privacyExportUnavailableException) {
                     Notification::make('privacy-export-link-failed')
                         ->title(__('capell-privacy-center::privacy.admin.messages.export_link_failed'))
-                        ->body($exception->getMessage())
+                        ->body($privacyExportUnavailableException->getMessage())
                         ->danger()
                         ->send();
 

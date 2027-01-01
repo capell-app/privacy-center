@@ -8,6 +8,7 @@ use BackedEnum;
 use Capell\Core\Facades\CapellCore;
 use Capell\PrivacyCenter\Enums\PolicyType;
 use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
+use Capell\PrivacyCenter\Filament\Components\SiteColumn;
 use Capell\PrivacyCenter\Filament\Forms\Components\RecordedDetailsKeyValue;
 use Capell\PrivacyCenter\Filament\Resources\PolicyAcceptances\Pages\ListPolicyAcceptances;
 use Capell\PrivacyCenter\Models\PolicyAcceptance;
@@ -65,6 +66,7 @@ final class PolicyAcceptanceResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('policy_key')->label(__('capell-privacy-center::privacy.admin.fields.policy_key'))->searchable()->sortable(),
+                SiteColumn::make(),
                 TextColumn::make('policy_version')->label(__('capell-privacy-center::privacy.admin.fields.policy_version'))->sortable(),
                 TextColumn::make('policy_type')->label(__('capell-privacy-center::privacy.admin.fields.policy_type'))->badge()->sortable(),
                 TextColumn::make('context')->label(__('capell-privacy-center::privacy.admin.fields.context'))->toggleable(),
@@ -121,7 +123,7 @@ final class PolicyAcceptanceResource extends Resource
     private static function contextOptions(): array
     {
         /** @var array<string, string> $options */
-        $options = PolicyAcceptance::query()
+        $options = PrivacyCenterSiteScope::apply(PolicyAcceptance::query())
             ->whereNotNull('context')
             ->where('context', '!=', '')
             ->distinct()

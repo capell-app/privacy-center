@@ -24,7 +24,13 @@ final class PrivacyRequestIntake
 
         $site = Site::query()->whereKey($siteId)->first(['id', 'meta']);
 
-        return $site instanceof Site && data_get($site->meta, self::SITE_META_KEY) === true;
+        return $site instanceof Site && self::switchedOnBy($site);
+    }
+
+    /** What the site itself chose; the form also needs the installation's own switch. */
+    public static function switchedOnBy(Site $site): bool
+    {
+        return data_get($site->meta, self::SITE_META_KEY) === true;
     }
 
     public static function enabledGlobally(): bool

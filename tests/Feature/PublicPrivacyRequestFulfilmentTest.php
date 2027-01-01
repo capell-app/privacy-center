@@ -311,6 +311,25 @@ it('emails the confirmed requester when a public delete request for a linked acc
     );
 });
 
+// Red before: the email was in the language of the member of staff who finished the request.
+it('writes the completion email in the language the requester used', function (bool $hasAccount): void {
+    app()->setLocale('de');
+    $request = confirmedPublicRequest($this, PrivacyRequestType::Delete);
+    app()->setLocale('en');
+
+    if ($hasAccount) {
+        $owner = PrivacyCenterTestSubject::query()->create(['name' => 'Owner', 'email' => 'person@example.com']);
+        MarkPrivacyRequestFulfilledAction::run(LinkPrivacyRequestSubjectAction::run($request, $owner->id));
+    } else {
+        ClosePrivacyRequestWithoutMatchAction::run($request);
+    }
+
+    Notification::assertSentOnDemand(
+        PrivacyRequestCompletedNotification::class,
+        static fn (PrivacyRequestCompletedNotification $notification): bool => $notification->locale === 'de',
+    );
+})->with(['an account was erased' => [true], 'no account uses the address' => [false]]);
+
 it('keeps what was recorded on the request while the completion email was being sent', function (): void {
     $owner = PrivacyCenterTestSubject::query()->create(['name' => 'Owner', 'email' => 'person@example.com']);
     $request = LinkPrivacyRequestSubjectAction::run(confirmedPublicRequest($this, PrivacyRequestType::Delete), $owner->id);

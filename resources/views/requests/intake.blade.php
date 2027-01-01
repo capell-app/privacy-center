@@ -7,17 +7,18 @@
     /** @var string $honeypot */
 @endphp
 
-<section
-    class="privacy-request"
-    data-privacy-request
->
+@extendsFirst(['capell::visitor-page', 'capell-privacy-center::layouts.plain'])
+
+@section('visitor_title', __('capell-privacy-center::privacy.public.request_intake.title'))
+
+@section('visitor_content')
     <h1>
         {{ __('capell-privacy-center::privacy.public.request_intake.title') }}
     </h1>
     <p>{{ __('capell-privacy-center::privacy.public.request_intake.intro') }}</p>
 
     @if ($submitted)
-        <p role="status">{{ __('capell-privacy-center::privacy.public.request_intake.submitted', ['hours' => $hours]) }}</p>
+        <p class="capell-visitor-page__box" role="status">{{ __('capell-privacy-center::privacy.public.request_intake.submitted', ['hours' => $hours]) }}</p>
     @endif
 
     <form
@@ -34,7 +35,7 @@
                 {{ __('capell-privacy-center::privacy.public.request_intake.type_label') }}
             </legend>
             @foreach ($types as $type)
-                <label>
+                <label class="capell-visitor-page__choice">
                     <input
                         type="radio"
                         name="type"
@@ -48,29 +49,31 @@
                 </label>
             @endforeach
             @error('type')
-                <p id="privacy-request-type-error" role="alert">{{ __('capell-privacy-center::privacy.public.request_intake.errors.type') }}</p>
+                <p id="privacy-request-type-error" class="capell-visitor-page__error" role="alert">{{ __('capell-privacy-center::privacy.public.request_intake.errors.type') }}</p>
             @enderror
         </fieldset>
 
-        <label
-            for="privacy-request-email"
-            >{{ __('capell-privacy-center::privacy.public.request_intake.email_label') }}</label
-        >
-        <p id="privacy-request-email-help">{{ __('capell-privacy-center::privacy.public.request_intake.email_help') }}</p>
-        <input
-            id="privacy-request-email"
-            type="email"
-            name="email"
-            autocomplete="email"
-            required
-            maxlength="254"
-            value="{{ old('email') }}"
-            aria-describedby="privacy-request-email-help @error('email') privacy-request-email-error @enderror"
-            @error('email') aria-invalid="true" @enderror
-        />
-        @error('email')
-            <p id="privacy-request-email-error" role="alert">{{ __('capell-privacy-center::privacy.public.request_intake.errors.email') }}</p>
-        @enderror
+        <div class="capell-visitor-page__field">
+            <label
+                for="privacy-request-email"
+                >{{ __('capell-privacy-center::privacy.public.request_intake.email_label') }}</label
+            >
+            <p id="privacy-request-email-help">{{ __('capell-privacy-center::privacy.public.request_intake.email_help') }}</p>
+            <input
+                id="privacy-request-email"
+                type="email"
+                name="email"
+                autocomplete="email"
+                required
+                maxlength="254"
+                value="{{ old('email') }}"
+                aria-describedby="privacy-request-email-help @error('email') privacy-request-email-error @enderror"
+                @error('email') aria-invalid="true" @enderror
+            />
+            @error('email')
+                <p id="privacy-request-email-error" class="capell-visitor-page__error" role="alert">{{ __('capell-privacy-center::privacy.public.request_intake.errors.email') }}</p>
+            @enderror
+        </div>
 
         <div
             aria-hidden="true"
@@ -94,4 +97,4 @@
             {{ __('capell-privacy-center::privacy.public.request_intake.submit') }}
         </button>
     </form>
-</section>
+@endsection

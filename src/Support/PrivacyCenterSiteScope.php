@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Support;
 
+use Capell\Admin\Support\Loader\SiteLoader;
 use Capell\Admin\Support\SiteScope;
 use Capell\Core\Contracts\Permissions\UserAccess;
 use Capell\Core\Models\Site;
@@ -118,6 +119,17 @@ final class PrivacyCenterSiteScope
         $actor ??= auth()->user();
 
         return $actor instanceof Authenticatable && SiteScope::isGlobalActor($actor);
+    }
+
+    public static function actorSeesSeveralSites(?Authenticatable $actor = null): bool
+    {
+        $actor ??= auth()->user();
+
+        if (! $actor instanceof Authenticatable) {
+            return false;
+        }
+
+        return SiteScope::isGlobalActor($actor) ? SiteLoader::total() > 1 : count(self::assignedSiteIds($actor)) > 1;
     }
 
     /**

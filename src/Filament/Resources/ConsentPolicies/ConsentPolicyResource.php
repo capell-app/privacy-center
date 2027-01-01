@@ -8,6 +8,7 @@ use BackedEnum;
 use Capell\Core\Facades\CapellCore;
 use Capell\PrivacyCenter\Enums\PolicyType;
 use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
+use Capell\PrivacyCenter\Filament\Components\TechnicalDetails;
 use Capell\PrivacyCenter\Filament\Forms\Components\RecordedDetailsKeyValue;
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\Pages\CreateConsentPolicy;
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\Pages\EditConsentPolicy;
@@ -19,12 +20,14 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\Rules\Unique;
 use Override;
 
 final class ConsentPolicyResource extends Resource
@@ -56,14 +59,17 @@ final class ConsentPolicyResource extends Resource
                 ->options(static fn (): array => PrivacyCenterSiteScope::siteOptions())
                 ->required(static fn (): bool => ! PrivacyCenterSiteScope::actorIsGlobal()),
             TextInput::make('key')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.key'))->label(__('capell-privacy-center::privacy.admin.fields.key'))->required()->maxLength(120),
-            TextInput::make('version')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.version'))->label(__('capell-privacy-center::privacy.admin.fields.version'))->required()->maxLength(120),
+            TextInput::make('version')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.version'))->label(__('capell-privacy-center::privacy.admin.fields.version'))->required()->maxLength(120)
+                ->unique(modifyRuleUsing: static fn (Unique $rule, Get $get): Unique => $rule->where('site_id', is_numeric($get('site_id')) ? (int) $get('site_id') : null)->where('key', is_string($get('key')) ? $get('key') : null)),
             TextInput::make('title')->label(__('capell-privacy-center::privacy.admin.fields.title'))->required()->maxLength(255),
             Select::make('type')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.type'))->label(__('capell-privacy-center::privacy.admin.fields.type'))->options(self::policyTypeOptions())->required(),
-            TextInput::make('content_hash')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.content_hash'))->label(__('capell-privacy-center::privacy.admin.fields.content_hash'))->maxLength(64),
             DateTimePicker::make('effective_at')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.effective_at'))->label(__('capell-privacy-center::privacy.admin.fields.effective_at')),
             DateTimePicker::make('published_at')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.published_at'))->label(__('capell-privacy-center::privacy.admin.fields.published_at')),
             DateTimePicker::make('retired_at')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.retired_at'))->label(__('capell-privacy-center::privacy.admin.fields.retired_at')),
-            RecordedDetailsKeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
+            TechnicalDetails::section([
+                TextInput::make('content_hash')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.content_hash'))->label(__('capell-privacy-center::privacy.admin.fields.content_hash'))->maxLength(64),
+                RecordedDetailsKeyValue::make('metadata')->helperText(__('capell-privacy-center::helpers.ConsentPolicyResource.metadata'))->label(__('capell-privacy-center::privacy.admin.fields.metadata'))->columnSpanFull(),
+            ]),
         ]);
     }
 

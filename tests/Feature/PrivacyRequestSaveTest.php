@@ -7,8 +7,10 @@ namespace Capell\PrivacyCenter\Tests\Feature;
 use Capell\Admin\Providers\AdminServiceProvider;
 use Capell\Admin\Providers\Filament\AdminPanelProvider;
 use Capell\Core\Facades\CapellCore;
+use Capell\Core\Models\Site;
 use Capell\PrivacyCenter\Actions\MarkPrivacyRequestFulfilledAction;
 use Capell\PrivacyCenter\Actions\MarkPrivacyRequestVerifiedAction;
+use Capell\PrivacyCenter\Actions\NotifyOverduePrivacyRequestsAction;
 use Capell\PrivacyCenter\Actions\OpenPrivacyRequestAction;
 use Capell\PrivacyCenter\Data\PrivacyRequestData;
 use Capell\PrivacyCenter\Enums\PolicyType;
@@ -16,29 +18,39 @@ use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Enums\PrivacyRequestType;
 use Capell\PrivacyCenter\Enums\PrivacyVerificationMethod;
 use Capell\PrivacyCenter\Enums\RetentionAction;
+use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\Pages\CreateConsentPolicy;
 use Capell\PrivacyCenter\Filament\Resources\ConsentPolicies\Pages\EditConsentPolicy;
 use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\Pages\EditPrivacyRequest;
+use Capell\PrivacyCenter\Filament\Resources\RetentionRules\Pages\CreateRetentionRule;
 use Capell\PrivacyCenter\Filament\Resources\RetentionRules\Pages\EditRetentionRule;
 use Capell\PrivacyCenter\Models\ConsentPolicy;
 use Capell\PrivacyCenter\Models\ConsentRecord;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Capell\PrivacyCenter\Models\PrivacyReviewCandidate;
 use Capell\PrivacyCenter\Models\RetentionRule;
+use Capell\PrivacyCenter\Notifications\PrivacyRequestsOverdueNotification;
 use Capell\PrivacyCenter\Providers\AdminServiceProvider as PrivacyAdminServiceProvider;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
+use Capell\PrivacyCenter\Support\PrivacyOverdueRecipients;
 use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
 use Capell\Tests\AbstractTestCase;
 use Capell\Tests\Fixtures\Models\User;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Livewire\LivewireServiceProvider;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Drives the real edit page and reads the stored row, because the faults here were a page writing back its own older
@@ -283,6 +295,47 @@ final class PrivacyRequestSaveTest extends AbstractTestCase
         $this->assertSame('2027-03-01 09:00:00', $this->stored($request)['due_at']);
     }
 
+    /** Red before: the page ended in a server error, and nobody was told that the request is still open. */
+    public function test_a_failed_erasure_is_explained_and_leaves_the_request_open(): void
+    {
+        resolve(PrivacySubjectEraserRegistry::class)->register('broken-package', static fn (Model $subject): int => throw new RuntimeException('Disk full.'));
+        $request = $this->verifiedDeletion();
+
+        $this->page($request)->callAction('mark_fulfilled')
+            ->assertNotified((string) __('capell-privacy-center::privacy.admin.messages.privacy_request_not_finished'));
+
+        $this->assertSame('processing', $this->stored($request)['status']);
+    }
+
+    /** Red before: staff were told that the request is fulfilled, and not that the account with its name and address stays. */
+    public function test_staff_are_told_when_the_account_outlives_the_erasure(): void
+    {
+        $person = $this->person();
+
+        $this->page($this->verifiedDeletion($person))->callAction('mark_fulfilled')->assertHasNoActionErrors()
+            ->assertNotified((string) __('capell-privacy-center::privacy.admin.messages.privacy_request_account_remains'));
+
+        $this->assertTrue($person->newQuery()->whereKey($person->getKey())->exists());
+    }
+
+    /** Red before: with no address set, a request ran past its deadline by law and only the log said so. */
+    public function test_whoever_may_handle_an_overdue_request_hears_of_it_when_no_address_is_set(): void
+    {
+        Notification::fake();
+        config()->set('capell-privacy-center.overdue_alerts', ['enabled' => true, 'recipients' => []]);
+        $request = $this->request($this->person(), PrivacyRequestType::Access);
+        $request->forceFill(['due_at' => now()->subDay()])->save();
+
+        $result = NotifyOverduePrivacyRequestsAction::run();
+
+        $this->assertSame([1, 0], [$result->requests, $result->unannounced]);
+        Notification::assertSentOnDemandTimes(PrivacyRequestsOverdueNotification::class, 1);
+        Notification::assertSentOnDemand(
+            PrivacyRequestsOverdueNotification::class,
+            fn (PrivacyRequestsOverdueNotification $notification, array $channels, AnonymousNotifiable $to): bool => $to->routes['mail'] === mb_strtolower($this->authenticatedUser()->email),
+        );
+    }
+
     public function test_policies_and_retention_rules_keep_details_recorded_while_their_page_is_open(): void
     {
         $policy = ConsentPolicy::query()->create(['key' => 'cookies', 'version' => '1', 'title' => 'Cookies', 'type' => PolicyType::Cookie, 'metadata' => ['owner' => 'Legal']]);
@@ -298,6 +351,57 @@ final class PrivacyRequestSaveTest extends AbstractTestCase
                 ->set('data.metadata.0.value', 'Support')->call('save')->assertHasNoFormErrors();
             $this->assertSame(['owner' => 'Support', 'imported' => 'yes'], $record->refresh()->metadata);
         }
+    }
+
+    /** Red before: a second policy with the same key and version ended in a server error, or was saved twice for every site. */
+    public function test_the_same_policy_version_or_retention_rule_is_refused_on_the_form(): void
+    {
+        ConsentPolicy::query()->create(['key' => 'cookies', 'version' => '1', 'title' => 'Cookies', 'type' => PolicyType::Cookie]);
+        RetentionRule::query()->create(['data_domain' => 'consent', 'record_type' => ConsentRecord::class, 'retention_days' => 30, 'action' => RetentionAction::Review, 'is_active' => true]);
+
+        Livewire::test(CreateConsentPolicy::class)
+            ->fillForm(['key' => 'cookies', 'version' => '1', 'title' => 'Again', 'type' => PolicyType::Cookie->value])
+            ->call('create')->assertHasFormErrors(['version'])
+            ->fillForm(['version' => '2'])
+            ->call('create')->assertHasNoFormErrors();
+
+        $rule = ['data_domain' => 'consent', 'record_type' => ConsentRecord::class, 'retention_days' => 60, 'action' => RetentionAction::Review->value];
+        Livewire::test(CreateRetentionRule::class)
+            ->fillForm($rule)
+            ->call('create')->assertHasFormErrors(['record_type'])
+            // A minus number would reach into the future and take in every record.
+            ->fillForm(array_replace($rule, ['data_domain' => 'other', 'retention_days' => -30]))
+            ->call('create')->assertHasFormErrors(['retention_days'])
+            // No days at all would take every record in the next nightly run.
+            ->fillForm(['retention_days' => 0])
+            ->call('create')->assertHasFormErrors(['retention_days']);
+    }
+
+    /** Red before: roles were looked up with no site chosen, so whoever handles only one site was never found by the daily run. */
+    public function test_the_person_who_handles_only_the_site_of_an_overdue_request_is_told(): void
+    {
+        Notification::fake();
+        config()->set('capell-privacy-center.overdue_alerts.recipients', []);
+        config()->set('permission.teams', true);
+
+        $registrar = resolve(PermissionRegistrar::class);
+        $registrar->teams = true;
+
+        auth()->logout();
+        User::query()->delete();
+        [$site, $otherSite] = [Site::factory()->create(), Site::factory()->create()];
+        $permission = Permission::findOrCreate('Update:PrivacyRequest', 'web');
+        Role::findOrCreate('privacy_reviewer', 'web')->givePermissionTo($permission);
+        $handler = $this->createUser(['email' => 'handler@example.test']);
+        $handler->assignRoleForSite($site, 'privacy_reviewer');
+        $this->createUser(['email' => 'other@example.test'])->assignRoleForSite($otherSite, 'privacy_reviewer');
+        $registrar->setPermissionsTeamId(null);
+        $request = $this->request($this->person(), PrivacyRequestType::Access);
+        $request->forceFill(['site_id' => $site->getKey(), 'status' => PrivacyRequestStatus::Processing, 'due_at' => now()->subDay()])->save();
+
+        $this->assertSame(['handler@example.test'], PrivacyOverdueRecipients::whoMayHandle($request));
+        $this->assertNull($registrar->getPermissionsTeamId());
+        $this->assertSame(1, NotifyOverduePrivacyRequestsAction::run()->recipients);
     }
 
     #[Override]

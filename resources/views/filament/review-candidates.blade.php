@@ -4,9 +4,13 @@
         <section
             class="space-y-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700"
         >
-            <h3>
-                #{{ $item->id }} · {{ $item->contributor }} · {{ $item->candidateType }}:{{ $item->candidateId }}
-            </h3>
+            <h3>#{{ $item->id }} · {{ $item->contributor }}</h3>
+            <details>
+                <summary>
+                    {{ __('capell-privacy-center::privacy.admin.technical_details') }}
+                </summary>
+                <p>{{ $item->candidateType }}:{{ $item->candidateId }}</p>
+            </details>
             @php($reasonKey = in_array($item->reason, ['email_match', 'foreign_descendant', 'external_copy', 'unscoped'], true) ? $item->reason : 'unknown')
             <p><strong>{{ __('capell-privacy-center::review.reasons.' . $reasonKey . '.label') }}</strong></p>
             @php($packageHint = 'capell-privacy-center::review.package_hints.' . $item->contributor . '.' . $reasonKey)

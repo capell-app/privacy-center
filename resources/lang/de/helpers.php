@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'ConsentPolicyResource' => [
-        'site_id' => 'Geben Sie eine Website-Nummer ein oder lassen Sie das Feld leer, wenn der Datensatz keiner Website zugeordnet sein soll.',
+        'site_id' => 'Wählen Sie die Website, oder lassen Sie das Feld für alle Websites leer.',
         'metadata' => 'Speichern Sie zusätzliche Angaben als benannte Werte für diesen Datensatz.',
         'key' => 'Verwenden Sie eine stabile Referenz, um die Richtlinie über ihre Versionen hinweg zu identifizieren.',
         'version' => 'Geben Sie die Versionsreferenz ein, die zusammen mit der Einwilligung für diese Richtlinie erfasst wird.',
@@ -35,7 +35,7 @@ return [
         'metadata' => 'Prüfen Sie die zusätzlichen Angaben, die zu dieser Zustimmung gespeichert sind.',
     ],
     'RetentionRuleResource' => [
-        'site_id' => 'Geben Sie eine Website-Nummer ein oder lassen Sie das Feld leer, wenn der Datensatz keiner Website zugeordnet sein soll.',
+        'site_id' => 'Wählen Sie die Website, oder lassen Sie das Feld für alle Websites leer.',
         'metadata' => 'Speichern Sie zusätzliche Angaben als benannte Werte für diesen Datensatz.',
         'data_domain' => 'Benennen Sie die Datenkategorie für Referenz- und Aufbewahrungsprüfungsdatensätze; dadurch wird nicht gefiltert, welche Datensätze ausgewählt werden.',
         'record_type' => 'Wählen Sie die Art der gespeicherten Datensätze, die diese Regel verarbeitet.',

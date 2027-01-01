@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Models;
 
+use Capell\Core\Models\Site;
 use Capell\Core\Support\TableName;
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
 use Capell\PrivacyCenter\Enums\PrivacyRequestType;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Override;
@@ -88,6 +90,12 @@ class PrivacyRequest extends Model
         return TableName::resolve(is_string($tableName) ? $tableName : 'privacy_requests');
     }
 
+    /** @return BelongsTo<Site, $this> */
+    public function site(): BelongsTo
+    {
+        return $this->belongsTo(Site::class);
+    }
+
     /**
      * @return MorphTo<Model, $this>
      */
@@ -105,26 +113,6 @@ class PrivacyRequest extends Model
     }
 
     /**
-     * Requests whose deadline has passed and which are still being handled. This is the one
-     * definition of "overdue" used by the admin filter and the overdue alert.
-     *
-     * @param  Builder<static>  $query
-     */
-    public function scopeOverdue(Builder $query, ?CarbonInterface $now = null): void
-    {
-        $query
-            ->whereNotNull('due_at')
-            ->where('due_at', '<', $now ?? now())
-            // The clock has not started until the requester is verified, whatever due_at holds.
-            ->whereNotIn('status', [
-                PrivacyRequestStatus::Fulfilled->value,
-                PrivacyRequestStatus::Rejected->value,
-                PrivacyRequestStatus::Cancelled->value,
-                PrivacyRequestStatus::Verifying->value,
-            ]);
-    }
-
-    /**
      * @return MorphTo<Model, $this>
      */
     public function subject(): MorphTo
@@ -137,6 +125,26 @@ class PrivacyRequest extends Model
     {
         static::saved(static fn (PrivacyRequest $privacyRequest): null => self::flushOverviewStats());
         static::deleted(static fn (PrivacyRequest $privacyRequest): null => self::flushOverviewStats());
+    }
+
+    /**
+     * Requests whose deadline has passed and which are still being handled. This is the one
+     * definition of "overdue" used by the admin filter and the overdue alert.
+     *
+     * @param  Builder<static>  $query
+     */
+    protected function scopeOverdue(Builder $query, ?CarbonInterface $now = null): void
+    {
+        $query
+            ->whereNotNull('due_at')
+            ->where('due_at', '<', $now ?? now())
+            // The clock has not started until the requester is verified, whatever due_at holds.
+            ->whereNotIn('status', [
+                PrivacyRequestStatus::Fulfilled->value,
+                PrivacyRequestStatus::Rejected->value,
+                PrivacyRequestStatus::Cancelled->value,
+                PrivacyRequestStatus::Verifying->value,
+            ]);
     }
 
     /** @param Builder<static> $query */

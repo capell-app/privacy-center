@@ -11,6 +11,7 @@ use Capell\Frontend\Support\Routing\FrontendRouteMiddlewareRegistry;
 use Capell\PrivacyCenter\Http\Middleware\PrimeConsentPolicyVersion;
 use Capell\PrivacyCenter\Support\RenderHooks\ConsentBannerRenderHook;
 use Capell\PrivacyCenter\Support\RenderHooks\ConsentRuntimeRenderHook;
+use Capell\PrivacyCenter\Support\RenderHooks\ConsentSettingsRenderHook;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
@@ -54,6 +55,14 @@ final class RegisterPrivacyCenterFrontendRenderHooksAction
             extension: new ConsentBannerRenderHook,
             owner: $owner,
             key: 'consent-banner',
+            cacheSafe: true,
+        );
+
+        $registrar->contribute(
+            location: RenderHookLocation::BodyEnd,
+            extension: new ConsentSettingsRenderHook,
+            owner: $owner,
+            key: 'consent-settings',
             cacheSafe: true,
         );
     }

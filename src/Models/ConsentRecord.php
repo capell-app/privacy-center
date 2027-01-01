@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Models;
 
+use Capell\Core\Models\Site;
 use Capell\Core\Support\TableName;
 use Capell\PrivacyCenter\Enums\ConsentDecision;
 use Capell\PrivacyCenter\Enums\CookieCategory;
@@ -73,6 +74,12 @@ class ConsentRecord extends Model
         $tableName = config('capell-privacy-center.tables.consent_records');
 
         return TableName::resolve(is_string($tableName) ? $tableName : 'privacy_consent_records');
+    }
+
+    /** @return BelongsTo<Site, $this> */
+    public function site(): BelongsTo
+    {
+        return $this->belongsTo(Site::class);
     }
 
     /**

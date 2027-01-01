@@ -51,7 +51,7 @@ final class ClosePrivacyRequestWithoutMatchAction
 
             // An account using the address must be linked and handled, never closed as unknown.
             if (LinkPrivacyRequestSubjectAction::make()->candidates($locked)->isNotEmpty()) {
-                throw new LogicException('An account uses the requester\'s email address; link it instead.');
+                throw new LogicException("An account uses the requester's email address; link it instead.");
             }
 
             $payload = $locked->workflow_payload ?? [];
@@ -76,7 +76,7 @@ final class ClosePrivacyRequestWithoutMatchAction
         });
 
         if (NotifyPrivacyRequesterOfCompletionAction::isPublicRequest($closed)) {
-            NotifyPrivacyRequesterOfCompletionAction::run($closed);
+            NotifyPrivacyRequesterOfCompletionAction::run($closed, NotifyPrivacyRequesterOfCompletionAction::requesterLocale($closed));
         }
 
         return $closed->refresh();

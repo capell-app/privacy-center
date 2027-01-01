@@ -30,7 +30,7 @@ final class MarkPrivacyRequestFulfilledAction
         array $workflowPayload = [],
         ?CarbonInterface $fulfilledAt = null,
     ): PrivacyRequest {
-        $registry = app(PrivacySubjectEraserRegistry::class);
+        $registry = resolve(PrivacySubjectEraserRegistry::class);
         // Work from the persisted request, not a possibly stale instance, so the
         // candidate locks below always match the live subject tuple.
         $live = PrivacyRequest::query()->findOrFail($privacyRequest->id);
@@ -38,7 +38,7 @@ final class MarkPrivacyRequestFulfilledAction
             $registry->detectCandidates($live->subject);
         }
 
-        /** @var array{0: PrivacyRequest, 1: bool} $outcome */
+        /** @var array{0: PrivacyRequest, 1: bool, 2: string|null} $outcome */
         $outcome = DB::transaction(function () use ($privacyRequest, $workflowPayload, $fulfilledAt, $registry, $live): array {
             // Lock candidates before the request, as delivery recording does, so
             // readiness, consumption and completion share one transaction.
@@ -52,21 +52,22 @@ final class MarkPrivacyRequestFulfilledAction
             }
 
             if ($locked->status === PrivacyRequestStatus::Fulfilled) {
-                return [$locked, false];
+                return [$locked, false, null];
             }
 
             // Judged under the lock and before erasure, which clears the request's metadata with
             // the subject's, so only the call that fulfils a public request emails its requester.
             $public = NotifyPrivacyRequesterOfCompletionAction::isPublicRequest($locked);
+            $locale = NotifyPrivacyRequesterOfCompletionAction::requesterLocale($locked);
             $result = $this->fulfil($locked, $workflowPayload, $fulfilledAt);
 
-            return [$result, $public && $result->status === PrivacyRequestStatus::Fulfilled];
+            return [$result, $public && $result->status === PrivacyRequestStatus::Fulfilled, $locale];
         });
 
-        [$result, $notifyRequester] = $outcome;
+        [$result, $notifyRequester, $locale] = $outcome;
 
         if ($notifyRequester) {
-            NotifyPrivacyRequesterOfCompletionAction::run($result);
+            NotifyPrivacyRequesterOfCompletionAction::run($result, $locale);
         }
 
         return $privacyRequest->refresh();
@@ -98,6 +99,7 @@ final class MarkPrivacyRequestFulfilledAction
             } catch (PrivacyManualReviewRequiredException $exception) {
                 return $this->holdForReview($privacyRequest, $exception->contributor);
             }
+
             $privacyRequest->refresh();
             $workflowPayload = [
                 'erasure_completed' => true,
@@ -107,7 +109,7 @@ final class MarkPrivacyRequestFulfilledAction
 
         if (in_array($privacyRequest->type, [PrivacyRequestType::Access, PrivacyRequestType::Export], true)) {
             if ($subject === null) {
-                $candidate = app(PrivacySubjectEraserRegistry::class)->unresolvedCandidatesForSubject(
+                $candidate = resolve(PrivacySubjectEraserRegistry::class)->unresolvedCandidatesForSubject(
                     $privacyRequest->subject_type,
                     $privacyRequest->subject_id,
                     $privacyRequest->type->value,
@@ -116,6 +118,7 @@ final class MarkPrivacyRequestFulfilledAction
 
                 return $this->holdForReview($privacyRequest, $candidate?->contributor);
             }
+
             if (! BuildPrivacyExportAction::run($subject, $privacyRequest->type->value, $privacyRequest->id)->isComplete()) {
                 return $this->holdForReview($privacyRequest);
             }
@@ -124,12 +127,14 @@ final class MarkPrivacyRequestFulfilledAction
         if ($workflowPayload === []) {
             $workflowPayload = $privacyRequest->workflow_payload ?? [];
         }
+
         unset($workflowPayload['requires_manual_review'], $workflowPayload['review_contributor'], $workflowPayload['requires_subject_link']);
         if (($workflowPayload['erasure_completed'] ?? null) === false) {
             unset($workflowPayload['erasure_completed']);
         }
+
         if ($subject !== null) {
-            $resolutions = app(PrivacySubjectEraserRegistry::class)->candidates($subject)
+            $resolutions = resolve(PrivacySubjectEraserRegistry::class)->candidates($subject)
                 ->whereNotNull('resolved_at')->orderBy('id')->get()
                 ->map(static fn (PrivacyReviewCandidate $candidate): array => [
                     'id' => $candidate->id,
@@ -143,6 +148,7 @@ final class MarkPrivacyRequestFulfilledAction
         if (in_array($privacyRequest->type, [PrivacyRequestType::Access, PrivacyRequestType::Export], true)) {
             PrivacyReviewDelivery::query()->forRequest($privacyRequest)->update(['consumed_at' => now()]);
         }
+
         $saved = $privacyRequest->forceFill([
             'status' => PrivacyRequestStatus::Fulfilled,
             'fulfilled_at' => $fulfilledAt ?? now(),

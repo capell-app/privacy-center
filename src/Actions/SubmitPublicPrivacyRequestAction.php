@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\PrivacyCenter\Actions;
 
+use Capell\Admin\Support\Auth\AccountLinkAddress;
 use Capell\PrivacyCenter\Data\PrivacyRequestData;
 use Capell\PrivacyCenter\Data\PublicPrivacyRequestData;
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
@@ -63,6 +64,8 @@ final class SubmitPublicPrivacyRequestAction
             $metadata['public_intake'] = [
                 'verification_token_hash' => PrivacyRequestIntake::tokenHash($token),
                 'verification_expires_at' => $expiresAt->toIso8601String(),
+                // The language of the form, so the completion email is in it too, whoever finishes the request.
+                'locale' => app()->getLocale(),
             ];
 
             $privacyRequest->forceFill([
@@ -81,10 +84,10 @@ final class SubmitPublicPrivacyRequestAction
 
         // The signature proves the link is ours; expiry and single use are enforced against the
         // stored token, so an old link explains itself instead of failing with a bare error.
-        $url = URL::signedRoute('capell-privacy-center.requests.verify', [
+        $url = resolve(AccountLinkAddress::class)->trusted(URL::signedRoute('capell-privacy-center.requests.verify', [
             'reference' => $privacyRequest->reference,
             'token' => $token,
-        ]);
+        ]));
 
         Notification::route('mail', $data->email)->notify(new PrivacyRequestVerificationNotification(
             reference: $privacyRequest->reference,

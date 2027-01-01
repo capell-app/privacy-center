@@ -9,21 +9,25 @@
     /** @var string|null $siteUnresolved */
 @endphp
 
-<section
-    class="privacy-consent"
-    data-privacy-consent
->
+@extendsFirst(['capell::visitor-page', 'capell-privacy-center::layouts.plain'])
+
+@section('visitor_title', __('capell-privacy-center::privacy.public.preferences.title'))
+
+@section('visitor_content')
     <h1>{{ __('capell-privacy-center::privacy.public.preferences.title') }}</h1>
     <p>{{ __('capell-privacy-center::privacy.public.preferences.intro') }}</p>
 
     @if (session('capell_privacy_center_consent_saved') === true)
-        <p role="status">{{ __('capell-privacy-center::privacy.public.preferences.saved') }}</p>
+        <p class="capell-visitor-page__box" role="status">{{ __('capell-privacy-center::privacy.public.preferences.saved') }}</p>
     @elseif ($policyChanged)
-        <p role="status">{{ __('capell-privacy-center::privacy.public.preferences.policy_changed') }}</p>
+        <p class="capell-visitor-page__box" role="status">{{ __('capell-privacy-center::privacy.public.preferences.policy_changed') }}</p>
     @endif
 
     @if ($errors->any() || $siteUnresolved !== null)
-        <div role="alert">
+        <div
+            class="capell-visitor-page__box capell-visitor-page__error"
+            role="alert"
+        >
             @if ($siteUnresolved !== null)
                 <p>{{ $siteUnresolved }}</p>
             @endif
@@ -52,7 +56,7 @@
 
         @foreach ($categories as $category)
             @php($blockedBySignal = in_array($category, $refusedBySignal, true))
-            <label>
+            <label class="capell-visitor-page__choice">
                 <input
                     type="checkbox"
                     name="categories[]"
@@ -60,7 +64,7 @@
                     @checked($category === CookieCategory::Essential || (! $blockedBySignal && in_array($category, $granted, true)))
                     @disabled($category === CookieCategory::Essential || $blockedBySignal)
                 />
-                <span>{{ $category->getLabel() }}</span>
+                <strong>{{ $category->getLabel() }}</strong>
                 <span>
                     {{ __('capell-privacy-center::privacy.public.categories.' . $category->value) }}
                 </span>
@@ -71,4 +75,4 @@
             {{ __('capell-privacy-center::privacy.public.preferences.save') }}
         </button>
     </form>
-</section>
+@endsection

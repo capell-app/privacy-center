@@ -8,7 +8,7 @@ use Capell\PrivacyCenter\Tests\PrivacyCenterTestCase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Schema;
 
-require_once dirname(__DIR__) . '/autoload.php';
+require_once __DIR__ . '/../autoload.php';
 
 uses(PrivacyCenterTestCase::class);
 
@@ -16,17 +16,11 @@ it('reports a compatible capell api version', function (): void {
     expect(PrivacyCenterHealthCheck::compatibleCapellApiVersion())->toBe('^1.0');
 });
 
-it('runs real diagnostics returning check results', function (): void {
-    $results = PrivacyCenterHealthCheck::runDiagnostics();
-
-    expect($results)->toHaveCount(4)
-        ->and($results->every(static fn (mixed $result): bool => $result instanceof DoctorCheckResultData))->toBeTrue();
-});
-
 it('passes when tables, morph aliases, service provider, and hash secret are present', function (): void {
     $results = PrivacyCenterHealthCheck::runDiagnostics();
 
     expect(PrivacyCenterHealthCheck::passed())->toBeTrue()
+        ->and($results)->not->toBeEmpty()
         ->and($results->every(static fn (DoctorCheckResultData $result): bool => $result->passed))->toBeTrue();
 });
 

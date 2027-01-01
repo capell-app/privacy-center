@@ -94,6 +94,7 @@ final class PrivacyCenterServiceProvider extends AbstractPackageServiceProvider
                 '2026_11_12_000001_add_overdue_notified_at_to_privacy_requests_table',
                 '2026_11_12_000002_add_requester_email_to_privacy_requests_table',
                 '2026_12_26_000001_add_corrected_from_to_privacy_review_candidates_table',
+                '2026_12_30_000010_index_the_columns_privacy_center_looks_up',
             ])
             ->hasCommands([
                 ApplyRetentionRulesCommand::class,

@@ -307,3 +307,24 @@ it('ignores unknown request types in configuration and defaults the link lifetim
 
     expect(VerifyPublicPrivacyRequestAction::usableRequest($request->reference, 't', (int) $request->site_id, lock: false))->toBeNull();
 });
+
+it('mails a working link at an address of this installation', function (): void {
+    config()->set('app.url', 'https://tidewater.test');
+    onSite(enableIntakeSite($this));
+
+    $this->post('https://elsewhere.example' . route('capell-privacy-center.requests.store', absolute: false), ['type' => 'access', 'email' => 'person@example.com'])
+        ->assertRedirect();
+
+    $url = '';
+    Notification::assertSentOnDemand(
+        PrivacyRequestVerificationNotification::class,
+        function (PrivacyRequestVerificationNotification $notification) use (&$url): bool {
+            $url = $notification->url;
+
+            return true;
+        },
+    );
+
+    expect($url)->toStartWith('https://tidewater.test/');
+    $this->get($url)->assertOk();
+});

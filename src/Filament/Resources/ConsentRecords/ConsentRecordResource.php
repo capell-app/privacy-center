@@ -9,6 +9,7 @@ use Capell\Core\Facades\CapellCore;
 use Capell\PrivacyCenter\Enums\ConsentDecision;
 use Capell\PrivacyCenter\Enums\CookieCategory;
 use Capell\PrivacyCenter\Filament\Clusters\PrivacyCenterCluster;
+use Capell\PrivacyCenter\Filament\Components\SiteColumn;
 use Capell\PrivacyCenter\Filament\Forms\Components\RecordedDetailsKeyValue;
 use Capell\PrivacyCenter\Filament\Resources\ConsentRecords\Pages\ListConsentRecords;
 use Capell\PrivacyCenter\Models\ConsentRecord;
@@ -68,6 +69,7 @@ final class ConsentRecordResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('category')->label(__('capell-privacy-center::privacy.admin.fields.category'))->badge()->sortable(),
+                SiteColumn::make(),
                 TextColumn::make('decision')->label(__('capell-privacy-center::privacy.admin.fields.decision'))->badge()->sortable(),
                 TextColumn::make('policy_version')->label(__('capell-privacy-center::privacy.admin.fields.policy_version'))->toggleable(),
                 TextColumn::make('jurisdiction')->label(__('capell-privacy-center::privacy.admin.fields.jurisdiction'))->toggleable(),
@@ -136,7 +138,7 @@ final class ConsentRecordResource extends Resource
     private static function jurisdictionOptions(): array
     {
         /** @var array<string, string> $options */
-        $options = ConsentRecord::query()
+        $options = PrivacyCenterSiteScope::apply(ConsentRecord::query())
             ->whereNotNull('jurisdiction')
             ->where('jurisdiction', '!=', '')
             ->distinct()

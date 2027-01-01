@@ -1,6 +1,6 @@
 [
     {
-        "claim": "The cookie banner offers Accept optional cookies, Use essential cookies only and Choose by category.",
+        "claim": "The cookie banner offers Accept optional, Essential only and Choose by category.",
         "evidence": [
             "resources/lang/en/privacy.php",
             "resources/views/consent/banner.blade.php"

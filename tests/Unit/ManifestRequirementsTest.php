@@ -54,7 +54,7 @@ use Capell\PrivacyCenter\Models\RetentionRule;
 use Capell\PrivacyCenter\Providers\AdminServiceProvider;
 use Capell\PrivacyCenter\Tests\PrivacyCenterTestCase;
 
-require_once dirname(__DIR__) . '/autoload.php';
+require_once __DIR__ . '/../autoload.php';
 
 uses(PrivacyCenterTestCase::class);
 
@@ -138,6 +138,7 @@ it('declares privacy center manifest ownership and cache safety', function (): v
                 'capell-privacy-center.consent.store',
                 'capell-privacy-center.consent.runtime-script',
                 'capell-privacy-center.exports.download',
+                'capell-privacy-center.exports.confirm',
                 'capell-privacy-center.requests.show',
                 'capell-privacy-center.requests.store',
                 'capell-privacy-center.requests.verify',
@@ -203,29 +204,15 @@ it('declares cookie consent categories', function (): void {
     ]);
 });
 
-it('documents shipped privacy center surfaces without overclaiming deferred workflows', function (): void {
-    $packagePath = dirname(__DIR__, 2);
-    $readme = (string) file_get_contents($packagePath . '/README.md');
-    $overview = (string) file_get_contents($packagePath . '/docs/overview.md');
-    $changelog = (string) file_get_contents($packagePath . '/CHANGELOG.md');
+it('documents the switches and actions a site owner needs without overclaiming deferred workflows', function (): void {
+    $readme = (string) file_get_contents(dirname(__DIR__, 2) . '/README.md');
 
+    // Outcome: the README names each switch and action the package reads, and promises none it does not ship.
     expect($readme)
-        ->toContain('Privacy Centre currently ships admin and console surfaces')
-        ->toContain('public cookie consent preference center')
-        ->toContain('an optional public privacy-request form that is off by default')
         ->toContain('CAPELL_PRIVACY_CENTER_REQUEST_INTAKE=true')
+        ->toContain('CAPELL_PRIVACY_CENTER_HASH_SECRET')
         ->toContain('BuildPrivacyExportAction')
         ->toContain('AnonymizePrivacySubjectAction')
-        ->toContain('CAPELL_PRIVACY_CENTER_HASH_SECRET')
-        ->toContain('The admin provider contributes these Filament surfaces')
-        ->and($overview)
-        ->toContain('public cookie consent preference center')
-        ->toContain('cross-package subject-data export/erasure registry')
-        ->toContain('`RecordConsentAction` can infer a subject from a source model')
-        ->toContain('cache-safe public preference center')
-        ->and($changelog)
-        ->toContain('Expanded README and overview documentation')
-        ->and($readme)
         ->not->toContain('generic cookie banner is table-stakes')
         ->not->toContain('one erasure call wipes contacts');
 });

@@ -5,11 +5,11 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "7d3460e612f983c7f5370b627ced2025f3d08f5f",
+                "commit": "8deb81e9118a4e74cba6d48f48a99dbc368c953a",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "ff32d5bc83385436b96560810418231992571250e7180d1df5f52668d275515e",
                     "Providers/MigrationMetadataServiceProvider.php": "3d98b4f560a648f6fe29bc9797ababec9dae4c4c1582ea71735ec887f59e1a0a",
-                    "Providers/PrivacyCenterServiceProvider.php": "45fe1076b9bb7e1678171851228c4ac0cef0e44a11a8c1236210204708cf4eb8"
+                    "Providers/PrivacyCenterServiceProvider.php": "eddb3040e40045235e4fafba5a9bc100c698e357c608a18d496b415b07b52787"
                 },
                 "configure": null
             },
@@ -170,6 +170,7 @@
                 },
                 "config-defaults": {
                     "capell-privacy-center.php": {
+                        "consent.clear": [],
                         "consent.cookie_lifetime_days": 180,
                         "consent.purposes.openstreetmap": "functional",
                         "consent.purposes.youtube": "marketing",
@@ -207,6 +208,7 @@
                 "config-keys": [
                     "capell-privacy-center",
                     "capell-privacy-center.consent",
+                    "capell-privacy-center.consent.clear",
                     "capell-privacy-center.consent.cookie_lifetime_days",
                     "capell-privacy-center.consent.purposes",
                     "capell-privacy-center.consent.purposes.openstreetmap",
@@ -284,6 +286,26 @@
                             ],
                             "fragment": false,
                             "key": "consent-banner",
+                            "location": "bodyEnd",
+                            "owner": "capell-app/privacy-center",
+                            "position": null,
+                            "priority": 10,
+                            "registrationType": "class",
+                            "scenario": null,
+                            "source": "Capell\\Frontend\\Support\\Render\\FrontendHookRegistrar",
+                            "target": null
+                        }
+                    ],
+                    [
+                        "Capell\\Frontend\\Data\\RenderHookEntryData",
+                        {
+                            "cacheSafe": true,
+                            "extension": [
+                                "Capell\\PrivacyCenter\\Support\\RenderHooks\\ConsentSettingsRenderHook",
+                                []
+                            ],
+                            "fragment": false,
+                            "key": "consent-settings",
                             "location": "bodyEnd",
                             "owner": "capell-app/privacy-center",
                             "position": null,
@@ -556,6 +578,22 @@
                         "context"
                     ],
                     [
+                        "render-hook",
+                        "consent-settings",
+                        "Capell\\PrivacyCenter\\Support\\RenderHooks\\ConsentSettingsRenderHook",
+                        "Capell\\Frontend\\Support\\Render\\RenderHookRegistry",
+                        "frontend",
+                        "context"
+                    ],
+                    [
+                        "render-hook",
+                        "consent-settings",
+                        "Capell\\PrivacyCenter\\Support\\RenderHooks\\ConsentSettingsRenderHook",
+                        "Capell\\Frontend\\Support\\Render\\FrontendHookRegistrar",
+                        null,
+                        "context"
+                    ],
+                    [
                         "admin-page",
                         "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
                         "Capell\\PrivacyCenter\\Filament\\Clusters\\PrivacyCenterCluster",
@@ -740,6 +778,16 @@
                             "render-hook",
                             "consent-banner",
                             "Capell\\PrivacyCenter\\Support\\RenderHooks\\ConsentBannerRenderHook"
+                        ],
+                        [
+                            "render-hook",
+                            "consent-settings",
+                            "Capell\\PrivacyCenter\\Support\\RenderHooks\\ConsentSettingsRenderHook"
+                        ],
+                        [
+                            "render-hook",
+                            "consent-settings",
+                            "Capell\\PrivacyCenter\\Support\\RenderHooks\\ConsentSettingsRenderHook"
                         ]
                     ]
                 },
@@ -857,6 +905,7 @@
                     "Capell\\Frontend\\Support\\Render\\RenderHookRegistry": {
                         "contributedKeys": {
                             "bodyEnd:capell-app/privacy-center:consent-banner": true,
+                            "bodyEnd:capell-app/privacy-center:consent-settings": true,
                             "headOpen:capell-app/privacy-center:consent-runtime": true
                         },
                         "extensions": {
@@ -871,6 +920,26 @@
                                         ],
                                         "fragment": false,
                                         "key": "consent-banner",
+                                        "location": "bodyEnd",
+                                        "owner": "capell-app/privacy-center",
+                                        "position": null,
+                                        "priority": 10,
+                                        "registrationType": "class",
+                                        "scenario": null,
+                                        "source": "Capell\\Frontend\\Support\\Render\\FrontendHookRegistrar",
+                                        "target": null
+                                    }
+                                ],
+                                [
+                                    "Capell\\Frontend\\Data\\RenderHookEntryData",
+                                    {
+                                        "cacheSafe": true,
+                                        "extension": [
+                                            "Capell\\PrivacyCenter\\Support\\RenderHooks\\ConsentSettingsRenderHook",
+                                            []
+                                        ],
+                                        "fragment": false,
+                                        "key": "consent-settings",
                                         "location": "bodyEnd",
                                         "owner": "capell-app/privacy-center",
                                         "position": null,
@@ -1031,9 +1100,29 @@
                             "signed",
                             "throttle:capell-privacy-center-export-download"
                         ],
-                        "Capell\\PrivacyCenter\\Http\\Controllers\\DownloadPrivacyExportController",
+                        "Capell\\PrivacyCenter\\Http\\Controllers\\DownloadPrivacyExportController@show",
                         {
                             "as": "capell-privacy-center.exports.download",
+                            "domain": null,
+                            "prefix": null,
+                            "where": {
+                                "token": "[0-9a-z]{26}"
+                            }
+                        }
+                    ],
+                    [
+                        "capell-privacy-center.exports.confirm",
+                        "privacy/exports/{token}",
+                        ["POST"],
+                        [
+                            "Capell\\PrivacyCenter\\Http\\Middleware\\SpeakSiteLanguage",
+                            "web",
+                            "signed",
+                            "throttle:capell-privacy-center-export-download"
+                        ],
+                        "Capell\\PrivacyCenter\\Http\\Controllers\\DownloadPrivacyExportController@download",
+                        {
+                            "as": "capell-privacy-center.exports.confirm",
                             "domain": null,
                             "prefix": null,
                             "where": {
@@ -1150,6 +1239,7 @@
                 },
                 "config-defaults": {
                     "capell-privacy-center.php": {
+                        "consent.clear": [],
                         "consent.cookie_lifetime_days": 180,
                         "consent.purposes.openstreetmap": "functional",
                         "consent.purposes.youtube": "marketing",
@@ -1187,6 +1277,7 @@
                 "config-keys": [
                     "capell-privacy-center",
                     "capell-privacy-center.consent",
+                    "capell-privacy-center.consent.clear",
                     "capell-privacy-center.consent.cookie_lifetime_days",
                     "capell-privacy-center.consent.purposes",
                     "capell-privacy-center.consent.purposes.openstreetmap",

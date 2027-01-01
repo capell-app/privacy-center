@@ -21,7 +21,7 @@ use Throwable;
  * calls this, so the requester cannot tell the outcomes apart. The result is recorded on the
  * request so staff know when they must reply by hand instead.
  *
- * @method static bool run(PrivacyRequest $privacyRequest)
+ * @method static bool run(PrivacyRequest $privacyRequest, ?string $locale = null)
  */
 final class NotifyPrivacyRequesterOfCompletionAction
 {
@@ -38,18 +38,20 @@ final class NotifyPrivacyRequesterOfCompletionAction
         return is_array(data_get($privacyRequest->metadata, 'public_intake'));
     }
 
+    /** The language the requester used on the public form, also read before erasure clears the metadata. */
+    public static function requesterLocale(PrivacyRequest $privacyRequest): ?string
+    {
+        $locale = data_get($privacyRequest->metadata, 'public_intake.locale');
+
+        return is_string($locale) && $locale !== '' ? $locale : null;
+    }
+
     /** Whether the erasure kept any records under a legal hold, as recorded by the eraser registry. */
     public static function retainedUnderHold(PrivacyRequest $privacyRequest): bool
     {
         $suffix = '.' . PrivacyErasureReceiptData::RETAINED_LEGAL_HOLD;
 
-        foreach (array_keys(is_array($privacyRequest->metadata) ? $privacyRequest->metadata : []) as $key) {
-            if (str_starts_with((string) $key, PrivacySubjectEraserRegistry::RETAINED_METADATA_PREFIX) && str_ends_with((string) $key, $suffix)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(array_keys(is_array($privacyRequest->metadata) ? $privacyRequest->metadata : []), fn (int|string $key): bool => str_starts_with((string) $key, PrivacySubjectEraserRegistry::RETAINED_METADATA_PREFIX) && str_ends_with((string) $key, $suffix));
     }
 
     public static function failed(PrivacyRequest $privacyRequest): bool
@@ -57,7 +59,7 @@ final class NotifyPrivacyRequesterOfCompletionAction
         return data_get($privacyRequest->metadata, 'completion_notice.status') === self::FAILED;
     }
 
-    public function handle(PrivacyRequest $privacyRequest): bool
+    public function handle(PrivacyRequest $privacyRequest, ?string $locale = null): bool
     {
         $email = $privacyRequest->requester_email;
 
@@ -66,15 +68,22 @@ final class NotifyPrivacyRequesterOfCompletionAction
         }
 
         try {
-            Notification::route('mail', $email)->notify(new PrivacyRequestCompletedNotification(
+            $notification = new PrivacyRequestCompletedNotification(
                 reference: $privacyRequest->reference,
                 type: $privacyRequest->type,
                 retainedUnderHold: self::retainedUnderHold($privacyRequest),
-            ));
+            );
+
+            // Staff finish requests in the language of their own admin, which may not be the requester's.
+            if ($locale !== null) {
+                $notification->locale($locale);
+            }
+
+            Notification::route('mail', $email)->notify($notification);
             $sent = true;
-        } catch (Throwable $exception) {
+        } catch (Throwable $throwable) {
             // The request is already finished; a mail failure must not undo it or hide it.
-            report($exception);
+            report($throwable);
             $sent = false;
         }
 

@@ -52,6 +52,10 @@
             ? config.signalDomain
             : null
 
+    // Names that optional scripts leave under this site's own address, by category.
+    const traces =
+        config.clear && typeof config.clear === 'object' ? config.clear : {}
+
     const readCookie = (name) => {
         const prefix = `${name}=`
         const entry = document.cookie
@@ -168,6 +172,59 @@
         })
     }
 
+    // A script that ran before the refusal can write again until its page is left, so every page looks once more.
+    const clearTraces = () => {
+        const patterns = Object.keys(traces)
+            .filter((category) => allows(category) === false)
+            .flatMap((category) => traces[category])
+        if (patterns.length === 0) return
+        const isTrace = (name) =>
+            patterns.some((pattern) =>
+                pattern.endsWith('*')
+                    ? name.startsWith(pattern.slice(0, -1))
+                    : name === pattern,
+            )
+        // A script may have set its cookie for this host or for any domain above it.
+        const labels = (location.hostname || '').split('.')
+        const domains = labels
+            .slice(0, -1)
+            .map((_, index) => `; Domain=${labels.slice(index).join('.')}`)
+        document.cookie
+            .split('; ')
+            .map((part) => part.split('=')[0])
+            .filter(isTrace)
+            .forEach((name) =>
+                ['', ...domains].forEach((domain) => {
+                    document.cookie = `${name}=; Path=/; Max-Age=0${domain}`
+                }),
+            )
+        for (const kind of ['localStorage', 'sessionStorage']) {
+            try {
+                const storage = window[kind]
+                Object.keys(storage)
+                    .filter(isTrace)
+                    .forEach((name) => storage.removeItem(name))
+            } catch {
+                // The browser keeps storage from this page, so nothing was stored either.
+            }
+        }
+    }
+
+    // A frame that was loaded with consent is emptied when the consent is taken back.
+    const unloadFrames = () => {
+        document
+            .querySelectorAll('iframe[data-capell-consent][src]')
+            .forEach((frame) => {
+                if (
+                    frame.dataset.src ||
+                    allows(frame.dataset.capellConsent) !== false
+                )
+                    return
+                frame.dataset.src = frame.src
+                frame.src = 'about:blank'
+            })
+    }
+
     const banner = () => document.querySelector('[data-privacy-consent-banner]')
 
     const showBanner = () => {
@@ -224,6 +281,8 @@
         }
         if (!response.ok) return false
         syncSignals()
+        clearTraces()
+        unloadFrames()
         syncBanner()
         activate()
         document.dispatchEvent(
@@ -237,6 +296,7 @@
     // At once, from the page head, so scripts later in the page read signals that match the
     // current choice.
     syncSignals()
+    clearTraces()
 
     window.CapellPrivacy = Object.freeze({
         allows,
@@ -245,10 +305,150 @@
         open: showBanner,
     })
 
+    const settings = () =>
+        document.querySelector('[data-privacy-consent-settings]')
+    const dialog = () => document.querySelector('[data-privacy-consent-dialog]')
+
+    const preferencesPath = (() => {
+        try {
+            return new URL(config.preferencesUrl, document.baseURI).pathname
+        } catch {
+            return null
+        }
+    })()
+
+    // A link to the choices, whether this package drew it or the site placed its own.
+    const isSettingsLink = (link) => {
+        if (link.hasAttribute('data-privacy-consent-open')) return true
+        try {
+            const url = new URL(link.href, document.baseURI)
+            return (
+                url.origin === location.origin &&
+                url.pathname === preferencesPath
+            )
+        } catch {
+            return false
+        }
+    }
+
+    // Into the row of legal links when the theme marks one, else to the end of the site's footer, else where it is.
+    const placeSettings = () => {
+        const element = settings()
+        if (!element) return
+        const isOwn = (link) =>
+            !element.contains(link) &&
+            !banner()?.contains(link) &&
+            isSettingsLink(link)
+        element.hidden =
+            location.pathname === preferencesPath ||
+            [...document.querySelectorAll('a[href]')].some(isOwn)
+        const place = document.querySelector('[data-privacy-consent-place]')
+        const footer = [...document.querySelectorAll('footer')]
+            .filter((candidate) => !candidate.closest('article, dialog'))
+            .pop()
+        const target = place ?? footer
+        if (!target || target.contains(element)) return
+        element.toggleAttribute('data-placed', Boolean(place))
+        target.append(element)
+    }
+
+    let opener = null
+
+    const openSettings = (link) => {
+        const element = dialog()
+        if (typeof element?.showModal !== 'function') return false
+        element.querySelectorAll('input[type="checkbox"]').forEach((box) => {
+            const refused = refusedBySignal(box.value)
+            box.checked = allows(box.value) === true
+            box.disabled = box.value === 'essential' || refused
+        })
+        element.querySelector('[data-privacy-consent-signal]').hidden =
+            !categories.some(refusedBySignal)
+        element.querySelector('[data-privacy-consent-error]').hidden = true
+        element.querySelector('[data-privacy-consent-form]').hidden = false
+        element.querySelector('[data-privacy-consent-withdrawn]').hidden = true
+        opener = link
+        element.showModal()
+        return true
+    }
+
+    const saveSettings = async (form, answer) => {
+        const element = dialog()
+        const before = categories.filter((name) => allows(name) === true)
+        const saved = await choose(
+            [...form.querySelectorAll('input')]
+                .filter((box) =>
+                    answer === 'all'
+                        ? !refusedBySignal(box.value)
+                        : answer !== 'none' && box.checked,
+                )
+                .map((box) => box.value),
+        )
+        form.querySelector('[data-privacy-consent-error]').hidden = saved
+        if (!saved) return
+        if (before.every((name) => allows(name) === true)) {
+            element.close()
+            return
+        }
+        // Consent was taken back: say what that did, and what no website can do.
+        const result = element.querySelector('[data-privacy-consent-withdrawn]')
+        form.hidden = true
+        result.hidden = false
+        result.focus()
+    }
+
+    // On the document, so the link and the choices keep working when navigation swaps the page underneath.
+    const listenForSettings = () => {
+        document.addEventListener('click', (event) => {
+            if (!(event.target instanceof Element)) return
+            if (event.target.closest('[data-privacy-consent-close]')) {
+                dialog()?.close()
+                return
+            }
+            const link = event.target.closest('a[href]')
+            if (
+                !link ||
+                event.defaultPrevented ||
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey ||
+                location.pathname === preferencesPath ||
+                !isSettingsLink(link)
+            )
+                return
+            if (openSettings(link)) event.preventDefault()
+        })
+        document.addEventListener('submit', (event) => {
+            if (!event.target.matches?.('[data-privacy-consent-form]')) return
+            event.preventDefault()
+            saveSettings(event.target, event.submitter?.value)
+        })
+        // The bar's own link is gone once the choice is made, so the lasting one takes the focus then.
+        document.addEventListener(
+            'close',
+            (event) => {
+                if (event.target !== dialog()) return
+                const link = opener?.closest('[hidden]')
+                    ? settings()?.querySelector('a')
+                    : opener
+                opener = null
+                link?.focus()
+            },
+            true,
+        )
+    }
+
+    const boundBanners = new WeakSet()
+
     const start = () => {
         syncBanner()
+        placeSettings()
         activate()
         const element = banner()
+        if (!element || boundBanners.has(element)) return
+        boundBanners.add(element)
         // A choice that did not save leaves the banner open and says so, rather than doing nothing.
         const choseFromBanner = async (granted) => {
             const saved = await choose(granted)
@@ -271,6 +471,8 @@
             ?.addEventListener('click', () => choseFromBanner([]))
     }
 
+    listenForSettings()
+    document.addEventListener('livewire:navigated', start)
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', start, { once: true })
     } else {

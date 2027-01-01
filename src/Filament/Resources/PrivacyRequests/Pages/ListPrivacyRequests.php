@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\Pages;
 
 use Capell\PrivacyCenter\Enums\PrivacyRequestStatus;
+use Capell\PrivacyCenter\Filament\Components\RequestFormNotice;
 use Capell\PrivacyCenter\Filament\Resources\PrivacyRequests\PrivacyRequestResource;
 use Capell\PrivacyCenter\Models\PrivacyRequest;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Override;
 
@@ -21,6 +23,18 @@ final class ListPrivacyRequests extends ListRecords
     ];
 
     protected static string $resource = PrivacyRequestResource::class;
+
+    /** An empty list says nothing by itself: whether visitors can send a request stands above it. */
+    #[Override]
+    public function content(Schema $schema): Schema
+    {
+        $schema = parent::content($schema);
+
+        return $schema->components([
+            RequestFormNotice::make(),
+            ...$schema->getComponents(withHidden: true),
+        ]);
+    }
 
     /** @return array<string, Tab> */
     #[Override]

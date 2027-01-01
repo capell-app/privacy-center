@@ -47,14 +47,14 @@ function privacyCenterConsentRequest(array $granted = [], ?string $version = '',
     return Request::create('http://localhost/', 'GET', cookies: $cookies, server: $server);
 }
 
-it('binds Privacy Centre as Core\'s consent decision provider', function (): void {
+it("binds Privacy Centre as Core's consent decision provider", function (): void {
     /** @var ConsentDecisionProvider $provider */
     $provider = resolve(ConsentDecisionProvider::class);
 
     expect($provider)->toBeInstanceOf(PrivacyCenterConsentDecisionProvider::class);
 });
 
-it('decides from the visitor\'s Privacy Centre choice', function (): void {
+it("decides from the visitor's Privacy Centre choice", function (): void {
     $provider = resolve(ConsentDecisionProvider::class);
     $chosen = privacyCenterConsentRequest(['analytics']);
 
@@ -82,7 +82,6 @@ it('treats a choice made under an earlier cookie policy version as undecided', f
         version: 'v2',
         title: 'Cookie policy',
         type: PolicyType::Cookie,
-        siteId: null,
         publishedAt: now()->subMinute(),
     ));
     $provider = resolve(ConsentDecisionProvider::class);
@@ -91,7 +90,7 @@ it('treats a choice made under an earlier cookie policy version as undecided', f
         ->and($provider->decide('analytics', privacyCenterConsentRequest(['analytics'], 'v2')))->toBe(ConsentDecision::Granted);
 });
 
-it('maps purposes from Core\'s consent config and Privacy Centre\'s own', function (): void {
+it("maps purposes from Core's consent config and Privacy Centre's own", function (): void {
     config([
         'capell.privacy.consent.purposes' => ['youtube' => 'marketing'],
         'capell-privacy-center.consent.purposes' => ['openstreetmap' => 'functional', 'youtube' => 'functional', 'analytics' => 'marketing', 'broken' => 'nope'],
@@ -99,7 +98,7 @@ it('maps purposes from Core\'s consent config and Privacy Centre\'s own', functi
     $provider = resolve(ConsentDecisionProvider::class);
     $request = privacyCenterConsentRequest(['functional']);
 
-    expect($provider->purposes())->toBe(['youtube' => 'marketing', 'openstreetmap' => 'functional'])
+    expect($provider->purposes())->toBe(['vimeo' => 'marketing', 'youtube' => 'marketing', 'openstreetmap' => 'functional'])
         ->and($provider->decide('openstreetmap', $request))->toBe(ConsentDecision::Granted)
         ->and($provider->decide('youtube', $request))->toBe(ConsentDecision::Denied);
 });
@@ -120,7 +119,7 @@ it('looks the cookie policy up once per request however many purposes it decides
     expect(collect(DB::getQueryLog())->filter(static fn (array $query): bool => str_contains($query['query'], 'consent_policies'))->count())->toBe(2);
 });
 
-it('gives Core\'s page-view counter a visitor marker only when the visitor granted analytics in Privacy Centre', function (): void {
+it("gives Core's page-view counter a visitor marker only when the visitor granted analytics in Privacy Centre", function (): void {
     config(['capell.privacy.first_party_counter' => true, 'activitylog.enabled' => false, 'activitylog.default_auth_driver' => null]);
     app()->instance(ActivitySettingsReader::class, new readonly class implements ActivitySettingsReader
     {

@@ -69,6 +69,7 @@ final class VerifyPublicPrivacyRequestAction
             $now = CarbonImmutable::now();
             $metadata = is_array($privacyRequest->metadata) ? $privacyRequest->metadata : [];
             $metadata['public_intake'] = [
+                'locale' => data_get($metadata, 'public_intake.locale'),
                 'verified_ip_hash' => PrivacyIdentifier::hashNullable($ip),
             ];
             $privacyRequest->forceFill(['metadata' => $metadata])->save();
